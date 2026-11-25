@@ -1,20 +1,19 @@
 <?php
 // index.php - Front Controller principal de HelpDesk RAG
 
-// 1. Iniciar sesión de forma segura
 if (session_status() === PHP_SESSION_NONE) {
     @session_start();
 }
 
-// 2. Cargar conexión base y controladores
 require_once __DIR__ . '/config/conexion.php';
 require_once __DIR__ . '/app/controllers/TicketController.php';
 require_once __DIR__ . '/app/controllers/AuthController.php';
+require_once __DIR__ . '/app/controllers/PanelController.php';
+require_once __DIR__ . '/app/controllers/UsuarioController.php';
+require_once __DIR__ . '/app/controllers/CatalogoController.php';
 
-// 3. Capturar la ruta solicitada (por defecto 'inicio')
 $ruta = trim($_GET['ruta'] ?? 'inicio');
 
-// 4. Enrutamiento centralizado
 switch ($ruta) {
     case 'inicio':
         require __DIR__ . '/views/publico/index.php';
@@ -36,6 +35,7 @@ switch ($ruta) {
         AuthController::autenticar();
         break;
 
+    case 'registrar':
     case 'registrar-usuario':
         AuthController::registrar();
         break;
@@ -45,21 +45,48 @@ switch ($ruta) {
         break;
 
     case 'panel':
-        // Protección de ruta: requiere sesión activa
-        if (empty($_SESSION['usuario_id'])) {
-            $_SESSION['auth_error'] = "Debe iniciar sesión para acceder al panel de control.";
-            header('Location: index.php?ruta=login');
-            exit;
-        }
-        require __DIR__ . '/views/erp/panel.php';
+        PanelController::mostrar();
         break;
 
     case 'guardar-ticket':
         TicketController::guardar();
         break;
 
+    case 'asignar-ticket':
+        TicketController::asignarTecnico();
+        break;
+
+    case 'resolver-ticket':
+        TicketController::resolver();
+        break;
+
     case 'api-consultar-ticket':
+    case 'consultar-ticket':
         TicketController::consultarPublico();
+        break;
+
+    case 'crear-usuario':
+        UsuarioController::crear();
+        break;
+
+    case 'cambiar-estado-usuario':
+        UsuarioController::cambiarEstado();
+        break;
+
+    case 'crear-servicio':
+        CatalogoController::crearServicio();
+        break;
+
+    case 'crear-categoria':
+        CatalogoController::crearCategoria();
+        break;
+
+    case 'crear-prioridad':
+        CatalogoController::crearPrioridad();
+        break;
+
+    case 'crear-estado':
+        CatalogoController::crearEstado();
         break;
 
     default:

@@ -1,5 +1,6 @@
 <?php
 // views/publico/index.php - Landing Page Principal (Estilo RedSun SaaS con Modo Claro/Oscuro)
+
 ?>
 <!DOCTYPE html>
 <html lang="es">

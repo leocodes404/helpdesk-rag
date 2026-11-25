@@ -19,8 +19,8 @@
                     </svg>
                 </div>
 
-                <h2 style="color: #1a73e8; margin: 0 0 10px;">¡Incidencia Registrada en MySQL!</h2>
-                <p style="color: #5f6368; font-size: 15px;">Se han creado las relaciones e historial con integridad referencial.</p>
+                <h2 style="color: #1a73e8; margin: 0 0 10px;">¡Tu ticket ha sido registrado!</h2>
+                <p style="color: #5f6368; font-size: 15px;">Hemos guardado tu solicitud y su historial inicial</p>
                 
                 <div style="background: #e8f0fe; padding: 20px; border-radius: 8px; margin: 20px 0; border: 1px solid #d2e3fc;">
                     <span style="font-size: 13px; color: #5f6368; display: block; margin-bottom: 4px;">Código de seguimiento:</span>

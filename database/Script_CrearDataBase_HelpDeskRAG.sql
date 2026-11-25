@@ -31,11 +31,13 @@ CREATE TABLE IF NOT EXISTS Servicios (
 ) ENGINE=InnoDB;
 
 -- 4. Tabla Categorias
+-- Se incluye UNIQUE KEY (id_servicios, id) para permitir la FK compuesta desde Tickets
 CREATE TABLE IF NOT EXISTS Categorias (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_servicios INT NOT NULL,
     nombre VARCHAR(100) NOT NULL,
     descripcion TEXT NULL,
+    UNIQUE KEY uq_categoria_servicio (id_servicios, id),
     CONSTRAINT fk_categorias_servicios FOREIGN KEY (id_servicios) REFERENCES Servicios(id) ON UPDATE CASCADE ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
@@ -53,7 +55,16 @@ CREATE TABLE IF NOT EXISTS Estados (
     nombre VARCHAR(50) NOT NULL UNIQUE
 ) ENGINE=InnoDB;
 
--- 7. Tabla Tickets
+-- 7. Tabla SecuenciaTickets (control de correlativo TCK-XXXX sin condiciones de carrera)
+CREATE TABLE IF NOT EXISTS SecuenciaTickets (
+    id TINYINT PRIMARY KEY,
+    ultimo_numero INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB;
+
+INSERT INTO SecuenciaTickets (id, ultimo_numero) VALUES (1, 0)
+ON DUPLICATE KEY UPDATE id = id;
+
+-- 8. Tabla Tickets
 CREATE TABLE IF NOT EXISTS Tickets (
     id INT AUTO_INCREMENT PRIMARY KEY,
     codigo_ticket VARCHAR(20) NOT NULL UNIQUE,
@@ -72,12 +83,12 @@ CREATE TABLE IF NOT EXISTS Tickets (
     CONSTRAINT fk_tickets_solicitante FOREIGN KEY (id_Solicitante) REFERENCES Usuarios(id) ON UPDATE CASCADE,
     CONSTRAINT fk_tickets_tecnico FOREIGN KEY (id_tecnico_asignado) REFERENCES Usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL,
     CONSTRAINT fk_tickets_servicios FOREIGN KEY (id_servicio) REFERENCES Servicios(id) ON UPDATE CASCADE,
-    CONSTRAINT fk_tickets_categorias FOREIGN KEY (id_categoria) REFERENCES Categorias(id) ON UPDATE CASCADE,
+    CONSTRAINT fk_tickets_servicio_categoria FOREIGN KEY (id_servicio, id_categoria) REFERENCES Categorias(id_servicios, id) ON UPDATE CASCADE,
     CONSTRAINT fk_tickets_prioridades FOREIGN KEY (id_prioridad) REFERENCES Prioridades(id) ON UPDATE CASCADE,
     CONSTRAINT fk_tickets_estados FOREIGN KEY (id_estado) REFERENCES Estados(id) ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
--- 8. Tabla EvidenciasTickets
+-- 9. Tabla EvidenciasTickets
 CREATE TABLE IF NOT EXISTS EvidenciasTickets (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_ticket INT NOT NULL,
@@ -88,7 +99,7 @@ CREATE TABLE IF NOT EXISTS EvidenciasTickets (
     CONSTRAINT fk_evidencias_tickets FOREIGN KEY (id_ticket) REFERENCES Tickets(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- 9. Tabla HistorialEstados
+-- 10. Tabla HistorialEstados
 CREATE TABLE IF NOT EXISTS HistorialEstados (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_ticket INT NOT NULL,
@@ -103,7 +114,7 @@ CREATE TABLE IF NOT EXISTS HistorialEstados (
     CONSTRAINT fk_historial_est_nue FOREIGN KEY (id_estado_nuevo) REFERENCES Estados(id)
 ) ENGINE=InnoDB;
 
--- 10. Tabla DiagnosticoSoluciones
+-- 11. Tabla DiagnosticoSoluciones
 CREATE TABLE IF NOT EXISTS DiagnosticoSoluciones (
     id INT AUTO_INCREMENT PRIMARY KEY,
     id_ticket INT NOT NULL UNIQUE,

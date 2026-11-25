@@ -1,5 +1,18 @@
 <?php
-// views/erp/panel.php - Panel de control administrativo y técnico
+// views/erp/panel.php - Panel dividido por roles con dashboard en cada rol (IA sin modificar)
+$rolNombre = $_SESSION['usuario_rol_nombre'] ?? 'Solicitante';
+$rolNorm = strtolower(trim($rolNombre));
+
+$esAdmin       = in_array($rolNorm, ['administrador', 'admin'], true);
+$esSupervisor  = in_array($rolNorm, ['supervisor', 'supervisor de soporte'], true);
+$esTecnico     = in_array($rolNorm, ['tecnico', 'técnico', 'tecnico ti', 'técnico ti'], true);
+$esSolicitante = in_array($rolNorm, ['solicitante'], true);
+
+if (!$esAdmin && !$esSupervisor && !$esTecnico && !$esSolicitante) {
+    $esSolicitante = true;
+}
+
+$m = $metricas ?? ['abiertos' => 0, 'en_proceso' => 0, 'resueltos' => 0];
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -9,25 +22,44 @@
     <title>Panel de Control - HelpDesk RAG</title>
     <link rel="stylesheet" href="assets/css/estilos.css">
 </head>
-<body class="erp-layout">
+<body class="erp-layout" data-rol="<?= htmlspecialchars($rolNorm, ENT_QUOTES, 'UTF-8') ?>">
 
     <aside class="barra-lateral">
         <div class="logo-erp">
             <a href="index.php?ruta=inicio" style="text-decoration: none; color: inherit;">
                 <h2>HelpDesk RAG</h2>
             </a>
-            <span class="rol-badge" id="rol-actual"><?= htmlspecialchars($_SESSION['usuario_rol_nombre'] ?? 'Personal TI') ?></span>
+            <span class="rol-badge" id="rol-actual"><?= htmlspecialchars($rolNombre, ENT_QUOTES, 'UTF-8') ?></span>
         </div>
 
         <nav class="menu-navegacion">
             <ul>
-                <li><a href="#modulo-dashboard" class="nav-link activo">Dashboard</a></li>
-                <li><a href="#modulo-supervisor" class="nav-link">Bandeja y Asignación</a></li>
-                <li><a href="#modulo-tecnico" class="nav-link">Mis Tickets y Asistente IA</a></li>
-                <li><a href="#modulo-conocimiento" class="nav-link">Base de Conocimiento</a></li>
-                <li><a href="#modulo-catalogos" class="nav-link">Servicios y Categorías</a></li>
-                <li><a href="#modulo-usuarios" class="nav-link">Usuarios y Roles</a></li>
-                <li><a href="#modulo-historial" class="nav-link">Historial y Auditoría</a></li>
+                <?php if ($esSolicitante): ?>
+                    <li><a href="#modulo-dashboard-solicitante" class="nav-link activo">Mi Dashboard</a></li>
+                    <li><a href="#modulo-mis-tickets" class="nav-link">Mis Tickets</a></li>
+                <?php endif; ?>
+
+                <?php if ($esSupervisor): ?>
+                    <li><a href="#modulo-dashboard-supervisor" class="nav-link activo">Dashboard Supervisor</a></li>
+                    <li><a href="#modulo-supervisor" class="nav-link">Bandeja y Asignación</a></li>
+                    <li><a href="#modulo-historial" class="nav-link">Historial y Auditoría</a></li>
+                <?php endif; ?>
+
+                <?php if ($esTecnico): ?>
+                    <li><a href="#modulo-dashboard-tecnico" class="nav-link activo">Dashboard Técnico</a></li>
+                    <li><a href="#modulo-tecnico" class="nav-link">Mis Tickets y Asistente IA</a></li>
+                    <li><a href="#modulo-conocimiento" class="nav-link">Base de Conocimiento</a></li>
+                <?php endif; ?>
+
+                <?php if ($esAdmin): ?>
+                    <li><a href="#modulo-dashboard-admin" class="nav-link activo">Dashboard General</a></li>
+                    <li><a href="#modulo-supervisor" class="nav-link">Bandeja y Asignación</a></li>
+                    <li><a href="#modulo-tecnico" class="nav-link">Atención y Asistente IA</a></li>
+                    <li><a href="#modulo-conocimiento" class="nav-link">Base de Conocimiento</a></li>
+                    <li><a href="#modulo-catalogos" class="nav-link">Servicios y Categorías</a></li>
+                    <li><a href="#modulo-usuarios" class="nav-link">Usuarios y Roles</a></li>
+                    <li><a href="#modulo-historial" class="nav-link">Historial y Auditoría</a></li>
+                <?php endif; ?>
             </ul>
         </nav>
 
@@ -48,26 +80,124 @@
                 </form>
             </div>
             <div class="datos-sesion">
-                <span id="nombre-usuario"><?= htmlspecialchars($_SESSION['usuario_nombre'] ?? 'Usuario Conectado') ?></span>
+                <span id="nombre-usuario"><?= htmlspecialchars($_SESSION['usuario_nombre'] ?? 'Usuario Conectado', ENT_QUOTES, 'UTF-8') ?></span>
             </div>
         </header>
 
         <main class="contenedor-modulos">
 
-            <section id="modulo-dashboard" class="vista-modulo">
-                <h2>Resumen del Sistema</h2>
+            <?php if ($esSolicitante): ?>
+            <!-- DASHBOARD SOLICITANTE -->
+            <section id="modulo-dashboard-solicitante" class="vista-modulo">
+                <h2>Mi Resumen de Tickets</h2>
                 <div class="tarjetas-metricas">
                     <div class="tarjeta">
-                        <h3>Tickets Abiertos</h3>
-                        <p class="cifra" id="total-abiertos">1</p>
+                        <h3>Pendientes / Abiertos</h3>
+                        <p class="cifra"><?= (int)($m['abiertos'] ?? 0) ?></p>
                     </div>
                     <div class="tarjeta">
-                        <h3>En Proceso</h3>
-                        <p class="cifra" id="total-proceso">0</p>
+                        <h3>En Atención</h3>
+                        <p class="cifra"><?= (int)($m['en_proceso'] ?? 0) ?></p>
                     </div>
                     <div class="tarjeta">
                         <h3>Resueltos</h3>
-                        <p class="cifra" id="total-resueltos">0</p>
+                        <p class="cifra"><?= (int)($m['resueltos'] ?? 0) ?></p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MIS TICKETS (SOLICITANTE) -->
+            <section id="modulo-mis-tickets" class="vista-modulo oculto">
+                <h2>Mis Tickets Registrados</h2>
+                <table class="tabla-datos">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Fecha</th>
+                            <th>Servicio</th>
+                            <th>Categoría</th>
+                            <th>Asunto</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-tickets-solicitante">
+                        <?php if (!empty($tickets)): ?>
+                            <?php foreach ($tickets as $t): ?>
+                                <tr>
+                                    <td><?= htmlspecialchars($t['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['horaCreacion'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['servicio'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['categoria'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['titulo'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['estado'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr><td colspan="6">No tienes tickets registrados aún.</td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </section>
+            <?php endif; ?>
+
+            <?php if ($esSupervisor): ?>
+            <!-- DASHBOARD SUPERVISOR -->
+            <section id="modulo-dashboard-supervisor" class="vista-modulo">
+                <h2>Dashboard de Supervisión</h2>
+                <div class="tarjetas-metricas">
+                    <div class="tarjeta">
+                        <h3>Por Asignar / Abiertos</h3>
+                        <p class="cifra"><?= (int)($m['abiertos'] ?? 0) ?></p>
+                    </div>
+                    <div class="tarjeta">
+                        <h3>En Proceso</h3>
+                        <p class="cifra"><?= (int)($m['en_proceso'] ?? 0) ?></p>
+                    </div>
+                    <div class="tarjeta">
+                        <h3>Resueltos</h3>
+                        <p class="cifra"><?= (int)($m['resueltos'] ?? 0) ?></p>
+                    </div>
+                </div>
+            </section>
+            <?php endif; ?>
+
+            <?php if ($esTecnico): ?>
+            <!-- DASHBOARD TÉCNICO -->
+            <section id="modulo-dashboard-tecnico" class="vista-modulo">
+                <h2>Mi Dashboard Técnico</h2>
+                <div class="tarjetas-metricas">
+                    <div class="tarjeta">
+                        <h3>Asignados Pendientes</h3>
+                        <p class="cifra"><?= (int)($m['abiertos'] ?? 0) ?></p>
+                    </div>
+                    <div class="tarjeta">
+                        <h3>En Proceso</h3>
+                        <p class="cifra"><?= (int)($m['en_proceso'] ?? 0) ?></p>
+                    </div>
+                    <div class="tarjeta">
+                        <h3>Resueltos</h3>
+                        <p class="cifra"><?= (int)($m['resueltos'] ?? 0) ?></p>
+                    </div>
+                </div>
+            </section>
+            <?php endif; ?>
+
+            <?php if ($esAdmin): ?>
+            <!-- DASHBOARD ADMINISTRADOR -->
+            <section id="modulo-dashboard-admin" class="vista-modulo">
+                <h2>Resumen General del Sistema</h2>
+                <div class="tarjetas-metricas">
+                    <div class="tarjeta">
+                        <h3>Tickets Abiertos</h3>
+                        <p class="cifra" id="total-abiertos"><?= (int)($m['abiertos'] ?? 0) ?></p>
+                    </div>
+                    <div class="tarjeta">
+                        <h3>En Proceso</h3>
+                        <p class="cifra" id="total-proceso"><?= (int)($m['en_proceso'] ?? 0) ?></p>
+                    </div>
+                    <div class="tarjeta">
+                        <h3>Resueltos</h3>
+                        <p class="cifra" id="total-resueltos"><?= (int)($m['resueltos'] ?? 0) ?></p>
                     </div>
                     <div class="tarjeta">
                         <h3>Efectividad IA (RAG)</h3>
@@ -75,7 +205,9 @@
                     </div>
                 </div>
             </section>
+            <?php endif; ?>
 
+            <?php if ($esAdmin || $esSupervisor): ?>
             <section id="modulo-supervisor" class="vista-modulo oculto">
                 <h2>Gestión y Asignación de Incidencias</h2>
                 <table class="tabla-datos">
@@ -92,38 +224,77 @@
                         </tr>
                     </thead>
                     <tbody id="lista-tickets-pendientes">
-                        <tr>
-                            <td>TCK-0001</td>
-                            <td>2026-10-25</td>
-                            <td>juan.perez@institucion.edu</td>
-                            <td>Cuentas y Accesos</td>
-                            <td>Cuentas de usuario</td>
-                            <td>Alta</td>
-                            <td>Registrado</td>
-                            <td>
-                                <form action="#" method="POST" class="form-en-linea" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
-                                    <input type="hidden" name="ticket_id" value="1">
-                                    <select name="id_tecnico" required>
-                                        <option value="">Seleccionar...</option>
-                                        <option value="10">Carlos Gómez</option>
-                                        <option value="11">Ana Torres</option>
-                                    </select>
-                                    <select name="id_prioridad" required>
-                                        <option value="1">Baja</option>
-                                        <option value="2">Media</option>
-                                        <option value="3" selected>Alta</option>
-                                        <option value="4">Crítica</option>
-                                    </select>
-                                    <button type="submit">Asignar</button>
-                                </form>
-                            </td>
-                        </tr>
+                        <?php if (!empty($tickets)): ?>
+                            <?php foreach ($tickets as $t): ?>
+                                <tr>
+                                    <td><?= htmlspecialchars($t['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['horaCreacion'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['email_solicitante'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['servicio'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['categoria'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['prioridad'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['estado'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td>
+                                        <form action="index.php?ruta=asignar-ticket" method="POST" class="form-en-linea">
+                                            <input type="hidden" name="ticket_id" value="<?= (int)$t['id'] ?>">
+                                            <select name="id_tecnico" required>
+                                                <option value="">Seleccionar...</option>
+                                                <?php foreach (($tecnicos ?? []) as $tec): ?>
+                                                    <option value="<?= (int)$tec['id'] ?>">
+                                                        <?= htmlspecialchars($tec['nombre'] . ' ' . $tec['apellido'], ENT_QUOTES, 'UTF-8') ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                            <select name="id_prioridad" required>
+                                                <option value="1">Baja</option>
+                                                <option value="2" selected>Media</option>
+                                                <option value="3">Alta</option>
+                                                <option value="4">Crítica</option>
+                                            </select>
+                                            <button type="submit">Asignar</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr><td colspan="8">No hay tickets pendientes por asignar.</td></tr>
+                        <?php endif; ?>
                     </tbody>
                 </table>
             </section>
+            <?php endif; ?>
 
+            <?php if ($esAdmin || $esTecnico): ?>
             <section id="modulo-tecnico" class="vista-modulo oculto">
                 <h2>Atención de Tickets y Asistente RAG</h2>
+
+                <?php if ($esTecnico && !empty($tickets)): ?>
+                <div class="tabla-contenedor" style="margin-bottom: 20px;">
+                    <h3>Mis Tickets Asignados</h3>
+                    <table class="tabla-datos">
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Solicitante</th>
+                                <th>Servicio</th>
+                                <th>Asunto</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($tickets as $t): ?>
+                                <tr>
+                                    <td><?= htmlspecialchars($t['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['email_solicitante'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['servicio'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['titulo'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($t['estado'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php endif; ?>
                 
                 <div class="espacio-trabajo-tecnico">
                     <div class="columna-detalle-ticket">
@@ -137,7 +308,7 @@
                         
                         <p><strong>Evidencias adjuntas:</strong> <a href="#" onclick="event.preventDefault(); document.getElementById('modal-sin-adjunto').showModal();">Ver archivo</a></p>
 
-                        <form action="#" method="POST" id="form-resolucion" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
+                        <form action="index.php?ruta=resolver-ticket" method="POST" id="form-resolucion">
                             <input type="hidden" name="ticket_id" id="input-ticket-id" value="1">
                             
                             <div class="grupo-input">
@@ -160,9 +331,8 @@
                                     <label for="nuevo_estado">Cambiar Estado</label>
                                     <select id="nuevo_estado" name="id_estado" required>
                                         <option value="2">En Atención</option>
-                                        <option value="3">En Espera de Usuario</option>
-                                        <option value="4" selected>Resuelto</option>
-                                        <option value="5">Cerrado</option>
+                                        <option value="3" selected>Resuelto</option>
+                                        <option value="4">Cerrado</option>
                                     </select>
                                 </div>
 
@@ -208,9 +378,9 @@
 
                             <h4>Propuesta de Solución Generada</h4>
                             <div class="caja-propuesta" id="ia-propuesta-texto">
-                                1. Verificar estado de bloqueo de la cuenta en el panel de administración central de identidad.
-                                2. Generar contraseña temporal de 8 caracteres alfanuméricos y notificar al correo alterno validado.
-                                3. Solicitar al solicitante limpiar caché del navegador antes de autenticarse en el portal.
+1. Verificar estado de bloqueo de la cuenta en el panel de administración central de identidad.
+2. Generar contraseña temporal de 8 caracteres alfanuméricos y notificar al correo alterno validado.
+3. Solicitar al solicitante limpiar caché del navegador antes de autenticarse en el portal.
                             </div>
 
                             <div class="acciones-rag">
@@ -243,12 +413,11 @@
                         <div class="grupo-input">
                             <label for="cat_doc">Categoría Asociada</label>
                             <select id="cat_doc" name="id_categoria" required>
-                                <option value="1">Equipos Informáticos</option>
-                                <option value="2">Software</option>
-                                <option value="3">Redes y Conectividad</option>
-                                <option value="4" selected>Cuentas de Usuario</option>
-                                <option value="5">Sistemas Institucionales</option>
-                                <option value="6">Impresoras</option>
+                                <option value="1">Restablecimiento de contraseña</option>
+                                <option value="2">Alta o baja de permisos</option>
+                                <option value="3">Cuota de correo llena</option>
+                                <option value="5">Sin acceso a Wi-Fi</option>
+                                <option value="7">Error en módulo o formulario</option>
                             </select>
                         </div>
                     </div>
@@ -282,7 +451,7 @@
                             <td>DOC-01</td>
                             <td>Restablecimiento de correo institucional</td>
                             <td>Procedimiento</td>
-                            <td>Cuentas de Usuario</td>
+                            <td>Cuota de correo llena</td>
                             <td>2026-10-01</td>
                             <td>
                                 <form action="#" method="POST" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
@@ -294,7 +463,9 @@
                     </tbody>
                 </table>
             </section>
+            <?php endif; ?>
 
+            <?php if ($esAdmin): ?>
             <section id="modulo-catalogos" class="vista-modulo oculto">
                 <h2>Configuración de Servicios, Categorías, Prioridades y Estados</h2>
                 
@@ -348,7 +519,7 @@
             <section id="modulo-usuarios" class="vista-modulo oculto">
                 <h2>Gestión de Usuarios y Roles</h2>
                 
-                <form action="#" method="POST" class="form-bloque" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
+                <form action="index.php?ruta=crear-usuario" method="POST" class="form-bloque">
                     <div class="fila-campos">
                         <div class="grupo-input">
                             <label for="usu_nombre">Nombre Completo</label>
@@ -365,12 +536,14 @@
                         <div class="grupo-input">
                             <label for="usu_rol">Rol en el Sistema</label>
                             <select id="usu_rol" name="id_rol" required>
-                                <option value="2">Supervisor de Soporte</option>
-                                <option value="3">Técnico TI</option>
+                                <option value="1">Solicitante</option>
+                                <option value="2">Supervisor</option>
+                                <option value="3">Técnico</option>
+                                <option value="4">Administrador</option>
                             </select>
                         </div>
                     </div>
-                    <button type="submit">Registrar Personal</button>
+                    <button type="submit">Registrar Usuario</button>
                 </form>
 
                 <table class="tabla-datos">
@@ -385,23 +558,31 @@
                         </tr>
                     </thead>
                     <tbody id="tabla-personal">
-                        <tr>
-                            <td>10</td>
-                            <td>Carlos Gómez</td>
-                            <td>cgomez@institucion.edu</td>
-                            <td>Técnico TI</td>
-                            <td>Activo</td>
-                            <td>
-                                <form action="#" method="POST" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
-                                    <input type="hidden" name="id_usuario" value="10">
-                                    <button type="submit">Desactivar</button>
-                                </form>
-                            </td>
-                        </tr>
+                        <?php if (!empty($usuarios)): ?>
+                            <?php foreach ($usuarios as $u): ?>
+                                <tr>
+                                    <td><?= (int)$u['id'] ?></td>
+                                    <td><?= htmlspecialchars(($u['nombre'] ?? '') . ' ' . ($u['apellido'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($u['email'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($u['rol'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($u['estado'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td>
+                                        <form action="index.php?ruta=cambiar-estado-usuario" method="POST">
+                                            <input type="hidden" name="id_usuario" value="<?= (int)$u['id'] ?>">
+                                            <button type="submit"><?= (($u['estado'] ?? '') === 'Activo') ? 'Desactivar' : 'Activar' ?></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr><td colspan="6">No hay usuarios registrados.</td></tr>
+                        <?php endif; ?>
                     </tbody>
                 </table>
             </section>
+            <?php endif; ?>
 
+            <?php if ($esAdmin || $esSupervisor): ?>
             <section id="modulo-historial" class="vista-modulo oculto">
                 <h2>Historial de Tickets y Auditoría del Sistema</h2>
                 
@@ -430,16 +611,23 @@
                         </tr>
                     </thead>
                     <tbody id="tabla-auditoria">
-                        <tr>
-                            <td>2026-10-25 14:30</td>
-                            <td>Carlos Gómez</td>
-                            <td>TCK-0001</td>
-                            <td>Cambio de estado a Resuelto</td>
-                            <td>Aceptada sin cambios</td>
-                        </tr>
+                        <?php if (!empty($historial)): ?>
+                            <?php foreach ($historial as $h): ?>
+                                <tr>
+                                    <td><?= htmlspecialchars($h['hora_creacion'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($h['usuario_nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($h['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($h['comentario_cambio'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td>-</td>
+                                </tr>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <tr><td colspan="5">Sin registros de auditoría recientes.</td></tr>
+                        <?php endif; ?>
                     </tbody>
                 </table>
             </section>
+            <?php endif; ?>
 
         </main>
     </div>
@@ -447,19 +635,19 @@
     <!-- Modales para interacción de la interfaz -->
     <dialog id="modal-operacion" style="border: 1px solid #dadce0; border-radius: 8px; padding: 24px; max-width: 400px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
         <h3 style="margin-top: 0; color: #1a73e8;">Operación Registrada</h3>
-        <p style="color: #5f6368; font-size: 14px;">La acción ha sido simulada correctamente en la vista del panel administrativo.</p>
+        <p style="color: #5f6368; font-size: 14px;">La acción ha sido procesada en el panel.</p>
         <button type="button" class="btn-google" onclick="document.getElementById('modal-operacion').close();" style="width: 100%;">Aceptar</button>
     </dialog>
 
     <dialog id="modal-busqueda" style="border: 1px solid #dadce0; border-radius: 8px; padding: 24px; max-width: 400px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
         <h3 style="margin-top: 0; color: #1a73e8;">Búsqueda de Incidencias</h3>
-        <p style="color: #5f6368; font-size: 14px;">Para consultar un ticket en tiempo real use el módulo de Seguimiento Público o la bandeja del supervisor.</p>
+        <p style="color: #5f6368; font-size: 14px;">Para consultar un ticket en tiempo real use el módulo de Seguimiento Público o la bandeja correspondiente.</p>
         <button type="button" class="btn-google" onclick="document.getElementById('modal-busqueda').close();" style="width: 100%;">Cerrar</button>
     </dialog>
 
     <dialog id="modal-sin-adjunto" style="border: 1px solid #dadce0; border-radius: 8px; padding: 24px; max-width: 400px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
         <h3 style="margin-top: 0; color: #1a73e8;">Evidencias de la Incidencia</h3>
-        <p style="color: #5f6368; font-size: 14px;">Captura de pantalla del error o archivo adjunto asociado al ticket #0001 en el directorio <code>uploads/</code>.</p>
+        <p style="color: #5f6368; font-size: 14px;">Revisa los archivos asociados al ticket en el directorio <code>uploads/</code>.</p>
         <button type="button" class="btn-google" onclick="document.getElementById('modal-sin-adjunto').close();" style="width: 100%;">Cerrar</button>
     </dialog>
 

@@ -1,5 +1,12 @@
 <?php
 // views/publico/ticket.php - Formulario público para registro de ticket
+require_once __DIR__ . '/../../config/conexion.php';
+
+if (!isset($servicios)) {
+    $pdo = Conexion::getConexion();
+    $stmt = $pdo->query("SELECT id, nombre FROM Servicios WHERE estado = 'Activo' ORDER BY id ASC");
+    $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -33,9 +40,11 @@
                 <label for="servicio">Servicio afectado</label>
                 <select id="servicio" name="servicio" required>
                     <option value="" disabled selected>Seleccione un servicio</option>
-                    <option value="1">Cuentas y Accesos (Correo / Portal Académico)</option>
-                    <option value="2">Redes y Conectividad (Wi-Fi / Red Cableada)</option>
-                    <option value="3">Equipos y Hardware (Computadoras / Impresoras)</option>
+                    <?php foreach ($servicios as $srv): ?>
+                        <option value="<?= (int)$srv['id'] ?>">
+                            <?= htmlspecialchars($srv['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                        </option>
+                    <?php endforeach; ?>
                 </select>
             </div>
 
@@ -45,8 +54,8 @@
             </div>
 
             <div class="grupo-input">
-                <label for="archivo">Adjuntar evidencia o captura <span>(opcional)</span></label>
-                <input type="file" id="archivo" name="archivo" accept=".jpg,.jpeg,.png,.pdf,.docx,.xlsx">
+                <label for="archivo">Adjuntar evidencia o captura <span>(opcional, máx. 5 MB)</span></label>
+                <input type="file" id="archivo" name="archivo" accept=".jpg,.jpeg,.png,.webp,.pdf">
             </div>
 
             <button type="submit" class="btn-google">Enviar ticket</button>
