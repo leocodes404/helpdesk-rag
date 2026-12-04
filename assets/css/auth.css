@@ -214,7 +214,7 @@ body.auth-page {
 .login-card {
     width: 100%;
     max-width: 440px;
-    padding: 36px 34px 30px;
+    padding: 30px 30px 24px;
     border-radius: 26px;
     background: var(--card-bg);
     backdrop-filter: blur(var(--glass-blur)) saturate(165%);
@@ -227,18 +227,18 @@ body.auth-page {
 }
 
 .login-title {
-    font-size: 1.78rem;
+    font-size: 1.72rem;
     font-weight: 700;
     letter-spacing: -0.025em;
     color: var(--login-text-primary);
-    margin-bottom: 8px;
+    margin-bottom: 6px;
 }
 
 .login-subtitle {
-    font-size: 0.91rem;
-    line-height: 1.5;
+    font-size: 0.9rem;
+    line-height: 1.45;
     color: var(--login-text-secondary);
-    margin-bottom: 24px;
+    margin-bottom: 18px;
 }
 
 /* Selector Iniciar Sesión / Crear Cuenta */
@@ -250,7 +250,7 @@ body.auth-page {
     border: 1px solid var(--tab-border);
     padding: 4px;
     border-radius: 999px;
-    margin-bottom: 22px;
+    margin-bottom: 18px;
 }
 
 .auth-tab-slider {
@@ -361,6 +361,104 @@ body.auth-page {
     font-weight: 600;
     color: var(--login-text-label);
     margin-bottom: 7px;
+}
+
+.auth-label-opt {
+    font-weight: 400;
+    font-size: 0.76rem;
+    color: var(--login-text-secondary);
+}
+
+/* Indicador de progreso y pasos dinámicos de Crear Cuenta */
+.auth-progress {
+    margin-bottom: 16px;
+}
+
+.auth-progress-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--login-text-secondary);
+    margin-bottom: 7px;
+}
+
+.auth-progress-name {
+    color: var(--input-focus);
+}
+
+.auth-progress-bar {
+    height: 5px;
+    width: 100%;
+    border-radius: 999px;
+    background: var(--tab-track);
+    border: 1px solid var(--tab-border);
+    overflow: hidden;
+}
+
+.auth-progress-fill {
+    height: 100%;
+    width: 50%;
+    border-radius: 999px;
+    background: var(--btn-bg);
+    transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-step-error {
+    display: none;
+    padding: 9px 12px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    font-size: 0.81rem;
+    line-height: 1.4;
+    font-weight: 500;
+    color: #b91c1c;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+[data-theme="dark"] .auth-step-error {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(248, 113, 113, 0.35);
+}
+
+.auth-step-error.is-visible {
+    display: block;
+}
+
+.auth-step {
+    display: none;
+}
+
+.auth-step.is-active {
+    display: block;
+}
+
+.auth-step.is-active.anim-forward {
+    animation: authStepForward 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.auth-step.is-active.anim-backward {
+    animation: authStepBackward 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes authStepForward {
+    from { opacity: 0; transform: translateX(12px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes authStepBackward {
+    from { opacity: 0; transform: translateX(-12px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+.auth-form-group.has-error .auth-input,
+.auth-form-group.has-error .auth-select {
+    border-color: #ef4444;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
 }
 
 .auth-input-wrapper {
@@ -500,6 +598,41 @@ body.auth-page {
     transition: transform 0.2s ease, filter 0.2s ease, box-shadow 0.2s ease;
 }
 
+.auth-step-actions {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.auth-step-actions .auth-submit-btn {
+    margin-top: 0;
+}
+
+.auth-secondary-btn {
+    height: 48px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid var(--tab-border);
+    background: var(--tab-track);
+    color: var(--tab-idle-text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.auth-secondary-btn:hover {
+    background: var(--input-bg-focus);
+    border-color: var(--input-focus);
+    transform: translateY(-1px);
+}
+
 .auth-submit-btn:hover {
     transform: translateY(-2px);
     filter: brightness(1.06);
@@ -524,10 +657,10 @@ body.auth-page {
 
 /* Pie de tarjeta */
 .card-footer {
-    margin-top: 22px;
+    margin-top: 18px;
     text-align: center;
-    font-size: 0.81rem;
-    line-height: 1.6;
+    font-size: 0.8rem;
+    line-height: 1.5;
     color: var(--login-text-secondary);
 }
 

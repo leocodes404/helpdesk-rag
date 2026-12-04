@@ -19,34 +19,47 @@
     </script>
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
-    <link rel="stylesheet" href="assets/css/estilos.css?v=20261204g">
+    <link rel="stylesheet" href="assets/css/estilos.css?v=20261204j">
 </head>
 <body class="pagina-publica">
-    <header class="seguimiento-topbar">
-        <a href="index.php?ruta=inicio" class="topbar-brand topbar-brand-lg" title="HelpDesk RAG">
-            <img src="assets/img/LogoTitulo.png" alt="HelpDesk RAG" class="logo-light">
-            <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk RAG" class="logo-dark">
-        </a>
+    <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-40 160 C 160 220, 220 420, 40 620 C -20 690, 80 820, 220 880" fill="none" stroke="#2456B8" stroke-opacity="0.16" stroke-width="2" />
+        <path d="M-20 260 C 110 310, 150 470, 20 650" fill="none" stroke="#6B9BF2" stroke-opacity="0.22" stroke-width="1.5" />
+        <circle cx="118" cy="405" r="5" fill="#2456B8" fill-opacity="0.2" />
+        <circle cx="72" cy="575" r="4" fill="#6B9BF2" fill-opacity="0.24" />
+        <path d="M1480 140 C 1280 220, 1240 430, 1410 610 C 1470 680, 1360 820, 1220 880" fill="none" stroke="#2456B8" stroke-opacity="0.16" stroke-width="2" />
+        <path d="M1460 250 C 1330 310, 1300 470, 1420 640" fill="none" stroke="#6B9BF2" stroke-opacity="0.22" stroke-width="1.5" />
+        <circle cx="1325" cy="395" r="5" fill="#2456B8" fill-opacity="0.2" />
+        <circle cx="1365" cy="565" r="4" fill="#6B9BF2" fill-opacity="0.24" />
+    </svg>
 
-        <button type="button" class="theme-toggle-btn theme-pill-switch" aria-label="Cambiar tema claro u oscuro" aria-pressed="false" title="Cambiar tema">
-            <span class="theme-switch-thumb" aria-hidden="true">
-                <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="5"></circle>
-                    <line x1="12" y1="1" x2="12" y2="3"></line>
-                    <line x1="12" y1="21" x2="12" y2="23"></line>
-                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                    <line x1="1" y1="12" x2="3" y2="12"></line>
-                    <line x1="21" y1="12" x2="23" y2="12"></line>
-                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                </svg>
-                <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                </svg>
-            </span>
-            <span class="theme-switch-text">Light Mode</span>
-        </button>
+    <header class="seguimiento-topbar">
+        <div class="seguimiento-topbar-inner">
+            <a href="index.php?ruta=inicio" class="topbar-brand topbar-brand-lg" title="HelpDesk RAG">
+                <img src="assets/img/LogoTitulo.png" alt="HelpDesk RAG" class="logo-light">
+                <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk RAG" class="logo-dark">
+            </a>
+
+            <button type="button" class="theme-toggle-btn theme-pill-switch" aria-label="Cambiar tema claro u oscuro" aria-pressed="false" title="Cambiar tema">
+                <span class="theme-switch-thumb" aria-hidden="true">
+                    <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </span>
+                <span class="theme-switch-text">Light Mode</span>
+            </button>
+        </div>
     </header>
 
     <main class="contenedor-publico contenedor-seguimiento">
@@ -238,9 +251,9 @@
                 </svg>
             </div>
 
-            <div class="seguimiento-form-panel" style="text-align: center;">
+            <div class="seguimiento-form-panel confirmacion-panel-centro">
             <?php if (!empty($exito)): ?>
-                <div style="width: 56px; height: 56px; margin: 0 auto 16px; background: #e6f4ea; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #137333;">
+                <div class="confirmacion-icono-estado confirmacion-icono-exito" aria-hidden="true">
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
@@ -257,19 +270,19 @@
                 <p class="confirmacion-detalle">
                     <strong>Solicitante:</strong> <?= htmlspecialchars($nombre ?? '') ?> (<?= htmlspecialchars($correo ?? '') ?>)
                 </p>
-                <p class="confirmacion-detalle" style="margin-bottom: 24px;">
+                <p class="confirmacion-detalle confirmacion-detalle-ultimo">
                     <strong>Estado inicial:</strong> <?= htmlspecialchars($estadoInicial ?? 'Registrado (Pendiente)') ?>
                 </p>
 
-                <div style="display: flex; flex-direction: column; gap: 12px; align-items: stretch;">
-                    <a href="index.php?ruta=seguimiento&codigo=<?= urlencode($codigoTicket ?? '') ?>&correo=<?= urlencode($correo ?? '') ?>" class="btn-google" style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">Ver estado en vivo</a>
-                    <div class="seguimiento-acciones-secundarias" style="margin-top: 4px;">
+                <div class="confirmacion-acciones">
+                    <a href="index.php?ruta=seguimiento&codigo=<?= urlencode($codigoTicket ?? '') ?>&correo=<?= urlencode($correo ?? '') ?>" class="btn-google confirmacion-btn-principal">Ver estado en vivo</a>
+                    <div class="seguimiento-acciones-secundarias">
                         <a href="index.php?ruta=ticket" class="btn-blanco-secundario">Crear otro ticket</a>
                         <a href="index.php?ruta=login" class="btn-blanco-secundario">Acceso personal TI</a>
                     </div>
                 </div>
             <?php else: ?>
-                <div style="width: 56px; height: 56px; margin: 0 auto 16px; background: #fce8e6; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #c5221f;">
+                <div class="confirmacion-icono-estado confirmacion-icono-error" aria-hidden="true">
                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="18" y1="6" x2="6" y2="18"></line>
                         <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -277,13 +290,13 @@
                 </div>
 
                 <h2 class="confirmacion-titulo-error">Error al Registrar Ticket</h2>
-                <p class="confirmacion-subtitulo" style="margin-bottom: 20px;">
+                <p class="confirmacion-subtitulo">
                     <?= htmlspecialchars($errorMensaje ?? 'Ocurrió un error inesperado al procesar la solicitud.') ?>
                 </p>
 
-                <div style="display: flex; flex-direction: column; gap: 12px; align-items: stretch;">
-                    <a href="index.php?ruta=ticket" class="btn-google" style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none;">Reintentar registro</a>
-                    <div class="seguimiento-acciones-secundarias" style="margin-top: 4px;">
+                <div class="confirmacion-acciones">
+                    <a href="index.php?ruta=ticket" class="btn-google confirmacion-btn-principal">Reintentar registro</a>
+                    <div class="seguimiento-acciones-secundarias">
                         <a href="index.php?ruta=seguimiento" class="btn-blanco-secundario">Consultar estado de mi ticket</a>
                         <a href="index.php?ruta=inicio" class="btn-blanco-secundario">Ir al inicio</a>
                     </div>
