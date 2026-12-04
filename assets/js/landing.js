@@ -4,37 +4,20 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Navbar Glassmorphism Scroll Effect
-    const navbar = document.querySelector('.rs-navbar');
+    // 1. Navbar Corporativo Scroll Effect
+    const navbarWrapper = document.querySelector('.rs-navbar-wrapper');
     const handleScroll = () => {
-        if (!navbar) return;
-        if (window.scrollY > 25) {
-            navbar.classList.add('is-scrolled');
+        if (!navbarWrapper) return;
+        if (window.scrollY > 20) {
+            navbarWrapper.classList.add('is-scrolled');
         } else {
-            navbar.classList.remove('is-scrolled');
+            navbarWrapper.classList.remove('is-scrolled');
         }
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
 
-    // 2. Mobile Menu Toggle
-    const menuToggle = document.getElementById('rs-mobile-toggle');
-    if (menuToggle && navbar) {
-        menuToggle.addEventListener('click', () => {
-            navbar.classList.toggle('mobile-open');
-        });
-
-        const navLinks = navbar.querySelector('.rs-nav-links');
-        if (navLinks) {
-            navLinks.querySelectorAll('a').forEach(link => {
-                link.addEventListener('click', () => {
-                    navbar.classList.remove('mobile-open');
-                });
-            });
-        }
-    }
-
-    // 3. Scroll Reveal Animations (IntersectionObserver)
+    // 2. Scroll Reveal Animations (IntersectionObserver)
     const revealElements = document.querySelectorAll('.rs-reveal');
     if ('IntersectionObserver' in window) {
         const revealObserver = new IntersectionObserver((entries, observer) => {
@@ -54,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
         revealElements.forEach(el => el.classList.add('is-visible'));
     }
 
-    // 4. Interactive Tabs en Bloque RAG (Sin RAG vs Con RAG)
+    // 3. Interactive Tabs en Bloque RAG (Sin RAG vs Con RAG)
     const tabButtons = document.querySelectorAll('.rs-tab-btn');
     const tabPanes = document.querySelectorAll('.rs-tab-pane');
 
@@ -73,43 +56,86 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // 5. Micro-Tilt 3D y Efecto Spotlight en Mockup del Hero
-    const mockup = document.querySelector('.rs-mockup-window');
-    const mockupWrapper = document.querySelector('.rs-hero-mockup-wrapper');
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Helper de desplazamiento suave animado (sin teletransporte instantáneo)
+    let scrollAnimId = null;
+    const cancelScrollAnim = () => {
+        if (scrollAnimId !== null) {
+            cancelAnimationFrame(scrollAnimId);
+            scrollAnimId = null;
+            document.documentElement.style.scrollBehavior = '';
+        }
+    };
+    window.addEventListener('wheel', cancelScrollAnim, { passive: true });
+    window.addEventListener('touchstart', cancelScrollAnim, { passive: true });
 
-    if (mockup && mockupWrapper && !prefersReducedMotion && window.innerWidth > 992) {
-        mockupWrapper.addEventListener('mousemove', (e) => {
-            const rect = mockup.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
+    const smoothScrollToTarget = (targetSelector) => {
+        if (!targetSelector || targetSelector === '#') return;
+        const targetEl = document.querySelector(targetSelector);
+        if (!targetEl) return;
 
-            const xPercent = (x / rect.width) * 100;
-            const yPercent = (y / rect.height) * 100;
+        cancelScrollAnim();
 
-            const rotateX = ((y / rect.height) - 0.5) * -4; // Max 2deg a 3deg
-            const rotateY = ((x / rect.width) - 0.5) * 4;
+        const startY = window.scrollY || window.pageYOffset;
+        let targetY = 0;
 
-            mockup.style.setProperty('--mouse-x', `${xPercent}%`);
-            mockup.style.setProperty('--mouse-y', `${yPercent}%`);
-            mockup.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-2px)`;
-        });
+        if (targetSelector !== '#top') {
+            const navbarHeight = navbarWrapper ? navbarWrapper.getBoundingClientRect().height : 84;
+            const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            const rawTarget = startY + targetEl.getBoundingClientRect().top - (navbarHeight + 14);
+            targetY = Math.min(maxScroll, Math.max(0, rawTarget));
+        }
 
-        mockupWrapper.addEventListener('mouseleave', () => {
-            mockup.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0px)';
-        });
-    }
+        const distance = targetY - startY;
+        if (Math.abs(distance) < 2) return;
 
-    // 6. Carrusel giratorio de burbujas con emoji en el Hero
+        const duration = Math.min(1100, Math.max(650, Math.abs(distance) * 0.55));
+        const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+        document.documentElement.style.scrollBehavior = 'auto';
+        let startTime = null;
+
+        const step = (timestamp) => {
+            if (startTime === null) startTime = timestamp;
+            const elapsed = timestamp - startTime;
+            const progress = Math.min(1, elapsed / duration);
+            const eased = easeInOutCubic(progress);
+
+            window.scrollTo(0, startY + distance * eased);
+
+            if (progress < 1) {
+                scrollAnimId = requestAnimationFrame(step);
+            } else {
+                scrollAnimId = null;
+                document.documentElement.style.scrollBehavior = '';
+            }
+        };
+
+        scrollAnimId = requestAnimationFrame(step);
+    };
+
+    // 4. Carrusel de Burbujas SVG con Flechas Laterales y Click Solo en el Centro
     const bubbleCarousel = document.getElementById('rs-bubble-carousel');
-    const bubbleLabel = document.getElementById('rs-bubble-label');
+    const prevBtn = document.getElementById('rs-carousel-prev');
+    const nextBtn = document.getElementById('rs-carousel-next');
+    const infoContent = document.getElementById('rs-carousel-info-content');
+    const infoIcon = document.getElementById('rs-carousel-info-icon');
+    const infoTitle = document.getElementById('rs-carousel-info-title');
+    const infoDesc = document.getElementById('rs-carousel-info-desc');
+
     if (bubbleCarousel) {
         const bubbles = Array.from(bubbleCarousel.querySelectorAll('.rs-emoji-bubble'));
         const total = bubbles.length;
-        let activeIdx = 4; // Comienza destacando Asistente RAG
+        let activeIdx = 0;
         let carouselTimer = null;
 
-        const updateBubbles = () => {
+        const pauseCarousel = () => {
+            if (carouselTimer) {
+                clearInterval(carouselTimer);
+                carouselTimer = null;
+            }
+        };
+
+        const updateBubbles = (animate = false) => {
             bubbles.forEach((b, idx) => {
                 let diff = idx - activeIdx;
                 if (diff > total / 2) diff -= total;
@@ -120,78 +146,141 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else {
                     b.setAttribute('data-pos', 'hidden');
                 }
+
+                const isCenter = idx === activeIdx;
+                b.setAttribute('aria-pressed', isCenter ? 'true' : 'false');
+                b.tabIndex = isCenter ? 0 : -1;
             });
 
             const activeBubble = bubbles[activeIdx];
-            if (bubbleLabel && activeBubble) {
-                const label = activeBubble.getAttribute('data-label') || '';
-                const sourceSvg = activeBubble.querySelector('.rs-bubble-svg');
+            if (!activeBubble) return;
 
-                bubbleLabel.textContent = '';
+            const title = activeBubble.getAttribute('data-title') || '';
+            const desc = activeBubble.getAttribute('data-desc') || '';
+            const sourceSvg = activeBubble.querySelector('.rs-bubble-svg');
 
+            if (infoTitle) infoTitle.textContent = title;
+            if (infoDesc) infoDesc.textContent = desc;
+
+            if (infoIcon) {
+                infoIcon.textContent = '';
                 if (sourceSvg) {
-                    const iconWrap = document.createElement('span');
-                    iconWrap.className = 'rs-pill-icon';
-                    iconWrap.setAttribute('aria-hidden', 'true');
                     const clonedSvg = sourceSvg.cloneNode(true);
-                    clonedSvg.setAttribute('width', '16');
-                    clonedSvg.setAttribute('height', '16');
+                    clonedSvg.setAttribute('width', '20');
+                    clonedSvg.setAttribute('height', '20');
                     clonedSvg.setAttribute('stroke-width', '2');
-                    iconWrap.appendChild(clonedSvg);
-                    bubbleLabel.appendChild(iconWrap);
+                    infoIcon.appendChild(clonedSvg);
                 }
+            }
 
-                const textSpan = document.createElement('span');
-                textSpan.className = 'rs-pill-text';
-                textSpan.textContent = label;
-                bubbleLabel.appendChild(textSpan);
+            if (animate && infoContent) {
+                infoContent.classList.remove('is-updating');
+                void infoContent.offsetWidth;
+                infoContent.classList.add('is-updating');
             }
         };
 
         const startCarousel = () => {
-            if (carouselTimer) clearInterval(carouselTimer);
+            pauseCarousel();
+            if (total <= 1) return;
             carouselTimer = setInterval(() => {
                 activeIdx = (activeIdx + 1) % total;
-                updateBubbles();
-            }, 2600);
+                updateBubbles(true);
+            }, 4800);
         };
 
-        bubbles.forEach((b, idx) => {
-            b.addEventListener('mouseenter', () => {
-                activeIdx = idx;
-                updateBubbles();
+        const stepCarousel = (delta) => {
+            if (total <= 1) return;
+            activeIdx = (activeIdx + delta + total) % total;
+            updateBubbles(true);
+            if (carouselTimer) {
+                startCarousel();
+            }
+        };
+
+        if (prevBtn) {
+            prevBtn.addEventListener('click', () => {
+                stepCarousel(-1);
             });
-            b.addEventListener('click', () => {
-                activeIdx = idx;
-                updateBubbles();
+        }
+
+        if (nextBtn) {
+            nextBtn.addEventListener('click', () => {
+                stepCarousel(1);
+            });
+        }
+
+        bubbles.forEach((b) => {
+            b.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (b.getAttribute('data-pos') !== '0') return;
+                smoothScrollToTarget(b.getAttribute('data-target'));
             });
         });
 
         const wrapper = document.getElementById('rs-bubble-carousel-wrapper');
         if (wrapper) {
-            wrapper.addEventListener('mouseenter', () => {
-                if (carouselTimer) clearInterval(carouselTimer);
-            });
+            wrapper.addEventListener('mouseenter', pauseCarousel);
             wrapper.addEventListener('mouseleave', startCarousel);
         }
 
-        updateBubbles();
+        updateBubbles(false);
         startCarousel();
     }
 
-    // 7. Scroll suave para anclas
+    // 5. Scroll suave para anclas (footer y enlaces internos)
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
             const targetId = this.getAttribute('href');
-            if (targetId === '#' || targetId === '') return;
-            const targetEl = document.querySelector(targetId);
-            if (targetEl) {
+            if (!targetId || targetId === '#') return;
+            if (document.querySelector(targetId)) {
                 e.preventDefault();
-                targetEl.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'start'
-                });
+                smoothScrollToTarget(targetId);
             }
         });
     });
+
+    // 6. Difuminado progresivo bidireccional ligado al scroll (estilo Steam)
+    const scrollFadeVisuals = Array.from(document.querySelectorAll('.rs-scroll-fade-visual'));
+
+    if (scrollFadeVisuals.length > 0) {
+        const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
+        const smoothstep = (t) => t * t * (3 - 2 * t);
+        let fadeRaf = null;
+
+        const updateScrollFadeVisuals = () => {
+            fadeRaf = null;
+            const vh = window.innerHeight || 800;
+
+            scrollFadeVisuals.forEach((el) => {
+                const rect = el.getBoundingClientRect();
+                // Al bajar: entra desde abajo (rect.top = 0.98*vh -> 0.36*vh) aclarándose progresivamente
+                // Al subir: vuelve hacia abajo (rect.top = 0.36*vh -> 0.98*vh) difuminándose progresivamente
+                const enterRaw = clamp((vh * 0.98 - rect.top) / (vh * 0.62), 0, 1);
+                // Al salir por la parte superior: difumina suavemente y reaparece nítido al volver a bajar/subir
+                const exitRaw = clamp((rect.bottom - vh * 0.02) / (vh * 0.38), 0, 1);
+
+                const p = smoothstep(Math.min(enterRaw, exitRaw));
+                const opacity = 0.05 + p * 0.95;
+                const blur = (1 - p) * 14;
+                const translateY = (1 - p) * 34;
+                const scale = 0.95 + p * 0.05;
+
+                el.style.opacity = opacity.toFixed(3);
+                el.style.filter = blur > 0.08 ? `blur(${blur.toFixed(2)}px)` : 'none';
+                el.style.transform = `translateY(${translateY.toFixed(1)}px) scale(${scale.toFixed(3)})`;
+            });
+        };
+
+        const requestFadeUpdate = () => {
+            if (fadeRaf === null) {
+                fadeRaf = requestAnimationFrame(updateScrollFadeVisuals);
+            }
+        };
+
+        window.addEventListener('scroll', requestFadeUpdate, { passive: true });
+        window.addEventListener('resize', requestFadeUpdate, { passive: true });
+        window.addEventListener('load', updateScrollFadeVisuals);
+        updateScrollFadeVisuals();
+    }
 });
