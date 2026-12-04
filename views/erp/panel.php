@@ -1,5 +1,5 @@
 <?php
-// views/erp/panel.php - Panel dinámico y centrado dividido por roles (IA sin modificar)
+// views/erp/panel.php - Panel principal por roles (Anti-saturación, centrado y dinámico; IA sin modificar)
 $rolId     = (int)($_SESSION['usuario_rol_id'] ?? 1);
 $rolNombre = $_SESSION['usuario_rol_nombre'] ?? 'Solicitante';
 $rolNorm   = strtolower(trim($rolNombre));
@@ -66,7 +66,7 @@ $renderFiltroTabla = static function (string $tbodyId, string $placeholder): voi
     <?php
 };
 
-$renderDashboard = static function (array $cfg) use (
+$renderPrincipal = static function (array $cfg) use (
     $abiertos,
     $enProceso,
     $resueltos,
@@ -76,29 +76,15 @@ $renderDashboard = static function (array $cfg) use (
     $pctResueltos,
     $tickets,
     $primerNombre,
-    $rolNombre,
     $moduloTicketsPrincipal,
     $claseEstadoBadge
 ): void {
-    $recientes = array_slice($tickets ?? [], 0, 4);
+    $recientes = array_slice($tickets ?? [], 0, 3);
     ?>
-    <section id="<?= htmlspecialchars($cfg['id'], ENT_QUOTES, 'UTF-8') ?>" class="vista-modulo">
+    <section id="modulo-principal" class="vista-modulo">
         <div class="modulo-header-centrado">
-            <span class="modulo-pill"><?= htmlspecialchars($rolNombre, ENT_QUOTES, 'UTF-8') ?> · Panel en vivo</span>
             <h2><span id="saludo-dinamico">Bienvenido</span>, <?= htmlspecialchars($primerNombre, ENT_QUOTES, 'UTF-8') ?></h2>
             <p class="modulo-subtitulo"><?= htmlspecialchars($cfg['subtitulo'], ENT_QUOTES, 'UTF-8') ?></p>
-
-            <div class="dashboard-acciones-rapidas">
-                <button type="button" class="btn-primario" data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>">
-                    <span><?= htmlspecialchars($cfg['cta_texto'], ENT_QUOTES, 'UTF-8') ?></span>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                        <polyline points="12 5 19 12 12 19"></polyline>
-                    </svg>
-                </button>
-                <a href="index.php?ruta=ticket" class="btn-secundario">Registrar Nuevo Ticket</a>
-                <a href="index.php?ruta=seguimiento" class="btn-secundario">Seguimiento Público</a>
-            </div>
         </div>
 
         <div class="tarjetas-metricas">
@@ -106,121 +92,102 @@ $renderDashboard = static function (array $cfg) use (
                  data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>"
                  data-filter-estado="abierto">
                 <span class="tarjeta-icono" aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
                         <polyline points="12 6 12 12 16 14"></polyline>
                     </svg>
                 </span>
                 <h3><?= htmlspecialchars($cfg['label_abiertos'], ENT_QUOTES, 'UTF-8') ?></h3>
                 <p class="cifra" <?= !empty($cfg['ids_admin']) ? 'id="total-abiertos"' : '' ?> data-count="<?= $abiertos ?>"><?= $abiertos ?></p>
-                <span class="tarjeta-meta"><?= $pctAbiertos ?>% del total · Ver</span>
+                <span class="tarjeta-meta"><?= $pctAbiertos ?>% · Ver lista →</span>
             </div>
 
             <div class="tarjeta tarjeta--proceso tarjeta-interactiva" role="button" tabindex="0"
                  data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>"
                  data-filter-estado="proceso">
                 <span class="tarjeta-icono" aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
                     </svg>
                 </span>
                 <h3><?= htmlspecialchars($cfg['label_proceso'], ENT_QUOTES, 'UTF-8') ?></h3>
                 <p class="cifra" <?= !empty($cfg['ids_admin']) ? 'id="total-proceso"' : '' ?> data-count="<?= $enProceso ?>"><?= $enProceso ?></p>
-                <span class="tarjeta-meta"><?= $pctProceso ?>% del total · Ver</span>
+                <span class="tarjeta-meta"><?= $pctProceso ?>% · Ver lista →</span>
             </div>
 
             <div class="tarjeta tarjeta--resueltos tarjeta-interactiva" role="button" tabindex="0"
                  data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>"
                  data-filter-estado="resuelto">
                 <span class="tarjeta-icono" aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
                         <polyline points="22 4 12 14.01 9 11.01"></polyline>
                     </svg>
                 </span>
                 <h3><?= htmlspecialchars($cfg['label_resueltos'], ENT_QUOTES, 'UTF-8') ?></h3>
                 <p class="cifra" <?= !empty($cfg['ids_admin']) ? 'id="total-resueltos"' : '' ?> data-count="<?= $resueltos ?>"><?= $resueltos ?></p>
-                <span class="tarjeta-meta"><?= $pctResueltos ?>% del total · Ver</span>
+                <span class="tarjeta-meta"><?= $pctResueltos ?>% · Ver lista →</span>
             </div>
 
             <?php if (!empty($cfg['incluir_ia'])): ?>
             <div class="tarjeta tarjeta--ia tarjeta-interactiva" role="button" tabindex="0" data-goto-module="modulo-tecnico">
                 <span class="tarjeta-icono" aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"></path>
                     </svg>
                 </span>
                 <h3>Efectividad IA (RAG)</h3>
                 <p class="cifra" id="metrica-ia" data-count="94.2" data-suffix="%">94.2%</p>
-                <span class="tarjeta-meta">Asistente activo</span>
+                <span class="tarjeta-meta">Ir al asistente →</span>
             </div>
             <?php endif; ?>
         </div>
 
-        <div class="dashboard-detalle-grid">
-            <div class="cuadro-dinamico">
-                <div class="cuadro-dinamico-header">
-                    <h3>Distribución de Estados</h3>
-                    <span class="cuadro-badge"><?= $totalTickets ?> ticket(s)</span>
-                </div>
-
-                <div class="barra-distribucion" aria-label="Proporción de tickets por estado">
-                    <?php if ($totalTickets > 0): ?>
-                        <div class="barra-seg barra-seg--abiertos" style="width: <?= $pctAbiertos ?>%;" title="Abiertos: <?= $pctAbiertos ?>%"></div>
-                        <div class="barra-seg barra-seg--proceso" style="width: <?= $pctProceso ?>%;" title="En Proceso: <?= $pctProceso ?>%"></div>
-                        <div class="barra-seg barra-seg--resueltos" style="width: <?= $pctResueltos ?>%;" title="Resueltos: <?= $pctResueltos ?>%"></div>
-                    <?php else: ?>
-                        <div class="barra-seg barra-seg--proceso" style="width: 100%; opacity: 0.25;"></div>
-                    <?php endif; ?>
-                </div>
-
-                <div class="leyenda-distribucion">
-                    <div class="leyenda-item">
-                        <span class="leyenda-label"><span class="leyenda-dot" style="background:#f59e0b;"></span>Abiertos</span>
-                        <span class="leyenda-valor"><?= $abiertos ?></span>
-                    </div>
-                    <div class="leyenda-item">
-                        <span class="leyenda-label"><span class="leyenda-dot" style="background:#3b82f6;"></span>En Atención</span>
-                        <span class="leyenda-valor"><?= $enProceso ?></span>
-                    </div>
-                    <div class="leyenda-item">
-                        <span class="leyenda-label"><span class="leyenda-dot" style="background:#10b981;"></span>Resueltos</span>
-                        <span class="leyenda-valor"><?= $resueltos ?></span>
-                    </div>
-                </div>
+        <div class="principal-resumen-card">
+            <div class="principal-resumen-top">
+                <h3>Actividad Reciente (<?= $totalTickets ?> total)</h3>
+                <button type="button" class="btn-secundario" data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>">
+                    <?= htmlspecialchars($cfg['cta_texto'], ENT_QUOTES, 'UTF-8') ?> →
+                </button>
             </div>
 
-            <div class="cuadro-dinamico">
-                <div class="cuadro-dinamico-header">
-                    <h3>Actividad Reciente</h3>
-                    <button type="button" class="cuadro-badge" data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>" style="cursor:pointer;">
-                        Ver todos →
-                    </button>
-                </div>
-
-                <?php if (!empty($recientes)): ?>
-                    <div class="lista-recientes">
-                        <?php foreach ($recientes as $t): ?>
-                            <?php $estadoTxt = (string)($t['estado'] ?? 'Registrado'); ?>
-                            <div class="item-reciente" role="button" tabindex="0"
-                                 data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>">
-                                <div class="item-reciente-info">
-                                    <span class="item-reciente-codigo"><?= htmlspecialchars($t['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
-                                    <span class="item-reciente-titulo"><?= htmlspecialchars($t['titulo'] ?? ($t['servicio'] ?? 'Incidencia'), ENT_QUOTES, 'UTF-8') ?></span>
-                                    <span class="item-reciente-sub"><?= htmlspecialchars($t['servicio'] ?? '', ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($t['horaCreacion'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
-                                </div>
-                                <span class="badge-estado <?= $claseEstadoBadge($estadoTxt) ?>">
-                                    <?= htmlspecialchars($estadoTxt, ENT_QUOTES, 'UTF-8') ?>
-                                </span>
-                            </div>
-                        <?php endforeach; ?>
-                    </div>
+            <div class="barra-distribucion" aria-label="Proporción de tickets por estado">
+                <?php if ($totalTickets > 0): ?>
+                    <div class="barra-seg barra-seg--abiertos" style="width: <?= $pctAbiertos ?>%;" title="Abiertos: <?= $pctAbiertos ?>%"></div>
+                    <div class="barra-seg barra-seg--proceso" style="width: <?= $pctProceso ?>%;" title="En Proceso: <?= $pctProceso ?>%"></div>
+                    <div class="barra-seg barra-seg--resueltos" style="width: <?= $pctResueltos ?>%;" title="Resueltos: <?= $pctResueltos ?>%"></div>
                 <?php else: ?>
-                    <div class="estado-vacio-recientes">
-                        No hay tickets registrados todavía para mostrar actividad reciente.
-                    </div>
+                    <div class="barra-seg barra-seg--proceso" style="width: 100%; opacity: 0.2;"></div>
                 <?php endif; ?>
             </div>
+
+            <?php if (!empty($recientes)): ?>
+                <div class="lista-recientes">
+                    <?php foreach ($recientes as $t): ?>
+                        <?php $estadoTxt = (string)($t['estado'] ?? 'Registrado'); ?>
+                        <div class="item-reciente" role="button" tabindex="0"
+                             data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>">
+                            <div class="item-reciente-info">
+                                <span class="item-reciente-codigo"><?= htmlspecialchars($t['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
+                                <span class="item-reciente-titulo"><?= htmlspecialchars($t['titulo'] ?? ($t['servicio'] ?? 'Incidencia'), ENT_QUOTES, 'UTF-8') ?></span>
+                                <span class="item-reciente-sub"><?= htmlspecialchars($t['servicio'] ?? '', ENT_QUOTES, 'UTF-8') ?> · <?= htmlspecialchars($t['horaCreacion'] ?? '', ENT_QUOTES, 'UTF-8') ?></span>
+                            </div>
+                            <span class="badge-estado <?= $claseEstadoBadge($estadoTxt) ?>">
+                                <?= htmlspecialchars($estadoTxt, ENT_QUOTES, 'UTF-8') ?>
+                            </span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php else: ?>
+                <div class="estado-vacio-recientes">
+                    No hay tickets registrados todavía para mostrar actividad reciente.
+                </div>
+            <?php endif; ?>
+        </div>
+
+        <div class="principal-footer-links">
+            <a href="index.php?ruta=ticket" class="btn-secundario">Registrar Ticket</a>
+            <a href="index.php?ruta=seguimiento" class="btn-secundario">Seguimiento Público</a>
         </div>
     </section>
     <?php
@@ -231,7 +198,7 @@ $renderDashboard = static function (array $cfg) use (
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel de Control - HelpDesk RAG</title>
+    <title>Principal - HelpDesk RAG</title>
     <link rel="icon" type="image/png" href="assets/img/logo-icono.png">
 
     <!-- Script Anti-FOUC para mantener el tema elegido sin parpadeos -->
@@ -243,8 +210,8 @@ $renderDashboard = static function (array $cfg) use (
         })();
     </script>
 
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
-    <link rel="stylesheet" href="assets/css/panel.css?v=20261204a">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
+    <link rel="stylesheet" href="assets/css/panel.css?v=20261204b">
 </head>
 <body class="erp-layout"
       data-rol="<?= htmlspecialchars($rolNorm, ENT_QUOTES, 'UTF-8') ?>"
@@ -263,13 +230,14 @@ $renderDashboard = static function (array $cfg) use (
 
         <nav class="menu-navegacion" aria-label="Menú del panel">
             <ul>
+                <li>
+                    <a href="#modulo-principal" class="nav-link activo">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path></svg>
+                        <span>Principal</span>
+                    </a>
+                </li>
+
                 <?php if ($esSolicitante): ?>
-                    <li>
-                        <a href="#modulo-dashboard-solicitante" class="nav-link activo">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
-                            <span>Mi Dashboard</span>
-                        </a>
-                    </li>
                     <li>
                         <a href="#modulo-mis-tickets" class="nav-link">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
@@ -280,12 +248,6 @@ $renderDashboard = static function (array $cfg) use (
                 <?php endif; ?>
 
                 <?php if ($esSupervisor): ?>
-                    <li>
-                        <a href="#modulo-dashboard-supervisor" class="nav-link activo">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
-                            <span>Dashboard Supervisor</span>
-                        </a>
-                    </li>
                     <li>
                         <a href="#modulo-supervisor" class="nav-link">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
@@ -303,12 +265,6 @@ $renderDashboard = static function (array $cfg) use (
 
                 <?php if ($esTecnico): ?>
                     <li>
-                        <a href="#modulo-dashboard-tecnico" class="nav-link activo">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
-                            <span>Dashboard Técnico</span>
-                        </a>
-                    </li>
-                    <li>
                         <a href="#modulo-tecnico" class="nav-link">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
                             <span>Mis Tickets y Asistente IA</span>
@@ -324,12 +280,6 @@ $renderDashboard = static function (array $cfg) use (
                 <?php endif; ?>
 
                 <?php if ($esAdmin): ?>
-                    <li>
-                        <a href="#modulo-dashboard-admin" class="nav-link activo">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
-                            <span>Dashboard General</span>
-                        </a>
-                    </li>
                     <li>
                         <a href="#modulo-supervisor" class="nav-link">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
@@ -404,24 +354,21 @@ $renderDashboard = static function (array $cfg) use (
             </div>
 
             <div class="cabecera-der">
-                <button type="button" class="theme-toggle-btn theme-pill-switch" aria-label="Cambiar entre modo claro y oscuro" aria-pressed="false" title="Cambiar tema">
-                    <span class="theme-switch-thumb" aria-hidden="true">
-                        <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="5"></circle>
-                            <line x1="12" y1="1" x2="12" y2="3"></line>
-                            <line x1="12" y1="21" x2="12" y2="23"></line>
-                            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                            <line x1="1" y1="12" x2="3" y2="12"></line>
-                            <line x1="21" y1="12" x2="23" y2="12"></line>
-                            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                        </svg>
-                        <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                        </svg>
-                    </span>
-                    <span class="theme-switch-text">Light Mode</span>
+                <button type="button" class="theme-toggle-btn panel-theme-btn" aria-label="Cambiar entre modo claro y oscuro" aria-pressed="false" title="Cambiar tema">
+                    <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
                 </button>
 
                 <div class="datos-sesion">
@@ -453,9 +400,8 @@ $renderDashboard = static function (array $cfg) use (
             <?php endif; ?>
 
             <?php if ($esSolicitante): ?>
-                <?php $renderDashboard([
-                    'id'              => 'modulo-dashboard-solicitante',
-                    'subtitulo'       => 'Monitorea el estado de tus solicitudes registradas y accede rápido a tus tickets activos.',
+                <?php $renderPrincipal([
+                    'subtitulo'       => 'Resumen de tus solicitudes registradas.',
                     'cta_texto'       => 'Ver Mis Tickets',
                     'label_abiertos'  => 'Pendientes / Abiertos',
                     'label_proceso'   => 'En Atención',
@@ -465,9 +411,8 @@ $renderDashboard = static function (array $cfg) use (
                 ]); ?>
 
                 <!-- MIS TICKETS (SOLICITANTE) -->
-                <section id="modulo-mis-tickets" class="vista-modulo oculto">
+                <section id="modulo-mis-tickets" class="vista-modulo vista-modulo--superficie oculto">
                     <div class="modulo-header-centrado">
-                        <span class="modulo-pill">Historial personal</span>
                         <h2>Mis Tickets Registrados</h2>
                         <p class="modulo-subtitulo">Filtra por estado o busca por código, servicio o asunto en tiempo real.</p>
                     </div>
@@ -506,38 +451,29 @@ $renderDashboard = static function (array $cfg) use (
                         </table>
                     </div>
                 </section>
-            <?php endif; ?>
-
-            <?php if ($esSupervisor): ?>
-                <?php $renderDashboard([
-                    'id'              => 'modulo-dashboard-supervisor',
-                    'subtitulo'       => 'Supervisa la carga de soporte, asigna técnicos rápidamente y controla los tiempos de atención.',
-                    'cta_texto'       => 'Ir a Bandeja de Asignación',
+            <?php elseif ($esSupervisor): ?>
+                <?php $renderPrincipal([
+                    'subtitulo'       => 'Resumen de carga operativa y asignación de soporte.',
+                    'cta_texto'       => 'Ir a Bandeja',
                     'label_abiertos'  => 'Por Asignar / Abiertos',
                     'label_proceso'   => 'En Proceso',
                     'label_resueltos' => 'Resueltos',
                     'incluir_ia'      => false,
                     'ids_admin'       => false,
                 ]); ?>
-            <?php endif; ?>
-
-            <?php if ($esTecnico): ?>
-                <?php $renderDashboard([
-                    'id'              => 'modulo-dashboard-tecnico',
-                    'subtitulo'       => 'Revisa tus incidencias asignadas y apóyate en el asistente RAG para resolverlas más rápido.',
-                    'cta_texto'       => 'Atender Mis Tickets',
+            <?php elseif ($esTecnico): ?>
+                <?php $renderPrincipal([
+                    'subtitulo'       => 'Resumen de incidencias asignadas para atención.',
+                    'cta_texto'       => 'Atender Tickets',
                     'label_abiertos'  => 'Asignados Pendientes',
                     'label_proceso'   => 'En Proceso',
                     'label_resueltos' => 'Resueltos',
                     'incluir_ia'      => false,
                     'ids_admin'       => false,
                 ]); ?>
-            <?php endif; ?>
-
-            <?php if ($esAdmin): ?>
-                <?php $renderDashboard([
-                    'id'              => 'modulo-dashboard-admin',
-                    'subtitulo'       => 'Vista integral del rendimiento de soporte, distribución de tickets y efectividad del asistente RAG.',
+            <?php elseif ($esAdmin): ?>
+                <?php $renderPrincipal([
+                    'subtitulo'       => 'Resumen general del sistema de soporte.',
                     'cta_texto'       => 'Gestionar Bandeja',
                     'label_abiertos'  => 'Tickets Abiertos',
                     'label_proceso'   => 'En Proceso',
@@ -548,9 +484,8 @@ $renderDashboard = static function (array $cfg) use (
             <?php endif; ?>
 
             <?php if ($esAdmin || $esSupervisor): ?>
-                <section id="modulo-supervisor" class="vista-modulo oculto">
+                <section id="modulo-supervisor" class="vista-modulo vista-modulo--superficie oculto">
                     <div class="modulo-header-centrado">
-                        <span class="modulo-pill">Supervisión operativa</span>
                         <h2>Gestión y Asignación de Incidencias</h2>
                         <p class="modulo-subtitulo">Filtra incidencias en vivo y asigna el técnico y la prioridad correspondiente.</p>
                     </div>
@@ -615,9 +550,8 @@ $renderDashboard = static function (array $cfg) use (
             <?php endif; ?>
 
             <?php if ($esAdmin || $esTecnico): ?>
-                <section id="modulo-tecnico" class="vista-modulo oculto">
+                <section id="modulo-tecnico" class="vista-modulo vista-modulo--superficie oculto">
                     <div class="modulo-header-centrado">
-                        <span class="modulo-pill">Mesa de soporte</span>
                         <h2>Atención de Tickets y Asistente RAG</h2>
                         <p class="modulo-subtitulo">Haz clic en cualquier ticket de la lista para cargar su detalle en el panel de resolución.</p>
                     </div>
@@ -756,9 +690,8 @@ $renderDashboard = static function (array $cfg) use (
                     </div>
                 </section>
 
-                <section id="modulo-conocimiento" class="vista-modulo oculto">
+                <section id="modulo-conocimiento" class="vista-modulo vista-modulo--superficie oculto">
                     <div class="modulo-header-centrado">
-                        <span class="modulo-pill">Documentación indexada</span>
                         <h2>Base de Conocimiento (Fuentes para RAG)</h2>
                         <p class="modulo-subtitulo">Registra manuales, procedimientos y soluciones previas para enriquecer las respuestas.</p>
                     </div>
@@ -837,9 +770,8 @@ $renderDashboard = static function (array $cfg) use (
             <?php endif; ?>
 
             <?php if ($esAdmin): ?>
-                <section id="modulo-catalogos" class="vista-modulo oculto">
+                <section id="modulo-catalogos" class="vista-modulo vista-modulo--superficie oculto">
                     <div class="modulo-header-centrado">
-                        <span class="modulo-pill">Parámetros del sistema</span>
                         <h2>Configuración de Servicios, Categorías, Prioridades y Estados</h2>
                         <p class="modulo-subtitulo">Administra los catálogos maestros utilizados en la clasificación y atención de tickets.</p>
                     </div>
@@ -891,9 +823,8 @@ $renderDashboard = static function (array $cfg) use (
                     </div>
                 </section>
 
-                <section id="modulo-usuarios" class="vista-modulo oculto">
+                <section id="modulo-usuarios" class="vista-modulo vista-modulo--superficie oculto">
                     <div class="modulo-header-centrado">
-                        <span class="modulo-pill">Control de accesos</span>
                         <h2>Gestión de Usuarios y Roles</h2>
                         <p class="modulo-subtitulo">Registra nuevo personal y habilita o deshabilita cuentas de acceso al panel.</p>
                     </div>
@@ -968,9 +899,8 @@ $renderDashboard = static function (array $cfg) use (
             <?php endif; ?>
 
             <?php if ($esAdmin || $esSupervisor): ?>
-                <section id="modulo-historial" class="vista-modulo oculto">
+                <section id="modulo-historial" class="vista-modulo vista-modulo--superficie oculto">
                     <div class="modulo-header-centrado">
-                        <span class="modulo-pill">Trazabilidad</span>
                         <h2>Historial de Tickets y Auditoría del Sistema</h2>
                         <p class="modulo-subtitulo">Consulta la bitácora reciente de asignaciones, cambios de estado y diagnósticos.</p>
                     </div>
