@@ -1086,6 +1086,167 @@ button {
 
 .columna-asistente-rag h3 {
     color: var(--panel-primary);
+    margin-bottom: 4px;
+}
+
+.rag-mascot-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: 14px;
+    background: var(--panel-surface);
+    border: 1px solid var(--panel-border);
+}
+
+.rag-mascot-avatar {
+    width: 68px;
+    height: 78px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--panel-primary-soft);
+    padding: 4px;
+}
+
+.rag-mascot-avatar img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    animation: totoFloat 3.6s ease-in-out infinite;
+    transition: transform 0.25s ease, opacity 0.2s ease;
+}
+
+.rag-mascot-avatar.is-reacting img {
+    transform: scale(1.08);
+}
+
+.rag-mascot-copy {
+    min-width: 0;
+}
+
+.rag-mascot-estado {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--panel-text-sec);
+    line-height: 1.4;
+}
+
+@keyframes totoFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+/* ================= ASISTENTE FLOTANTE TOTO ================= */
+.toto-widget {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+}
+
+.toto-fab {
+    width: 56px;
+    height: 56px;
+    padding: 6px;
+    border-radius: 50%;
+    border: 1px solid var(--panel-border);
+    background: var(--panel-surface);
+    box-shadow: var(--panel-shadow-hover);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.22s ease, border-color 0.22s ease;
+}
+
+.toto-fab:hover {
+    transform: translateY(-3px) scale(1.04);
+    border-color: var(--panel-border-hover);
+}
+
+.toto-fab img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.toto-popover {
+    width: min(310px, calc(100vw - 32px));
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel-surface);
+    box-shadow: var(--panel-shadow-hover);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    animation: panelFadeUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toto-popover-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.toto-popover-img {
+    width: 54px;
+    height: 66px;
+    object-fit: contain;
+    flex-shrink: 0;
+    animation: totoFloat 3.6s ease-in-out infinite;
+}
+
+.toto-popover-title {
+    margin: 0 0 3px;
+    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--panel-text);
+}
+
+.toto-popover-text {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--panel-text-sec);
+}
+
+.toto-popover-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.toto-popover-close {
+    background: transparent;
+    border: 0;
+    color: var(--panel-text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 8px;
+}
+
+.toto-popover-close:hover {
+    color: var(--panel-text);
+}
+
+.empty-mascot {
+    width: 72px;
+    height: 90px;
+    object-fit: contain;
+    margin: 0 auto 8px;
+    display: block;
+    animation: totoFloat 3.8s ease-in-out infinite;
 }
 
 .resultado-rag {

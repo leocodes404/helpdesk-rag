@@ -220,6 +220,13 @@ document.addEventListener("DOMContentLoaded", () => {
         if (detalleCol) {
             detalleCol.scrollIntoView({ behavior: "smooth", block: "nearest" });
         }
+
+        if (typeof setTotoRagState === "function") {
+            setTotoRagState("curioso", `Analizando ticket ${codigo || "#" + id}...`);
+            setTimeout(() => {
+                setTotoRagState("normal", `Listo para asistirte con ${codigo || "este ticket"}.`);
+            }, 950);
+        }
     };
 
     document.querySelectorAll(".fila-ticket-seleccionable").forEach((fila) => {
@@ -297,6 +304,64 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    // Estados dinámicos de TOTO en el Asistente RAG
+    const totoRagImg = document.getElementById("toto-rag-img");
+    const totoRagAvatar = document.getElementById("toto-rag-avatar");
+    const totoRagEstado = document.getElementById("toto-rag-estado");
+    const TOTO_POSES = {
+        normal: "assets/img/toto-asistente.png",
+        curioso: "assets/img/robot-cuerpo-completo.png",
+        feliz: "assets/img/toto-feliz.png",
+        info: "assets/img/ayuda-bot.png"
+    };
+
+    function setTotoRagState(pose, mensaje) {
+        if (!totoRagImg || !totoRagEstado) return;
+        const src = TOTO_POSES[pose] || TOTO_POSES.normal;
+        if (totoRagImg.getAttribute("src") !== src) {
+            totoRagImg.setAttribute("src", src);
+        }
+        totoRagEstado.textContent = mensaje;
+        if (totoRagAvatar) {
+            totoRagAvatar.classList.add("is-reacting");
+            setTimeout(() => totoRagAvatar.classList.remove("is-reacting"), 280);
+        }
+    }
+
+    const formRag = document.getElementById("form-rag");
+    if (formRag) {
+        formRag.addEventListener("submit", () => {
+            const consulta = (document.getElementById("consulta_rag")?.value || "").trim();
+            setTotoRagState("curioso", consulta ? `Buscando sobre "${consulta}"...` : "Consultando base de conocimiento...");
+            setTimeout(() => {
+                setTotoRagState("feliz", "¡Propuesta lista! Puedes aplicarla al ticket.");
+            }, 650);
+        });
+    }
+
+    // Asistente flotante TOTO en el panel
+    const btnTotoFab = document.getElementById("btn-toto-fab");
+    const totoPopover = document.getElementById("toto-panel-popover");
+    const btnCerrarToto = document.getElementById("btn-cerrar-toto");
+    const btnTotoIr = document.getElementById("btn-toto-ir");
+
+    const toggleTotoPopover = (abrir) => {
+        if (!totoPopover || !btnTotoFab) return;
+        const mostrar = typeof abrir === "boolean" ? abrir : totoPopover.classList.contains("oculto");
+        totoPopover.classList.toggle("oculto", !mostrar);
+        btnTotoFab.setAttribute("aria-expanded", mostrar ? "true" : "false");
+    };
+
+    if (btnTotoFab && totoPopover) {
+        btnTotoFab.addEventListener("click", () => toggleTotoPopover());
+        if (btnCerrarToto) {
+            btnCerrarToto.addEventListener("click", () => toggleTotoPopover(false));
+        }
+        if (btnTotoIr) {
+            btnTotoIr.addEventListener("click", () => toggleTotoPopover(false));
+        }
+    }
+
     // Copiar propuesta IA al formulario (preservando comportamiento existente + feedback visual)
     const botonCopiar = document.getElementById("btn-copiar-solucion");
     const propuesta = document.getElementById("ia-propuesta-texto");
@@ -316,6 +381,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 solucion.setSelectionRange(solucion.value.length, solucion.value.length);
             }
 
+            setTotoRagState("feliz", "¡Solución aplicada al formulario de atención!");
             const textoOriginal = botonCopiar.textContent;
             botonCopiar.textContent = "✓ Solución aplicada";
             setTimeout(() => {

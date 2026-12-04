@@ -180,6 +180,7 @@ $renderPrincipal = static function (array $cfg) use (
                 </div>
             <?php else: ?>
                 <div class="estado-vacio-recientes">
+                    <img src="assets/img/robot-cuerpo-completo.png" alt="TOTO esperando tickets" class="empty-mascot">
                     No hay tickets registrados todavía para mostrar actividad reciente.
                 </div>
             <?php endif; ?>
@@ -651,7 +652,15 @@ $renderPrincipal = static function (array $cfg) use (
                         </div>
 
                         <div class="columna-asistente-rag">
-                            <h3>Asistente Basado en RAG</h3>
+                            <div class="rag-mascot-header">
+                                <div class="rag-mascot-avatar" id="toto-rag-avatar">
+                                    <img src="assets/img/toto-asistente.png" alt="TOTO Asistente RAG" id="toto-rag-img">
+                                </div>
+                                <div class="rag-mascot-copy">
+                                    <h3>Asistente TOTO (RAG)</h3>
+                                    <p class="rag-mascot-estado" id="toto-rag-estado">Listo para analizar la incidencia y sugerir una solución.</p>
+                                </div>
+                            </div>
                             <form action="#" method="POST" id="form-rag" onsubmit="event.preventDefault();">
                                 <input type="hidden" name="ticket_id" value="1">
                                 <div class="grupo-input">
@@ -973,10 +982,49 @@ $renderPrincipal = static function (array $cfg) use (
         <button type="button" class="btn-primario" onclick="document.getElementById('modal-sin-adjunto').close();" style="width: 100%;">Cerrar</button>
     </dialog>
 
+    <?php
+        $totoPopoverImg = ($abiertos === 0 && $resueltos > 0)
+            ? 'assets/img/toto-feliz.png'
+            : ($abiertos > 0 ? 'assets/img/robot-cuerpo-completo.png' : 'assets/img/toto-asistente.png');
+        $totoPopoverTitulo = ($abiertos === 0 && $resueltos > 0)
+            ? '¡Todo al día, ' . $primerNombre . '!'
+            : 'Hola, soy TOTO';
+        $totoPopoverTexto = $abiertos > 0
+            ? "Tienes {$abiertos} ticket(s) abiertos esperando atención. Haz clic en el botón para ir directo."
+            : 'Estoy aquí para guiarte en tu gestión de tickets y en el asistente de soluciones.';
+        $totoCtaModulo = ($esAdmin || $esTecnico) ? 'modulo-tecnico' : $moduloTicketsPrincipal;
+        $totoCtaTexto  = ($esAdmin || $esTecnico) ? 'Ir al Asistente RAG' : 'Ir a Mis Tickets';
+        if ($esSupervisor) {
+            $totoCtaModulo = 'modulo-supervisor';
+            $totoCtaTexto  = 'Ir a Bandeja';
+        }
+    ?>
+    <div class="toto-widget" id="toto-panel-widget">
+        <div class="toto-popover oculto" id="toto-panel-popover" role="dialog" aria-label="Asistente TOTO">
+            <div class="toto-popover-top">
+                <img src="<?= htmlspecialchars($totoPopoverImg, ENT_QUOTES, 'UTF-8') ?>" alt="TOTO" class="toto-popover-img">
+                <div>
+                    <p class="toto-popover-title"><?= htmlspecialchars($totoPopoverTitulo, ENT_QUOTES, 'UTF-8') ?></p>
+                    <p class="toto-popover-text"><?= htmlspecialchars($totoPopoverTexto, ENT_QUOTES, 'UTF-8') ?></p>
+                </div>
+            </div>
+            <div class="toto-popover-actions">
+                <button type="button" class="toto-popover-close" id="btn-cerrar-toto">Cerrar</button>
+                <button type="button" class="btn-primario" id="btn-toto-ir" data-goto-module="<?= htmlspecialchars($totoCtaModulo, ENT_QUOTES, 'UTF-8') ?>">
+                    <?= htmlspecialchars($totoCtaTexto, ENT_QUOTES, 'UTF-8') ?>
+                </button>
+            </div>
+        </div>
+
+        <button type="button" class="toto-fab" id="btn-toto-fab" aria-expanded="false" aria-controls="toto-panel-popover" title="Asistente TOTO">
+            <img src="assets/img/ayuda-bot.png" alt="Abrir asistente TOTO">
+        </button>
+    </div>
+
     <script>
         window.HELPDESK_TICKETS = <?= json_encode($tickets ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="assets/js/theme.js?v=20261204b"></script>
-    <script src="assets/js/app.js?v=20261204a"></script>
+    <script src="assets/js/app.js?v=20261204b"></script>
 </body>
 </html>
