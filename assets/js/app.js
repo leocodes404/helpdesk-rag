@@ -95,6 +95,19 @@ document.addEventListener("DOMContentLoaded", () => {
             if (chip) chip.click();
         }
 
+        if (id === "modulo-tecnico" && typeof setPasoTecnico === "function") {
+            setPasoTecnico(1);
+        }
+        if (id === "modulo-supervisor" && typeof setPasoSupervisor === "function") {
+            setPasoSupervisor(1);
+        }
+        if (id === "modulo-conocimiento" && typeof toggleSubVista === "function") {
+            toggleSubVista("conocimiento-paso-lista", "conocimiento-paso-form");
+        }
+        if (id === "modulo-usuarios" && typeof toggleSubVista === "function") {
+            toggleSubVista("usuarios-paso-lista", "usuarios-paso-form");
+        }
+
         animarContadores(vista);
         cerrarDrawerMovil();
     };
@@ -191,6 +204,86 @@ document.addEventListener("DOMContentLoaded", () => {
         filtrar();
     });
 
+    // Helper genérico para alternar pantallas de lista <-> formulario
+    function toggleSubVista(mostrarId, ocultarId) {
+        const mostrarEl = document.getElementById(mostrarId);
+        const ocultarEl = document.getElementById(ocultarId);
+        if (mostrarEl) mostrarEl.classList.remove("oculto");
+        if (ocultarEl) ocultarEl.classList.add("oculto");
+    }
+
+    // Flujo por pasos: Bandeja Supervisor (1: Lista -> 2: Asignar Técnico)
+    const supPasoLista = document.getElementById("supervisor-paso-lista");
+    const supPasoAsignar = document.getElementById("supervisor-paso-asignar");
+    const btnVolverBandeja = document.getElementById("btn-volver-bandeja");
+
+    function setPasoSupervisor(paso) {
+        if (!supPasoLista || !supPasoAsignar) return;
+        supPasoLista.classList.toggle("oculto", paso !== 1);
+        supPasoAsignar.classList.toggle("oculto", paso !== 2);
+    }
+
+    document.querySelectorAll(".btn-abrir-asignacion").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-ticket-id") || "";
+            const codigo = btn.getAttribute("data-ticket-codigo") || "";
+            const solicitante = btn.getAttribute("data-ticket-solicitante") || "-";
+            const servicio = btn.getAttribute("data-ticket-servicio") || "-";
+
+            const supCodigo = document.getElementById("sup-tck-codigo");
+            const supSol = document.getElementById("sup-tck-solicitante");
+            const supSrv = document.getElementById("sup-tck-servicio");
+            const supInput = document.getElementById("sup-input-ticket-id");
+
+            if (supCodigo) supCodigo.textContent = codigo;
+            if (supSol) supSol.textContent = solicitante;
+            if (supSrv) supSrv.textContent = servicio;
+            if (supInput) supInput.value = id;
+
+            setPasoSupervisor(2);
+        });
+    });
+
+    if (btnVolverBandeja) {
+        btnVolverBandeja.addEventListener("click", () => setPasoSupervisor(1));
+    }
+
+    // Flujo por pasos: Atención Técnica (1: Lista -> 2: Detalle + TOTO -> 3: Formulario Modificar)
+    const tecPasoLista = document.getElementById("tecnico-paso-lista");
+    const tecPasoDetalle = document.getElementById("tecnico-paso-detalle");
+    const tecDetalleLectura = document.getElementById("tecnico-detalle-lectura");
+    const tecFormWrap = document.getElementById("tecnico-form-resolucion-wrap");
+    const btnVolverListaTickets = document.getElementById("btn-volver-lista-tickets");
+    const btnVolverSoloDetalle = document.getElementById("btn-volver-solo-detalle");
+    const btnIrModificarTicket = document.getElementById("btn-ir-modificar-ticket");
+    const btnAbrirDetalleDemo = document.getElementById("btn-abrir-detalle-demo");
+    const indPaso1 = document.getElementById("indicador-paso-1");
+    const indPaso2 = document.getElementById("indicador-paso-2");
+    const indPaso3 = document.getElementById("indicador-paso-3");
+
+    function setPasoTecnico(paso) {
+        if (!tecPasoLista || !tecPasoDetalle) return;
+        tecPasoLista.classList.toggle("oculto", paso !== 1);
+        tecPasoDetalle.classList.toggle("oculto", paso === 1);
+
+        if (tecDetalleLectura && tecFormWrap) {
+            tecDetalleLectura.classList.toggle("oculto", paso !== 2);
+            tecFormWrap.classList.toggle("oculto", paso !== 3);
+        }
+        if (btnVolverSoloDetalle) {
+            btnVolverSoloDetalle.classList.toggle("oculto", paso !== 3);
+        }
+
+        const actualizarIndicador = (el, num) => {
+            if (!el) return;
+            el.classList.toggle("activo", paso === num);
+            el.classList.toggle("completado", paso > num);
+        };
+        actualizarIndicador(indPaso1, 1);
+        actualizarIndicador(indPaso2, 2);
+        actualizarIndicador(indPaso3, 3);
+    }
+
     // Selección dinámica de ticket para el panel de atención del técnico/admin
     const cargarTicketEnDetalle = (fila) => {
         const id = fila.getAttribute("data-ticket-id");
@@ -202,12 +295,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!id) return;
 
         const tckNum = document.getElementById("tck-numero");
+        const tckNumForm = document.getElementById("tck-numero-form");
         const tckSol = document.getElementById("tck-solicitante");
         const tckSrv = document.getElementById("tck-servicio");
         const tckDesc = document.getElementById("tck-descripcion");
         const inputId = document.getElementById("input-ticket-id");
 
         if (tckNum && codigo) tckNum.textContent = codigo;
+        if (tckNumForm && codigo) tckNumForm.textContent = codigo;
         if (tckSol && solicitante) tckSol.textContent = solicitante;
         if (tckSrv && servicio) tckSrv.textContent = servicio;
         if (tckDesc) tckDesc.textContent = descripcion || "Sin descripción adicional registrada.";
@@ -216,10 +311,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.querySelectorAll(".fila-ticket-seleccionable").forEach((r) => r.classList.remove("seleccionada"));
         fila.classList.add("seleccionada");
 
-        const detalleCol = document.querySelector(".columna-detalle-ticket");
-        if (detalleCol) {
-            detalleCol.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        }
+        setPasoTecnico(2);
 
         if (typeof setTotoRagState === "function") {
             setTotoRagState("curioso", `Analizando ticket ${codigo || "#" + id}...`);
@@ -231,6 +323,42 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.querySelectorAll(".fila-ticket-seleccionable").forEach((fila) => {
         fila.addEventListener("click", () => cargarTicketEnDetalle(fila));
+    });
+
+    if (btnAbrirDetalleDemo) {
+        btnAbrirDetalleDemo.addEventListener("click", () => setPasoTecnico(2));
+    }
+    if (btnVolverListaTickets) {
+        btnVolverListaTickets.addEventListener("click", () => setPasoTecnico(1));
+    }
+    if (btnIrModificarTicket) {
+        btnIrModificarTicket.addEventListener("click", () => setPasoTecnico(3));
+    }
+    if (btnVolverSoloDetalle) {
+        btnVolverSoloDetalle.addEventListener("click", () => setPasoTecnico(2));
+    }
+
+    // Flujo por pasos: Base de Conocimiento, Usuarios y Catálogos
+    const btnNuevoDoc = document.getElementById("btn-nuevo-documento");
+    const btnVolverDocs = document.getElementById("btn-volver-documentos");
+    if (btnNuevoDoc) btnNuevoDoc.addEventListener("click", () => toggleSubVista("conocimiento-paso-form", "conocimiento-paso-lista"));
+    if (btnVolverDocs) btnVolverDocs.addEventListener("click", () => toggleSubVista("conocimiento-paso-lista", "conocimiento-paso-form"));
+
+    const btnNuevoUsu = document.getElementById("btn-nuevo-usuario");
+    const btnVolverUsu = document.getElementById("btn-volver-usuarios");
+    if (btnNuevoUsu) btnNuevoUsu.addEventListener("click", () => toggleSubVista("usuarios-paso-form", "usuarios-paso-lista"));
+    if (btnVolverUsu) btnVolverUsu.addEventListener("click", () => toggleSubVista("usuarios-paso-lista", "usuarios-paso-form"));
+
+    const catalogoTabs = document.querySelectorAll("[data-catalogo-target]");
+    catalogoTabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+            const targetId = tab.getAttribute("data-catalogo-target");
+            catalogoTabs.forEach((t) => t.classList.remove("activo"));
+            tab.classList.add("activo");
+            document.querySelectorAll(".catalogo-panel-centrado .caja-catalogo").forEach((panel) => {
+                panel.classList.toggle("oculto", panel.id !== targetId);
+            });
+        });
     });
 
     // Buscador rápido en cabecera con resultados reales sobre tickets cargados
@@ -369,6 +497,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (botonCopiar && propuesta && solucion) {
         botonCopiar.addEventListener("click", async () => {
+            if (typeof setPasoTecnico === "function") {
+                setPasoTecnico(3);
+            }
             const texto = propuesta.innerText.trim();
             solucion.value = texto;
             solucion.focus();
