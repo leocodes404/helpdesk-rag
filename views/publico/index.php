@@ -8,6 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HelpDesk RAG - Gestión Inteligente de Tickets y Soporte TI</title>
+    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
     
     <!-- Script Anti-FOUC para prevenir parpadeo de tema -->
     <script>
@@ -19,111 +20,155 @@
     </script>
 
     <!-- Sistema Global de Temas y Estilos de la Landing -->
-    <link rel="stylesheet" href="assets/css/theme.css">
-    <link rel="stylesheet" href="assets/css/landing.css">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
+    <link rel="stylesheet" href="assets/css/landing.css?v=20261204f">
 </head>
 <body class="landing-body" id="top">
 
     <!-- ====================================================================
-         SECCIÓN 1: NAVBAR FLOTANTE GLASSMORPHISM
+         SECCIÓN 1: NAVBAR FLOTANTE GLASSMORPHISM (3 ZONAS)
          ==================================================================== -->
     <header class="rs-navbar-wrapper">
-        <nav class="rs-navbar" aria-label="Navegación principal">
-            <a href="index.php?ruta=inicio" class="rs-brand">
-                <div class="rs-brand-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-                        <path d="M2 17l10 5 10-5"></path>
-                        <path d="M2 12l10 5 10-5"></path>
-                    </svg>
-                </div>
-                <span>HelpDesk <span style="color: var(--rs-primary);">RAG</span></span>
-            </a>
-
-            <ul class="rs-nav-links">
-                <li><a href="#funcionalidades">Funcionalidades</a></li>
-                <li><a href="#asistente-rag">Asistente RAG</a></li>
-                <li><a href="#roles">Roles</a></li>
-                <li><a href="#equipo">Equipo</a></li>
-            </ul>
-
-            <div class="rs-nav-actions">
-                <!-- Botón Interruptor Modo Claro / Modo Oscuro -->
-                <button type="button" class="theme-toggle-btn" aria-label="Cambiar tema claro u oscuro" title="Cambiar tema">
-                    <svg class="theme-icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-                    </svg>
-                    <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="5"></circle>
-                        <line x1="12" y1="1" x2="12" y2="3"></line>
-                        <line x1="12" y1="21" x2="12" y2="23"></line>
-                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-                        <line x1="1" y1="12" x2="3" y2="12"></line>
-                        <line x1="21" y1="12" x2="23" y2="12"></line>
-                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-                    </svg>
-                </button>
-
-                <a href="index.php?ruta=seguimiento" class="rs-btn rs-btn-secondary">Consultar Ticket</a>
-                <a href="index.php?ruta=login" class="rs-btn rs-btn-primary">Ingresar al sistema</a>
-                <button type="button" class="rs-menu-toggle" id="rs-mobile-toggle" aria-label="Abrir menú">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="3" y1="12" x2="21" y2="12"></line>
-                        <line x1="3" y1="6" x2="21" y2="6"></line>
-                        <line x1="3" y1="18" x2="21" y2="18"></line>
-                    </svg>
-                </button>
+        <div class="rs-topbar-grid">
+            <!-- Esquina Superior Izquierda: LogoTitulo -->
+            <div class="rs-topbar-left">
+                <a href="index.php?ruta=inicio" class="rs-brand-titulo" title="HelpDesk RAG">
+                    <img src="assets/img/LogoTitulo.png" alt="HelpDesk RAG" class="logo-light">
+                    <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk RAG" class="logo-dark">
+                </a>
             </div>
-        </nav>
-    </header>
 
-    <!-- ====================================================================
-         SECCIÓN 2: HERO SECTION (BLUR-TO-SHARP REVEAL & SHIMMER)
-         ==================================================================== -->
-    <section class="rs-hero-section">
-        <div class="rs-hero-glow"></div>
-        <div class="rs-hero-grid"></div>
+            <!-- Centro: 3 botones en un solo contenedor pill -->
+            <nav class="rs-navbar" aria-label="Navegación principal">
+                <div class="rs-nav-pill-group">
+                    <a href="index.php?ruta=seguimiento" class="rs-btn rs-btn-secondary">Consultar Ticket</a>
+                    <a href="index.php?ruta=ticket" class="rs-btn rs-btn-secondary">Registrar Ticket</a>
 
-        <div class="rs-container">
-            <div class="rs-hero-content">
-                <div class="rs-hero-pill hero-stagger-1">
-                    <span class="rs-hero-pill-sparkle">✨</span>
-                    <span>Aplicaciones Distribuidas I • Grupo 02</span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <!-- Botón Interruptor Modo Claro / Modo Oscuro -->
+                    <button type="button" class="theme-toggle-btn theme-pill-switch" aria-label="Cambiar tema claro u oscuro" aria-pressed="false" title="Cambiar tema">
+                        <span class="theme-switch-thumb" aria-hidden="true">
+                            <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="5"></circle>
+                                <line x1="12" y1="1" x2="12" y2="3"></line>
+                                <line x1="12" y1="21" x2="12" y2="23"></line>
+                                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                                <line x1="1" y1="12" x2="3" y2="12"></line>
+                                <line x1="21" y1="12" x2="23" y2="12"></line>
+                                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                            </svg>
+                            <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                            </svg>
+                        </span>
+                        <span class="theme-switch-text">Light Mode</span>
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Esquina Superior Derecha: Botón Ingresar -->
+            <div class="rs-topbar-right">
+                <a href="index.php?ruta=login" class="rs-btn rs-btn-primary">
+                    <span>Ingresar</span>
+                    <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                         <line x1="5" y1="12" x2="19" y2="12"></line>
                         <polyline points="12 5 19 12 12 19"></polyline>
                     </svg>
-                </div>
+                </a>
+            </div>
+        </div>
+    </header>
 
-                <h1 class="rs-hero-title hero-stagger-2">
-                    Gestión inteligente de<br>
-                    <span class="text-gradient">tickets y soporte TI con IA</span>
-                </h1>
+    <!-- ====================================================================
+         SECCIÓN 2: HERO SECTION (FONDO ILUSTRADO + GLASSMORPHISM + CARRUSEL SVG)
+         ==================================================================== -->
+    <section class="rs-hero-section">
+        <div class="rs-hero-banner">
+            <div class="rs-hero-banner-overlay" aria-hidden="true"></div>
+            <div class="rs-hero-banner-fade" aria-hidden="true"></div>
 
-                <p class="rs-hero-subtitle hero-stagger-3">
-                    Centraliza la recepción de incidencias, clasifica solicitudes con modelos de lenguaje y acelera la resolución técnica mediante respuestas fundamentadas en manuales oficiales con RAG.
-                </p>
+            <div class="rs-container rs-hero-banner-inner">
+                <div class="rs-hero-content">
+                    <div class="rs-hero-title-card hero-stagger-2">
+                        <h1 class="rs-hero-title">
+                            Gestión inteligente de<br>
+                            <span class="text-gradient">tickets y soporte TI con IA</span>
+                        </h1>
+                    </div>
 
-                <div class="rs-hero-cta-group hero-stagger-4">
-                    <a href="index.php?ruta=ticket" class="rs-btn rs-btn-primary" style="padding: 14px 28px; font-size: 1rem;">
-                        <span>Crear Ticket</span>
-                        <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                            <polyline points="12 5 19 12 12 19"></polyline>
-                        </svg>
-                    </a>
-                    <a href="index.php?ruta=seguimiento" class="rs-btn rs-btn-secondary" style="padding: 14px 26px; font-size: 1rem;">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        </svg>
-                        <span>Consultar Estado de Ticket</span>
-                    </a>
+                    <!-- Carrusel giratorio de burbujas vectoriales hacia secciones de la landing -->
+                    <div class="rs-bubble-carousel-wrapper hero-stagger-3" id="rs-bubble-carousel-wrapper">
+                        <div class="rs-bubble-carousel" id="rs-bubble-carousel" aria-label="Navegación rápida por secciones">
+                            <a href="#top" class="rs-emoji-bubble" data-label="Inicio" title="Ir a Inicio">
+                                <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M3 10.5L12 3l9 7.5"></path>
+                                    <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path>
+                                </svg>
+                            </a>
+                            <a href="#tecnologias" class="rs-emoji-bubble" data-label="Tecnologías" title="Ir a Tecnologías">
+                                <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="7" y="7" width="10" height="10" rx="2"></rect>
+                                    <rect x="10" y="10" width="4" height="4" rx="0.5"></rect>
+                                    <path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"></path>
+                                </svg>
+                            </a>
+                            <a href="#pilares" class="rs-emoji-bubble" data-label="Pilares del Sistema" title="Ir a Pilares">
+                                <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"></path>
+                                </svg>
+                            </a>
+                            <a href="#funcionalidades" class="rs-emoji-bubble" data-label="Triaje &amp; Flujo" title="Ir a Funcionalidades">
+                                <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+                                </svg>
+                            </a>
+                            <a href="#asistente-rag" class="rs-emoji-bubble" data-label="Asistente RAG" title="Ir a Asistente RAG">
+                                <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 8V4H8"></path>
+                                    <rect x="4" y="8" width="16" height="12" rx="3"></rect>
+                                    <path d="M2 14h2M20 14h2"></path>
+                                    <path d="M9 13v2M15 13v2"></path>
+                                </svg>
+                            </a>
+                            <a href="#roles" class="rs-emoji-bubble" data-label="Roles de Acceso" title="Ir a Roles">
+                                <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                    <path d="m9 12 2 2 4-4"></path>
+                                </svg>
+                            </a>
+                            <a href="#equipo" class="rs-emoji-bubble" data-label="Equipo NexusDesk" title="Ir a Equipo">
+                                <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="9" cy="7" r="4"></circle>
+                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                </svg>
+                            </a>
+                            <a href="#contacto-cta" class="rs-emoji-bubble" data-label="Soporte y Tickets" title="Ir a Soporte">
+                                <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
+                                    <path d="M13 5v2M13 17v2M13 11v2"></path>
+                                </svg>
+                            </a>
+                        </div>
+                        <div class="rs-bubble-active-label" id="rs-bubble-label">
+                            <span class="rs-pill-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 8V4H8"></path>
+                                    <rect x="4" y="8" width="16" height="12" rx="3"></rect>
+                                    <path d="M2 14h2M20 14h2"></path>
+                                    <path d="M9 13v2M15 13v2"></path>
+                                </svg>
+                            </span>
+                            <span class="rs-pill-text">Asistente RAG</span>
+                        </div>
+                    </div>
                 </div>
             </div>
+        </div>
 
+        <div class="rs-container rs-hero-mockup-container">
             <!-- Mockup Visual de Producto en Alta Fidelidad (HTML/CSS puro con Micro-Tilt 3D) -->
             <div class="rs-hero-mockup-wrapper hero-stagger-5">
                 <div class="rs-mockup-window">
@@ -250,7 +295,7 @@
     <!-- ====================================================================
          NUEVA FRANJA COMPACTA: STACK TECNOLÓGICO MINIMALISTA
          ==================================================================== -->
-    <section class="rs-tech-strip-section rs-reveal">
+    <section class="rs-tech-strip-section rs-reveal" id="tecnologias">
         <div class="rs-container">
             <p class="rs-tech-strip-title">Arquitectura y tecnologías del sistema</p>
             <div class="rs-tech-chips-wrapper">
@@ -281,7 +326,7 @@
     <!-- ====================================================================
          SECCIÓN 3: STRIP DE 4 PILARES (ESTILO REDSUN)
          ==================================================================== -->
-    <section class="rs-pillars-section">
+    <section class="rs-pillars-section" id="pilares">
         <div class="rs-container">
             <div class="rs-pillars-grid">
                 <!-- Pilar 1 -->
@@ -712,7 +757,7 @@
     <!-- ====================================================================
          SECCIÓN 7: BANNER CTA FINAL
          ==================================================================== -->
-    <section class="rs-cta-section">
+    <section class="rs-cta-section" id="contacto-cta">
         <div class="rs-container">
             <div class="rs-cta-banner rs-reveal">
                 <h2 class="rs-cta-title">¿Necesitas reportar o dar seguimiento a una incidencia TI?</h2>
@@ -748,11 +793,9 @@
                 <!-- Columna 1: Marca y Propuesta -->
                 <div class="rs-footer-brand">
                     <h3>
-                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: var(--rs-primary);">
-                            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-                            <path d="M2 17l10 5 10-5"></path>
-                            <path d="M2 12l10 5 10-5"></path>
-                        </svg>
+                        <span class="rs-footer-brand-icon">
+                            <img src="assets/img/LogoHelpDesk.png" alt="Logo HelpDesk RAG">
+                        </span>
                         HelpDesk RAG
                     </h3>
                     <p class="rs-footer-desc">
@@ -803,7 +846,7 @@
     </footer>
 
     <!-- Scripts: Sistema de Tema y Animaciones de la Landing -->
-    <script src="assets/js/theme.js"></script>
-    <script src="assets/js/landing.js"></script>
+    <script src="assets/js/theme.js?v=20261204b"></script>
+    <script src="assets/js/landing.js?v=20261204c"></script>
 </body>
 </html>
