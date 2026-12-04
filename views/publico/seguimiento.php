@@ -7,54 +7,288 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Seguimiento de Ticket - HelpDesk RAG</title>
-    <link rel="stylesheet" href="assets/css/estilos.css">
+    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
+
+    <!-- Script Anti-FOUC para prevenir parpadeo de tema -->
+    <script>
+        (function() {
+            const saved = localStorage.getItem('helpdesk-theme');
+            const theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
+
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
+    <link rel="stylesheet" href="assets/css/estilos.css?v=20261204g">
 </head>
 <body class="pagina-publica">
+    <header class="seguimiento-topbar">
+        <a href="index.php?ruta=inicio" class="topbar-brand topbar-brand-lg" title="HelpDesk RAG">
+            <img src="assets/img/LogoTitulo.png" alt="HelpDesk RAG" class="logo-light">
+            <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk RAG" class="logo-dark">
+        </a>
 
-    <main class="contenedor-publico">
-        <div class="encabezado-publico">
-            <a href="index.php?ruta=inicio" class="marca-google" style="text-decoration: none;">HelpDesk RAG</a>
-            <h1>Consultar Estado de Ticket</h1>
-            <p>Ingresa tu código correlativo y correo para verificar el estado en vivo.</p>
+        <button type="button" class="theme-toggle-btn theme-pill-switch" aria-label="Cambiar tema claro u oscuro" aria-pressed="false" title="Cambiar tema">
+            <span class="theme-switch-thumb" aria-hidden="true">
+                <svg class="theme-icon-sun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle>
+                    <line x1="12" y1="1" x2="12" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="23"></line>
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                    <line x1="1" y1="12" x2="3" y2="12"></line>
+                    <line x1="21" y1="12" x2="23" y2="12"></line>
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+                <svg class="theme-icon-moon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                </svg>
+            </span>
+            <span class="theme-switch-text">Light Mode</span>
+        </button>
+    </header>
+
+    <main class="contenedor-publico contenedor-seguimiento">
+        <div class="seguimiento-card">
+            <a href="index.php?ruta=inicio" class="card-back-arrow" aria-label="Volver al inicio" title="Volver al inicio">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Volver al inicio</span>
+            </a>
+
+            <div class="seguimiento-visual-panel">
+                <svg class="robot-svg" viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Robot pensando">
+                    <defs>
+                        <!-- Sombra suave interior de la cabeza -->
+                        <clipPath id="clip-cabeza">
+                            <rect x="118" y="126" width="124" height="118" rx="38" />
+                        </clipPath>
+                        <!-- Sombra suave interior del cuerpo -->
+                        <clipPath id="clip-cuerpo">
+                            <path d="M 126 266 Q 180 262 234 266 C 238 320 228 412 180 412 C 132 412 122 320 126 266 Z" />
+                        </clipPath>
+                    </defs>
+
+                    <!-- Sombra del piso -->
+                    <g class="robot-sombra">
+                        <ellipse cx="180" cy="446" rx="64" ry="9" fill="rgba(30, 90, 156, 0.14)" />
+                        <ellipse cx="180" cy="446" rx="34" ry="5" fill="rgba(30, 90, 156, 0.22)" />
+                    </g>
+
+                    <!-- Grupo principal que flota -->
+                    <g class="robot-flotando">
+
+                        <!-- Signo de interrogación -->
+                        <g class="signo-pregunta">
+                            <path
+                                d="M 192 44 C 195 25 227 24 229 44 C 230 58 212 62 208 72 L 207 79"
+                                fill="none"
+                                stroke="#2864e8"
+                                stroke-width="11"
+                                stroke-linecap="round"
+                            />
+                            <circle cx="206" cy="96" r="6.5" fill="#2864e8" />
+                        </g>
+
+                        <!-- Brazo izquierdo -->
+                        <g class="brazo-izq">
+                            <path
+                                d="M 114 280 C 98 298 87 346 92 388 C 103 364 114 326 117 289 Z"
+                                fill="#ffffff"
+                                stroke="#b8cae6"
+                                stroke-width="3"
+                                stroke-linejoin="round"
+                            />
+                            <path
+                                d="M 103 310 Q 95 344 95 374"
+                                fill="none"
+                                stroke="#4682eb"
+                                stroke-width="4"
+                                stroke-linecap="round"
+                            />
+                        </g>
+
+                        <!-- Brazo derecho -->
+                        <g class="brazo-der">
+                            <path
+                                d="M 248 280 C 272 290 298 328 312 365 C 292 348 265 318 245 292 Z"
+                                fill="#ffffff"
+                                stroke="#b8cae6"
+                                stroke-width="3"
+                                stroke-linejoin="round"
+                            />
+                            <path
+                                d="M 264 304 Q 286 326 303 354"
+                                fill="none"
+                                stroke="#4682eb"
+                                stroke-width="4"
+                                stroke-linecap="round"
+                            />
+                        </g>
+
+                        <!-- Cuerpo -->
+                        <g class="robot-cuerpo">
+                            <path
+                                d="M 126 266 Q 180 262 234 266 C 238 320 228 412 180 412 C 132 412 122 320 126 266 Z"
+                                fill="#ffffff"
+                                stroke="#b8cae6"
+                                stroke-width="3"
+                            />
+                            <!-- Volumen inferior sutil -->
+                            <path
+                                d="M 225 270 C 230 330 218 400 175 404 C 215 416 244 355 242 268 Z"
+                                fill="#dbe6f7"
+                                opacity="0.7"
+                                clip-path="url(#clip-cuerpo)"
+                            />
+
+                            <!-- Ícono de ticket en el pecho -->
+                            <path
+                                d="M 164 313 H 196 A 6 6 0 0 1 202 319 V 322 A 4 4 0 0 0 202 330 V 333 A 6 6 0 0 1 196 339 H 164 A 6 6 0 0 1 158 333 V 330 A 4 4 0 0 0 158 322 V 319 A 6 6 0 0 1 164 313 Z"
+                                fill="#0d1015"
+                            />
+                            <rect x="168" y="320" width="24" height="4.5" rx="2.25" fill="#6aa2f8" />
+                            <rect x="168" y="328" width="16" height="4.5" rx="2.25" fill="#6aa2f8" />
+                        </g>
+
+                        <!-- Cabeza + Audífonos -->
+                        <g class="robot-cabeza">
+                            <!-- Base blanca de la cabeza -->
+                            <rect
+                                x="118"
+                                y="126"
+                                width="124"
+                                height="118"
+                                rx="38"
+                                fill="#ffffff"
+                                stroke="#b8cae6"
+                                stroke-width="3"
+                            />
+                            <!-- Volumen interior suave -->
+                            <path
+                                d="M 232 135 C 238 195 224 234 150 238 L 245 248 L 245 130 Z"
+                                fill="#dbe6f7"
+                                opacity="0.65"
+                                clip-path="url(#clip-cabeza)"
+                            />
+
+                            <!-- Pantalla negra de la cara -->
+                            <rect x="136" y="156" width="88" height="58" rx="26" fill="#0d1015" />
+
+                            <!-- Ojos -->
+                            <g class="robot-ojos-mirada">
+                                <g class="robot-ojos-parpadeo">
+                                    <ellipse cx="162" cy="183" rx="9" ry="12" fill="#9bc3ff" />
+                                    <ellipse cx="159" cy="178" rx="3" ry="4" fill="#ffffff" />
+
+                                    <ellipse cx="198" cy="182" rx="9" ry="12" fill="#9bc3ff" />
+                                    <ellipse cx="195" cy="177" rx="3" ry="4" fill="#ffffff" />
+                                </g>
+                            </g>
+
+                            <!-- Sonrisa -->
+                            <path
+                                d="M 173 196 Q 180 203 187 196"
+                                fill="none"
+                                stroke="#6aa2f8"
+                                stroke-width="3.5"
+                                stroke-linecap="round"
+                            />
+
+                            <!-- Diadema de audífonos -->
+                            <path
+                                d="M 104 176 C 102 92 258 92 256 176"
+                                fill="none"
+                                stroke="#4682eb"
+                                stroke-width="8"
+                                stroke-linecap="round"
+                            />
+
+                            <!-- Orejera izquierda y derecha -->
+                            <rect x="92" y="160" width="20" height="52" rx="10" fill="#4682eb" transform="rotate(-4 102 186)" />
+                            <rect x="248" y="160" width="20" height="52" rx="10" fill="#4682eb" transform="rotate(4 258 186)" />
+
+                            <!-- Micrófono -->
+                            <path
+                                d="M 102 208 C 106 244 134 250 156 246"
+                                fill="none"
+                                stroke="#4682eb"
+                                stroke-width="5.5"
+                                stroke-linecap="round"
+                            />
+                            <rect x="148" y="239" width="24" height="12" rx="6" fill="#4682eb" transform="rotate(-4 160 245)" />
+                        </g>
+
+                    </g>
+                </svg>
+            </div>
+
+            <div class="seguimiento-form-panel">
+                <h1 class="seguimiento-card-title">Consultar Estado de Ticket</h1>
+
+                <form id="form-consulta-ticket" class="form-consulta-interna">
+                    <div class="grupo-input">
+                        <label for="codigo">Número de Ticket</label>
+                        <input type="text" id="codigo" name="codigo_ticket" placeholder="Ej: TCK-0001" required>
+                    </div>
+                    <div class="grupo-input">
+                        <label for="correo_solicitante">Correo con el que registró la incidencia</label>
+                        <input type="email" id="correo_solicitante" name="correo" placeholder="Ej: usuario@uns.edu.pe" required>
+                    </div>
+                    <button type="submit" class="btn-google">Buscar Ticket</button>
+                </form>
+
+                <div class="seguimiento-acciones-secundarias">
+                    <a href="index.php?ruta=ticket" class="btn-blanco-secundario">Registrar nueva incidencia</a>
+                    <a href="index.php?ruta=login" class="btn-blanco-secundario">Acceso personal TI</a>
+                </div>
+            </div>
         </div>
-        
-        <form id="form-consulta-ticket" class="form-consulta">
-            <div class="grupo-input">
-                <label for="codigo">Número de Ticket</label>
-                <input type="text" id="codigo" name="codigo_ticket" placeholder="Ej: TCK-0001" required>
-            </div>
-            <div class="grupo-input">
-                <label for="correo_solicitante">Correo con el que registró la incidencia</label>
-                <input type="email" id="correo_solicitante" name="correo" placeholder="Ej: usuario@uns.edu.pe" required>
-            </div>
-            <button type="submit" class="btn-google">Buscar Ticket</button>
-        </form>
 
-        <section id="resultado-seguimiento" class="caja-resultado oculto" style="margin-top: 24px;">
-            <h2>Información del Ticket: <span id="seg-codigo" style="color: #1a73e8; font-family: monospace;"></span></h2>
-            <p><strong>Fecha de registro:</strong> <span id="seg-fecha"></span></p>
-            <p><strong>Solicitante:</strong> <span id="seg-solicitante"></span></p>
-            <p><strong>Servicio afectado:</strong> <span id="seg-servicio"></span></p>
-            <p><strong>Prioridad:</strong> <span id="seg-prioridad"></span></p>
-            <p><strong>Estado actual:</strong> <span id="seg-estado" style="font-weight: bold; color: #185abc;"></span></p>
-            
-            <div style="margin-top: 14px;">
-                <p><strong>Descripción:</strong></p>
-                <p id="seg-descripcion" style="background: #f1f3f4; padding: 12px; border-radius: 6px; font-size: 14px; color: #3c4043;"></p>
+        <section id="resultado-seguimiento" class="caja-resultado resultado-seguimiento-card oculto" tabindex="-1">
+            <div class="resultado-header-row">
+                <div>
+                    <span class="resultado-kicker">Resultado de búsqueda</span>
+                    <h2>Ticket <span id="seg-codigo" class="seg-codigo-valor"></span></h2>
+                </div>
+                <span id="seg-estado" class="seg-estado-valor"></span>
             </div>
 
-            <div class="bloque-respuesta" style="margin-top: 16px;">
-                <h3>Última actualización / Solución:</h3>
-                <p id="seg-comentario" style="font-size: 14px; line-height: 1.5;"></p>
+            <div class="resultado-meta-grid">
+                <div class="resultado-meta-item">
+                    <span class="resultado-meta-label">Fecha de registro</span>
+                    <strong id="seg-fecha" class="resultado-meta-val"></strong>
+                </div>
+                <div class="resultado-meta-item">
+                    <span class="resultado-meta-label">Solicitante</span>
+                    <strong id="seg-solicitante" class="resultado-meta-val"></strong>
+                </div>
+                <div class="resultado-meta-item">
+                    <span class="resultado-meta-label">Servicio afectado</span>
+                    <strong id="seg-servicio" class="resultado-meta-val"></strong>
+                </div>
+                <div class="resultado-meta-item">
+                    <span class="resultado-meta-label">Prioridad</span>
+                    <strong id="seg-prioridad" class="resultado-meta-val"></strong>
+                </div>
+            </div>
+
+            <div class="resultado-bloque-desc">
+                <span class="resultado-meta-label">Descripción de la incidencia</span>
+                <p id="seg-descripcion" class="seg-descripcion-texto"></p>
+            </div>
+
+            <div class="bloque-respuesta">
+                <h3>Última actualización / Solución</h3>
+                <p id="seg-comentario" class="resultado-comentario-texto"></p>
             </div>
         </section>
-
-        <div class="enlaces-publicos" style="margin-top: 24px;">
-            <a href="index.php?ruta=ticket">Registrar nueva incidencia</a>
-            <a href="index.php?ruta=login">Acceso personal TI</a>
-            <a href="index.php?ruta=inicio">Volver al inicio</a>
-        </div>
     </main>
+
+    <script src="assets/js/theme.js?v=20261204b"></script>
 
     <script>
         const formConsulta = document.getElementById('form-consulta-ticket');
@@ -84,7 +318,14 @@
                     }
                     document.getElementById('seg-estado').textContent = t.estado;
                     document.getElementById('seg-comentario').textContent = t.solucion_aplicada || 'El ticket se encuentra registrado y pendiente de atención técnica.';
-                    document.getElementById('resultado-seguimiento').classList.remove('oculto');
+                    const resultadoBox = document.getElementById('resultado-seguimiento');
+                    resultadoBox.classList.remove('oculto', 'is-highlighted');
+                    void resultadoBox.offsetWidth;
+                    resultadoBox.classList.add('is-highlighted');
+                    requestAnimationFrame(() => {
+                        resultadoBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        resultadoBox.focus({ preventScroll: true });
+                    });
                 } else {
                     alert(data.mensaje);
                 }
@@ -100,6 +341,42 @@
             document.getElementById('correo_solicitante').value = urlParams.get('correo');
             formConsulta.dispatchEvent(new Event('submit'));
         }
+    </script>
+
+    <!-- Botón flotante de ayuda en esquina inferior derecha -->
+    <div class="ayuda-flotante-wrapper">
+        <div id="popover-ayuda-seguimiento" class="popover-ayuda oculto" role="dialog" aria-label="Ayuda para consultar ticket">
+            <div class="popover-ayuda-header">
+                <strong>¿Cómo consultar tu ticket?</strong>
+                <button type="button" id="btn-cerrar-ayuda" class="popover-ayuda-cerrar" aria-label="Cerrar ayuda">&times;</button>
+            </div>
+            <p>Ingresa el código correlativo asignado al registrar tu incidencia (ejemplo: <strong>TCK-0001</strong>).</p>
+            <p>Usa el mismo <strong>correo institucional</strong> con el que enviaste el reporte para verificar su estado en vivo.</p>
+        </div>
+        <button type="button" id="btn-ayuda-seguimiento" class="btn-ayuda-flotante" aria-label="Ayuda sobre consulta de ticket" aria-expanded="false" title="¿Necesitas ayuda?">
+            <img src="assets/img/ayuda-bot.png" alt="Ayuda HelpDesk RAG">
+        </button>
+    </div>
+
+    <script>
+        (function() {
+            const btnAyuda = document.getElementById('btn-ayuda-seguimiento');
+            const popoverAyuda = document.getElementById('popover-ayuda-seguimiento');
+            const btnCerrar = document.getElementById('btn-cerrar-ayuda');
+            if (!btnAyuda || !popoverAyuda) return;
+
+            const toggleAyuda = (forceClose) => {
+                const isHidden = forceClose ? true : !popoverAyuda.classList.contains('oculto');
+                popoverAyuda.classList.toggle('oculto', isHidden);
+                btnAyuda.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+            };
+
+            btnAyuda.addEventListener('click', () => toggleAyuda(false));
+            if (btnCerrar) btnCerrar.addEventListener('click', () => toggleAyuda(true));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') toggleAyuda(true);
+            });
+        })();
     </script>
 </body>
 </html>

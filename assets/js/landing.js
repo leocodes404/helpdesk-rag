@@ -100,7 +100,86 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 6. Scroll suave para anclas
+    // 6. Carrusel giratorio de burbujas con emoji en el Hero
+    const bubbleCarousel = document.getElementById('rs-bubble-carousel');
+    const bubbleLabel = document.getElementById('rs-bubble-label');
+    if (bubbleCarousel) {
+        const bubbles = Array.from(bubbleCarousel.querySelectorAll('.rs-emoji-bubble'));
+        const total = bubbles.length;
+        let activeIdx = 4; // Comienza destacando Asistente RAG
+        let carouselTimer = null;
+
+        const updateBubbles = () => {
+            bubbles.forEach((b, idx) => {
+                let diff = idx - activeIdx;
+                if (diff > total / 2) diff -= total;
+                if (diff < -total / 2) diff += total;
+
+                if (diff >= -3 && diff <= 3) {
+                    b.setAttribute('data-pos', String(diff));
+                } else {
+                    b.setAttribute('data-pos', 'hidden');
+                }
+            });
+
+            const activeBubble = bubbles[activeIdx];
+            if (bubbleLabel && activeBubble) {
+                const label = activeBubble.getAttribute('data-label') || '';
+                const sourceSvg = activeBubble.querySelector('.rs-bubble-svg');
+
+                bubbleLabel.textContent = '';
+
+                if (sourceSvg) {
+                    const iconWrap = document.createElement('span');
+                    iconWrap.className = 'rs-pill-icon';
+                    iconWrap.setAttribute('aria-hidden', 'true');
+                    const clonedSvg = sourceSvg.cloneNode(true);
+                    clonedSvg.setAttribute('width', '16');
+                    clonedSvg.setAttribute('height', '16');
+                    clonedSvg.setAttribute('stroke-width', '2');
+                    iconWrap.appendChild(clonedSvg);
+                    bubbleLabel.appendChild(iconWrap);
+                }
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'rs-pill-text';
+                textSpan.textContent = label;
+                bubbleLabel.appendChild(textSpan);
+            }
+        };
+
+        const startCarousel = () => {
+            if (carouselTimer) clearInterval(carouselTimer);
+            carouselTimer = setInterval(() => {
+                activeIdx = (activeIdx + 1) % total;
+                updateBubbles();
+            }, 2600);
+        };
+
+        bubbles.forEach((b, idx) => {
+            b.addEventListener('mouseenter', () => {
+                activeIdx = idx;
+                updateBubbles();
+            });
+            b.addEventListener('click', () => {
+                activeIdx = idx;
+                updateBubbles();
+            });
+        });
+
+        const wrapper = document.getElementById('rs-bubble-carousel-wrapper');
+        if (wrapper) {
+            wrapper.addEventListener('mouseenter', () => {
+                if (carouselTimer) clearInterval(carouselTimer);
+            });
+            wrapper.addEventListener('mouseleave', startCarousel);
+        }
+
+        updateBubbles();
+        startCarousel();
+    }
+
+    // 7. Scroll suave para anclas
     document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function (e) {
             const targetId = this.getAttribute('href');
