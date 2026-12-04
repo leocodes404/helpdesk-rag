@@ -1,15 +1,42 @@
 /**
  * HelpDesk RAG - Authentication UI Interactions
- * Control de segmented control, medidor de contraseña y visibilidad
+ * Control dinámico de pestañas, registro en 2 pasos, medidor de clave y visibilidad
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Segmented Control (Pestañas Iniciar Sesión / Crear Cuenta)
+    const AUTH_HEADERS = {
+        login: {
+            title: 'Acceso al Sistema',
+            subtitle: 'Ingresa con tu cuenta de soporte TI.'
+        },
+        registro1: {
+            title: 'Crear Cuenta',
+            subtitle: 'Paso 1 de 2: Completa tus datos básicos.'
+        },
+        registro2: {
+            title: 'Seguridad de Acceso',
+            subtitle: 'Paso 2 de 2: Elige una clave de 8 o más caracteres.'
+        }
+    };
+
+    const cardTitle = document.getElementById('auth-card-title');
+    const cardSubtitle = document.getElementById('auth-card-subtitle');
     const segmentedControl = document.querySelector('.auth-segmented-control');
     const tabButtons = document.querySelectorAll('.auth-tab-btn');
     const tabContents = document.querySelectorAll('.auth-tab-content');
 
-    const switchTab = (tabName) => {
+    let regStep = 1;
+
+    const updateAuthHeader = (tabName, step = 1) => {
+        if (!cardTitle || !cardSubtitle) return;
+        const key = tabName === 'registro' ? `registro${step}` : 'login';
+        const copy = AUTH_HEADERS[key] || AUTH_HEADERS.login;
+        cardTitle.textContent = copy.title;
+        cardSubtitle.textContent = copy.subtitle;
+    };
+
+    // 1. Segmented Control (Pestañas Iniciar Sesión / Crear Cuenta)
+    const switchTab = (tabName, shouldFocus = false) => {
         if (!segmentedControl) return;
 
         segmentedControl.setAttribute('data-active', tabName);
@@ -21,19 +48,28 @@ document.addEventListener('DOMContentLoaded', () => {
         tabContents.forEach(content => {
             content.classList.toggle('active', content.id === `tab-${tabName}`);
         });
+
+        updateAuthHeader(tabName, regStep);
+
+        if (shouldFocus) {
+            const targetId = tabName === 'login'
+                ? 'login_correo'
+                : (regStep === 1 ? 'reg_nombre' : 'reg_password');
+            const targetEl = document.getElementById(targetId);
+            if (targetEl) targetEl.focus();
+        }
     };
 
     tabButtons.forEach(btn => {
         btn.addEventListener('click', () => {
             const tabName = btn.getAttribute('data-tab');
-            switchTab(tabName);
+            switchTab(tabName, true);
         });
     });
 
-    // Activar pestaña predeterminada si viene indicada en el contenedor
     if (segmentedControl) {
         const initialTab = segmentedControl.getAttribute('data-active') || 'login';
-        switchTab(initialTab);
+        switchTab(initialTab, false);
     }
 
     // 2. Mostrar / Ocultar contraseñas
@@ -47,7 +83,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const isPassword = input.type === 'password';
             input.type = isPassword ? 'text' : 'password';
 
-            // Alternar icono SVG
             const eyeOpen = btn.querySelector('.eye-open');
             const eyeClosed = btn.querySelector('.eye-closed');
             if (eyeOpen && eyeClosed) {
@@ -75,21 +110,21 @@ document.addEventListener('DOMContentLoaded', () => {
             if (val.length === 0) {
                 strengthFill.style.width = '0%';
                 strengthText.textContent = 'Mínimo 8 caracteres';
-                strengthText.style.color = 'var(--text-muted)';
+                strengthText.style.color = 'var(--login-text-secondary)';
             } else if (score <= 1) {
                 strengthFill.style.width = '25%';
                 strengthFill.style.backgroundColor = '#EF4444';
-                strengthText.textContent = 'Débil (se requieren al menos 8 caracteres)';
+                strengthText.textContent = 'Débil';
                 strengthText.style.color = '#EF4444';
             } else if (score === 2) {
                 strengthFill.style.width = '55%';
                 strengthFill.style.backgroundColor = '#F59E0B';
-                strengthText.textContent = 'Media (añade números o mayúsculas)';
+                strengthText.textContent = 'Media';
                 strengthText.style.color = '#F59E0B';
             } else {
                 strengthFill.style.width = '100%';
                 strengthFill.style.backgroundColor = '#10B981';
-                strengthText.textContent = 'Contraseña Segura';
+                strengthText.textContent = 'Segura';
                 strengthText.style.color = '#10B981';
             }
 
@@ -114,10 +149,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (p1 === p2) {
-            matchIndicator.innerHTML = '✓ Las contraseñas coinciden';
+            matchIndicator.textContent = '✓ Coinciden';
             matchIndicator.className = 'auth-match-indicator match';
         } else {
-            matchIndicator.innerHTML = '✕ Las contraseñas no coinciden';
+            matchIndicator.textContent = '✕ No coinciden';
             matchIndicator.className = 'auth-match-indicator mismatch';
         }
     };
@@ -126,20 +161,190 @@ document.addEventListener('DOMContentLoaded', () => {
         regConfirm.addEventListener('input', checkPasswordMatch);
     }
 
-    // 5. Estado de carga en envío de formularios
-    document.querySelectorAll('.auth-form').forEach(form => {
-        form.addEventListener('submit', function(e) {
-            const btn = this.querySelector('.auth-submit-btn');
-            if (btn) {
-                btn.classList.add('loading');
-                btn.innerHTML = `
-                    <svg class="spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 0.8s linear infinite;">
-                        <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
-                        <path d="M12 2a10 10 0 0 1 10 10" stroke-opacity="0.9"></path>
-                    </svg>
-                    <span>Procesando...</span>
-                `;
+    // 5. Flujo dinámico en 2 pasos para Crear Cuenta
+    const regForm = document.getElementById('form-registro');
+    const step1El = document.getElementById('reg-step-1');
+    const step2El = document.getElementById('reg-step-2');
+    const stepLabelEl = document.getElementById('reg-step-label');
+    const stepNameEl = document.getElementById('reg-step-name');
+    const progressBarEl = document.getElementById('reg-progressbar');
+    const progressFillEl = document.getElementById('reg-progress-fill');
+    const stepErrorEl = document.getElementById('reg-step-error');
+    const btnRegNext = document.getElementById('btn-reg-next');
+    const btnRegPrev = document.getElementById('btn-reg-prev');
+    const btnRegSubmit = document.getElementById('btn-reg-submit');
+
+    const regNombre = document.getElementById('reg_nombre');
+    const regApellido = document.getElementById('reg_apellido');
+    const regEmail = document.getElementById('reg_email');
+    const regRol = document.getElementById('reg_rol');
+
+    const clearStepError = () => {
+        if (stepErrorEl) {
+            stepErrorEl.textContent = '';
+            stepErrorEl.classList.remove('is-visible');
+        }
+        if (regForm) {
+            regForm.querySelectorAll('.auth-form-group.has-error').forEach(g => {
+                g.classList.remove('has-error');
+            });
+        }
+    };
+
+    const showStepError = (message, focusField) => {
+        clearStepError();
+        if (stepErrorEl) {
+            stepErrorEl.textContent = message;
+            stepErrorEl.classList.add('is-visible');
+        }
+        if (focusField) {
+            const group = focusField.closest('.auth-form-group');
+            if (group) group.classList.add('has-error');
+            focusField.focus();
+        }
+    };
+
+    const validateStep1 = () => {
+        if (regNombre && regNombre.value.trim() === '') {
+            showStepError('Ingresa tus nombres.', regNombre);
+            return false;
+        }
+        if (regApellido && regApellido.value.trim() === '') {
+            showStepError('Ingresa tus apellidos.', regApellido);
+            return false;
+        }
+        if (regEmail) {
+            const emailVal = regEmail.value.trim();
+            if (emailVal === '' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+                showStepError('Ingresa un correo electrónico válido.', regEmail);
+                return false;
+            }
+        }
+        if (regRol && regRol.value === '') {
+            showStepError('Selecciona tu rol en el sistema.', regRol);
+            return false;
+        }
+        clearStepError();
+        return true;
+    };
+
+    const validateStep2 = () => {
+        if (regPassword && regPassword.value.length < 8) {
+            showStepError('La contraseña debe tener al menos 8 caracteres.', regPassword);
+            return false;
+        }
+        if (regPassword && regConfirm && regPassword.value !== regConfirm.value) {
+            showStepError('Las contraseñas no coinciden.', regConfirm);
+            return false;
+        }
+        clearStepError();
+        return true;
+    };
+
+    const goToRegStep = (targetStep, shouldFocus = true) => {
+        if (!step1El || !step2El) return;
+
+        const isForward = targetStep > regStep;
+        regStep = targetStep;
+
+        step1El.classList.remove('is-active', 'anim-forward', 'anim-backward');
+        step2El.classList.remove('is-active', 'anim-forward', 'anim-backward');
+
+        const activeStepEl = regStep === 1 ? step1El : step2El;
+        const inactiveStepEl = regStep === 1 ? step2El : step1El;
+
+        activeStepEl.classList.add('is-active', isForward ? 'anim-forward' : 'anim-backward');
+        activeStepEl.setAttribute('aria-hidden', 'false');
+        inactiveStepEl.setAttribute('aria-hidden', 'true');
+
+        if (stepLabelEl) stepLabelEl.textContent = `Paso ${regStep} de 2`;
+        if (stepNameEl) stepNameEl.textContent = regStep === 1 ? 'Datos personales' : 'Contraseña';
+        if (progressFillEl) progressFillEl.style.width = regStep === 1 ? '50%' : '100%';
+        if (progressBarEl) progressBarEl.setAttribute('aria-valuenow', String(regStep));
+
+        clearStepError();
+        if (segmentedControl && segmentedControl.getAttribute('data-active') === 'registro') {
+            updateAuthHeader('registro', regStep);
+        }
+
+        if (shouldFocus) {
+            const firstInput = regStep === 1 ? regNombre : regPassword;
+            if (firstInput) firstInput.focus();
+        }
+    };
+
+    if (btnRegNext) {
+        btnRegNext.addEventListener('click', () => {
+            if (validateStep1()) {
+                goToRegStep(2, true);
             }
         });
-    });
+    }
+
+    if (btnRegPrev) {
+        btnRegPrev.addEventListener('click', () => {
+            goToRegStep(1, true);
+        });
+    }
+
+    if (step1El && btnRegNext) {
+        step1El.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && e.target.tagName !== 'SELECT' && e.target.tagName !== 'BUTTON') {
+                e.preventDefault();
+                btnRegNext.click();
+            }
+        });
+    }
+
+    if (regForm) {
+        regForm.querySelectorAll('input, select').forEach(field => {
+            const resetFieldError = () => {
+                const group = field.closest('.auth-form-group');
+                if (group) group.classList.remove('has-error');
+                if (stepErrorEl) stepErrorEl.classList.remove('is-visible');
+            };
+            field.addEventListener('input', resetFieldError);
+            field.addEventListener('change', resetFieldError);
+        });
+    }
+
+    const setLoadingButton = (btn) => {
+        if (!btn) return;
+        btn.classList.add('loading');
+        btn.innerHTML = `
+            <svg class="spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 0.8s linear infinite;">
+                <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
+                <path d="M12 2a10 10 0 0 1 10 10" stroke-opacity="0.9"></path>
+            </svg>
+            <span>Procesando...</span>
+        `;
+    };
+
+    if (regForm) {
+        regForm.addEventListener('submit', (e) => {
+            if (!validateStep1()) {
+                e.preventDefault();
+                goToRegStep(1, false);
+                validateStep1();
+                return;
+            }
+            if (!validateStep2()) {
+                e.preventDefault();
+                if (regStep !== 2) {
+                    goToRegStep(2, false);
+                    validateStep2();
+                }
+                return;
+            }
+            setLoadingButton(btnRegSubmit);
+        });
+    }
+
+    // 6. Estado de carga en formulario de Iniciar Sesión
+    const loginForm = document.querySelector('#tab-login .auth-form');
+    if (loginForm) {
+        loginForm.addEventListener('submit', function () {
+            setLoadingButton(this.querySelector('.auth-submit-btn'));
+        });
+    }
 });
