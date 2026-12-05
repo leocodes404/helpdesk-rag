@@ -221,7 +221,7 @@ $renderPrincipal = static function (array $cfg) use (
     </script>
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
-    <link rel="stylesheet" href="assets/css/panel.css?v=20261204g">
+    <link rel="stylesheet" href="assets/css/panel.css?v=20261204h">
 </head>
 <body class="erp-layout"
       data-rol="<?= htmlspecialchars($rolNorm, ENT_QUOTES, 'UTF-8') ?>"
@@ -894,7 +894,61 @@ $renderPrincipal = static function (array $cfg) use (
                                 <p class="toto-speech-text" id="toto-catalogo-bubble-text">¿Aún sin llenar? Empieza escribiendo el nombre en el formulario.</p>
                                 <button type="button" class="toto-speech-close" id="btn-cerrar-toto-cat-bubble" aria-label="Cerrar aviso">&times;</button>
                             </div>
-                            <img src="assets/img/toto-asistente.png" alt="TOTO asistente de catálogos" id="toto-catalogo-img" class="catalogo-mascot-img">
+                            <svg id="toto-catalogo-svg" class="robot-svg robot-exito robot-estado-bienvenida catalogo-mascot-svg" viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TOTO asistente animado de catálogos">
+                                <defs>
+                                    <clipPath id="clip-cabeza-cat">
+                                        <rect x="118" y="136" width="124" height="118" rx="38" />
+                                    </clipPath>
+                                    <clipPath id="clip-cuerpo-cat">
+                                        <path d="M 126 276 Q 180 272 234 276 C 238 330 228 422 180 422 C 132 422 122 330 126 276 Z" />
+                                    </clipPath>
+                                </defs>
+                                <g class="robot-sombra">
+                                    <ellipse cx="180" cy="450" rx="64" ry="9" fill="rgba(30, 90, 156, 0.14)" />
+                                    <ellipse cx="180" cy="450" rx="34" ry="5" fill="rgba(30, 90, 156, 0.22)" />
+                                </g>
+                                <g class="check-grupo">
+                                    <path class="check-trazo" d="M 155 56 L 175 76 L 217 33" fill="none" stroke="#2864e8" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+                                </g>
+                                <g class="robot-cuerpo-total">
+                                    <g class="brazo-izq">
+                                        <path d="M 112 284 C 96 304 88 352 94 396 C 106 372 115 332 116 293 Z" fill="#ffffff" stroke="#b8cae6" stroke-width="3" stroke-linejoin="round" />
+                                        <path d="M 102 316 Q 95 350 97 380" fill="none" stroke="#4682eb" stroke-width="4" stroke-linecap="round" />
+                                    </g>
+                                    <g class="brazo-der">
+                                        <path d="M 248 284 C 264 304 272 352 266 396 C 254 372 245 332 244 293 Z" fill="#ffffff" stroke="#b8cae6" stroke-width="3" stroke-linejoin="round" />
+                                        <path d="M 258 316 Q 265 350 263 380" fill="none" stroke="#4682eb" stroke-width="4" stroke-linecap="round" />
+                                    </g>
+                                    <g class="robot-cuerpo">
+                                        <path d="M 126 276 Q 180 272 234 276 C 238 330 228 422 180 422 C 132 422 122 330 126 276 Z" fill="#ffffff" stroke="#b8cae6" stroke-width="3" />
+                                        <path d="M 225 280 C 230 340 218 410 175 414 C 215 426 244 365 242 278 Z" fill="#dbe6f7" opacity="0.7" clip-path="url(#clip-cuerpo-cat)" />
+                                        <path d="M 164 323 H 196 A 6 6 0 0 1 202 329 V 332 A 4 4 0 0 0 202 340 V 343 A 6 6 0 0 1 196 349 H 164 A 6 6 0 0 1 158 343 V 340 A 4 4 0 0 0 158 332 V 329 A 6 6 0 0 1 164 323 Z" fill="#0d1015" />
+                                        <rect x="168" y="330" width="24" height="4.5" rx="2.25" fill="#6aa2f8" />
+                                        <rect x="168" y="338" width="16" height="4.5" rx="2.25" fill="#6aa2f8" />
+                                    </g>
+                                    <g class="robot-cabeza">
+                                        <rect x="118" y="136" width="124" height="118" rx="38" fill="#ffffff" stroke="#b8cae6" stroke-width="3" />
+                                        <path d="M 232 145 C 238 205 224 244 150 248 L 245 258 L 245 140 Z" fill="#dbe6f7" opacity="0.65" clip-path="url(#clip-cabeza-cat)" />
+                                        <rect x="136" y="166" width="88" height="58" rx="26" fill="#0d1015" />
+                                        <g class="ojos-normal">
+                                            <ellipse cx="162" cy="193" rx="9" ry="12" fill="#9bc3ff" />
+                                            <ellipse cx="159" cy="188" rx="3" ry="4" fill="#ffffff" />
+                                            <ellipse cx="198" cy="192" rx="9" ry="12" fill="#9bc3ff" />
+                                            <ellipse cx="195" cy="187" rx="3" ry="4" fill="#ffffff" />
+                                        </g>
+                                        <g class="ojos-feliz">
+                                            <path d="M 151 196 A 10 10 0 0 1 171 196" fill="none" stroke="#9bc3ff" stroke-width="5.5" stroke-linecap="round" />
+                                            <path d="M 189 195 A 10 10 0 0 1 209 195" fill="none" stroke="#9bc3ff" stroke-width="5.5" stroke-linecap="round" />
+                                        </g>
+                                        <path d="M 173 206 Q 180 213 187 206" fill="none" stroke="#6aa2f8" stroke-width="3.5" stroke-linecap="round" />
+                                        <path d="M 104 186 C 102 102 258 102 256 186" fill="none" stroke="#4682eb" stroke-width="8" stroke-linecap="round" />
+                                        <rect x="92" y="170" width="20" height="52" rx="10" fill="#4682eb" transform="rotate(-4 102 196)" />
+                                        <rect x="248" y="170" width="20" height="52" rx="10" fill="#4682eb" transform="rotate(4 258 196)" />
+                                        <path d="M 102 218 C 106 254 134 260 156 256" fill="none" stroke="#4682eb" stroke-width="5.5" stroke-linecap="round" />
+                                        <rect x="148" y="249" width="24" height="12" rx="6" fill="#4682eb" transform="rotate(-4 160 255)" />
+                                    </g>
+                                </g>
+                            </svg>
                             <p class="catalogo-mascot-caption" id="toto-catalogo-texto">Agrega nuevos servicios TI para organizar los tickets desde el primer paso.</p>
                         </div>
 
@@ -1164,6 +1218,6 @@ $renderPrincipal = static function (array $cfg) use (
         window.HELPDESK_TICKETS = <?= json_encode($tickets ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="assets/js/theme.js?v=20261204b"></script>
-    <script src="assets/js/app.js?v=20261204f"></script>
+    <script src="assets/js/app.js?v=20261204h"></script>
 </body>
 </html>

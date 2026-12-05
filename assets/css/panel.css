@@ -501,6 +501,7 @@ button {
         opacity: 0;
         transform: translateY(8px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -562,16 +563,28 @@ button {
     animation: cardStaggerIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-.tarjeta:nth-child(1) { animation-delay: 0.03s; }
-.tarjeta:nth-child(2) { animation-delay: 0.08s; }
-.tarjeta:nth-child(3) { animation-delay: 0.13s; }
-.tarjeta:nth-child(4) { animation-delay: 0.18s; }
+.tarjeta:nth-child(1) {
+    animation-delay: 0.03s;
+}
+
+.tarjeta:nth-child(2) {
+    animation-delay: 0.08s;
+}
+
+.tarjeta:nth-child(3) {
+    animation-delay: 0.13s;
+}
+
+.tarjeta:nth-child(4) {
+    animation-delay: 0.18s;
+}
 
 @keyframes cardStaggerIn {
     from {
         opacity: 0;
         transform: translateY(10px);
     }
+
     to {
         opacity: 1;
         transform: translateY(0);
@@ -606,7 +619,7 @@ button {
 }
 
 .tarjeta:hover .drag-grip,
-.is-draggable:hover > .drag-grip {
+.is-draggable:hover>.drag-grip {
     opacity: 0.65;
 }
 
@@ -643,10 +656,25 @@ button {
     transform: scale(1.06);
 }
 
-.tarjeta--abiertos { --tarjeta-bg-icon: var(--panel-amber-soft); --tarjeta-color: var(--panel-amber); }
-.tarjeta--proceso  { --tarjeta-bg-icon: var(--panel-primary-soft); --tarjeta-color: var(--panel-primary); }
-.tarjeta--resueltos { --tarjeta-bg-icon: var(--panel-green-soft); --tarjeta-color: var(--panel-green); }
-.tarjeta--ia       { --tarjeta-bg-icon: var(--panel-primary-soft); --tarjeta-color: var(--panel-primary); }
+.tarjeta--abiertos {
+    --tarjeta-bg-icon: var(--panel-amber-soft);
+    --tarjeta-color: var(--panel-amber);
+}
+
+.tarjeta--proceso {
+    --tarjeta-bg-icon: var(--panel-primary-soft);
+    --tarjeta-color: var(--panel-primary);
+}
+
+.tarjeta--resueltos {
+    --tarjeta-bg-icon: var(--panel-green-soft);
+    --tarjeta-color: var(--panel-green);
+}
+
+.tarjeta--ia {
+    --tarjeta-bg-icon: var(--panel-primary-soft);
+    --tarjeta-color: var(--panel-primary);
+}
 
 .tarjeta h3 {
     margin: 0;
@@ -721,13 +749,29 @@ button {
     transition: width 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.barra-seg--abiertos { background: #D97706; }
-.barra-seg--proceso { background: #2456B8; }
-.barra-seg--resueltos { background: #059669; }
+.barra-seg--abiertos {
+    background: #D97706;
+}
 
-[data-theme="dark"] .barra-seg--abiertos { background: #FBBF24; }
-[data-theme="dark"] .barra-seg--proceso { background: #60A5FA; }
-[data-theme="dark"] .barra-seg--resueltos { background: #34D399; }
+.barra-seg--proceso {
+    background: #2456B8;
+}
+
+.barra-seg--resueltos {
+    background: #059669;
+}
+
+[data-theme="dark"] .barra-seg--abiertos {
+    background: #FBBF24;
+}
+
+[data-theme="dark"] .barra-seg--proceso {
+    background: #60A5FA;
+}
+
+[data-theme="dark"] .barra-seg--resueltos {
+    background: #34D399;
+}
 
 .lista-recientes {
     display: flex;
@@ -802,8 +846,8 @@ button {
 .btn-primario,
 .btn-guardar,
 .columna-asistente-rag button,
-.form-bloque > button,
-.caja-catalogo > button,
+.form-bloque>button,
+.caja-catalogo>button,
 .tabla-datos button,
 .filtros-auditoria button,
 .form-en-linea button {
@@ -825,8 +869,8 @@ button {
 [data-theme="dark"] .btn-primario,
 [data-theme="dark"] .btn-guardar,
 [data-theme="dark"] .columna-asistente-rag button,
-[data-theme="dark"] .form-bloque > button,
-[data-theme="dark"] .caja-catalogo > button,
+[data-theme="dark"] .form-bloque>button,
+[data-theme="dark"] .caja-catalogo>button,
 [data-theme="dark"] .tabla-datos button,
 [data-theme="dark"] .filtros-auditoria button,
 [data-theme="dark"] .form-en-linea button {
@@ -836,8 +880,8 @@ button {
 .btn-primario:hover,
 .btn-guardar:hover,
 .columna-asistente-rag button:hover,
-.form-bloque > button:hover,
-.caja-catalogo > button:hover,
+.form-bloque>button:hover,
+.caja-catalogo>button:hover,
 .tabla-datos button:hover,
 .filtros-auditoria button:hover,
 .form-en-linea button:hover {
@@ -848,8 +892,8 @@ button {
 [data-theme="dark"] .btn-primario:hover,
 [data-theme="dark"] .btn-guardar:hover,
 [data-theme="dark"] .columna-asistente-rag button:hover,
-[data-theme="dark"] .form-bloque > button:hover,
-[data-theme="dark"] .caja-catalogo > button:hover,
+[data-theme="dark"] .form-bloque>button:hover,
+[data-theme="dark"] .caja-catalogo>button:hover,
 [data-theme="dark"] .tabla-datos button:hover,
 [data-theme="dark"] .filtros-auditoria button:hover,
 [data-theme="dark"] .form-en-linea button:hover {
@@ -1195,24 +1239,198 @@ button {
 }
 
 @keyframes totoGlowPulse {
-    0%, 100% { transform: translate(-50%, -55%) scale(0.95); opacity: 0.7; }
-    50% { transform: translate(-50%, -55%) scale(1.08); opacity: 1; }
+
+    0%,
+    100% {
+        transform: translate(-50%, -55%) scale(0.95);
+        opacity: 0.7;
+    }
+
+    50% {
+        transform: translate(-50%, -55%) scale(1.08);
+        opacity: 1;
+    }
 }
 
-.catalogo-mascot-img {
+.catalogo-mascot-svg {
     position: relative;
     z-index: 1;
-    width: 138px;
-    height: 176px;
-    object-fit: contain;
-    filter: drop-shadow(0 10px 18px rgba(12, 31, 74, 0.18));
-    animation: totoFloat 3.6s ease-in-out infinite;
-    transition: transform 0.25s ease;
+    width: min(100%, 195px);
+    height: auto;
+    overflow: visible;
+    display: block;
 }
 
-[data-theme="dark"] .catalogo-mascot-img {
-    filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.45));
+.robot-svg.robot-exito .robot-sombra {
+    transform-box: view-box;
+    transform-origin: 180px 450px;
+    animation: cat-sombra-reposo 2.6s ease-in-out infinite;
 }
+
+[data-theme="dark"] .robot-svg.robot-exito .robot-sombra ellipse:first-child {
+    fill: rgba(0, 0, 0, 0.36);
+}
+
+[data-theme="dark"] .robot-svg.robot-exito .robot-sombra ellipse:last-child {
+    fill: rgba(0, 0, 0, 0.52);
+}
+
+.robot-svg.robot-exito .robot-cuerpo-total {
+    transform-box: view-box;
+    transform-origin: 180px 410px;
+    animation: cat-flotar-reposo 2.6s ease-in-out infinite;
+}
+
+.robot-svg.robot-exito .robot-cabeza {
+    transform-box: view-box;
+    transform-origin: 180px 245px;
+    transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.robot-svg.robot-exito .brazo-izq {
+    transform-box: view-box;
+    transform-origin: 112px 286px;
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.robot-svg.robot-exito .brazo-der {
+    transform-box: view-box;
+    transform-origin: 248px 286px;
+    transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.robot-svg.robot-exito .ojos-normal {
+    transform-box: view-box;
+    transform-origin: 180px 193px;
+    opacity: 1;
+    transition: opacity 0.16s ease, transform 0.2s ease;
+    animation: cat-parpadeo 3.4s ease-in-out infinite;
+}
+
+.robot-svg.robot-exito .ojos-feliz {
+    transform-box: view-box;
+    transform-origin: 180px 193px;
+    opacity: 0;
+    transform: scale(0.5);
+    transition: opacity 0.22s ease 0.12s, transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) 0.12s;
+}
+
+.robot-svg.robot-exito .check-grupo {
+    transform-box: view-box;
+    transform-origin: 184px 55px;
+    opacity: 0;
+    transform: translateY(18px) scale(0.45);
+}
+
+.robot-svg.robot-exito .check-trazo {
+    stroke-dasharray: 120;
+    stroke-dashoffset: 120;
+}
+
+[data-theme="dark"] .robot-svg.robot-exito .check-trazo {
+    stroke: #60A5FA;
+}
+
+/* Estado Bienvenida: cabeza, ojos y ambos brazos */
+.robot-svg.robot-exito.robot-estado-bienvenida .robot-cabeza {
+    animation: cat-cabeza-bienvenida 3.4s ease-in-out infinite;
+}
+
+.robot-svg.robot-exito.robot-estado-bienvenida .brazo-der {
+    animation: cat-brazo-saludo 3.2s ease-in-out infinite;
+}
+
+.robot-svg.robot-exito.robot-estado-bienvenida .brazo-izq {
+    animation: cat-brazo-izq 3.2s ease-in-out infinite;
+}
+
+/* Estado Escucha al escribir en el formulario */
+.robot-svg.robot-exito.robot-estado-escucha .robot-cabeza {
+    animation: cat-cabeza-escucha 3.2s ease-in-out infinite;
+}
+
+.robot-svg.robot-exito.robot-estado-escucha .brazo-izq {
+    animation: cat-brazo-izq-escucha 3.2s ease-in-out infinite;
+}
+
+.robot-svg.robot-exito.robot-estado-escucha .brazo-der {
+    animation: cat-brazo-der-escucha 3.2s ease-in-out infinite;
+}
+
+/* Estado Transición al cambiar de pestaña */
+.robot-svg.robot-exito.robot-estado-transicion .robot-cuerpo-total {
+    animation: cat-cuerpo-transicion 0.44s cubic-bezier(0.22, 1, 0.36, 1) forwards, cat-flotar-reposo 2.6s ease-in-out 0.44s infinite;
+}
+
+.robot-svg.robot-exito.robot-estado-transicion .robot-cabeza {
+    animation: cat-cabeza-alegre 0.52s ease-in-out forwards;
+}
+
+.robot-svg.robot-exito.robot-estado-transicion .brazo-der {
+    animation: cat-brazo-saludo 1.6s ease-in-out;
+}
+
+/* Estado Éxito al registrar catálogo */
+.robot-svg.robot-exito.exito .robot-cuerpo-total {
+    animation: cat-salto-celebracion 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards, cat-flotar-feliz 2.2s ease-in-out 0.85s infinite;
+}
+
+.robot-svg.robot-exito.exito .robot-sombra {
+    animation: cat-sombra-salto 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards, cat-sombra-reposo 2.2s ease-in-out 0.85s infinite;
+}
+
+.robot-svg.robot-exito.exito .brazo-izq {
+    transform: translate(-6px, -6px) rotate(126deg);
+    animation: cat-brazo-izq-feliz 2.2s ease-in-out 0.85s infinite;
+}
+
+.robot-svg.robot-exito.exito .brazo-der {
+    transform: translate(6px, -6px) rotate(-126deg);
+    animation: cat-brazo-der-feliz 2.2s ease-in-out 0.85s infinite;
+}
+
+.robot-svg.robot-exito.exito .ojos-normal {
+    animation: none;
+    opacity: 0;
+    transform: scaleY(0.15);
+}
+
+.robot-svg.robot-exito.exito .ojos-feliz {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.robot-svg.robot-exito.exito .robot-cabeza {
+    animation: cat-cabeza-alegre 0.85s ease-in-out forwards;
+}
+
+.robot-svg.robot-exito.exito .check-grupo {
+    animation: cat-check-pop 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) 0.18s forwards, cat-check-flotar 2.2s ease-in-out 0.85s infinite;
+}
+
+.robot-svg.robot-exito.exito .check-trazo {
+    animation: cat-dibujar-check 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards;
+}
+
+@keyframes cat-flotar-reposo { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes cat-flotar-feliz { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@keyframes cat-sombra-reposo { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.9); opacity: 0.72; } }
+@keyframes cat-parpadeo { 0%, 84%, 92%, 100% { transform: scaleY(1); } 88% { transform: scaleY(0.12); } }
+@keyframes cat-cabeza-bienvenida { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(5deg); } 65% { transform: rotate(-4deg); } }
+@keyframes cat-brazo-saludo { 0%, 22%, 100% { transform: rotate(0deg); } 34% { transform: translate(3px, -3px) rotate(-28deg); } 46% { transform: translate(2px, -2px) rotate(-16deg); } 58% { transform: translate(3px, -3px) rotate(-26deg); } 72% { transform: rotate(0deg); } }
+@keyframes cat-brazo-izq { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(6deg); } }
+@keyframes cat-cabeza-escucha { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(8deg); } }
+@keyframes cat-brazo-izq-escucha { 0%, 100% { transform: rotate(4deg); } 50% { transform: rotate(9deg); } }
+@keyframes cat-brazo-der-escucha { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(-10deg); } }
+@keyframes cat-cuerpo-transicion { 0% { transform: translateY(0); } 45% { transform: translateY(-10px); } 100% { transform: translateY(0); } }
+@keyframes cat-salto-celebracion { 0% { transform: translateY(0) scale(1, 1); } 18% { transform: translateY(10px) scale(1.06, 0.93); } 48% { transform: translateY(-30px) scale(0.95, 1.05); } 74% { transform: translateY(4px) scale(1.03, 0.97); } 100% { transform: translateY(0) scale(1, 1); } }
+@keyframes cat-sombra-salto { 0% { transform: scale(1); opacity: 1; } 48% { transform: scale(0.62); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes cat-cabeza-alegre { 0% { transform: rotate(0deg); } 25% { transform: rotate(5deg); } 55% { transform: rotate(-6deg); } 100% { transform: rotate(0deg); } }
+@keyframes cat-brazo-izq-feliz { 0%, 100% { transform: translate(-6px, -6px) rotate(126deg); } 50% { transform: translate(-6px, -8px) rotate(134deg); } }
+@keyframes cat-brazo-der-feliz { 0%, 100% { transform: translate(6px, -6px) rotate(-126deg); } 50% { transform: translate(6px, -8px) rotate(-134deg); } }
+@keyframes cat-check-pop { 0% { opacity: 0; transform: translateY(20px) scale(0.4); } 65% { opacity: 1; transform: translateY(-6px) scale(1.12); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes cat-check-flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes cat-dibujar-check { from { stroke-dashoffset: 120; } to { stroke-dashoffset: 0; } }
 
 .catalogo-mascot-caption {
     position: relative;
@@ -1278,7 +1496,7 @@ button {
     font-weight: 700;
 }
 
-.columna-detalle-ticket > p {
+.columna-detalle-ticket>p {
     margin: 0 0 10px;
     color: var(--panel-text-sec);
     font-size: 14px;
@@ -1370,8 +1588,15 @@ button {
 }
 
 @keyframes totoFloat {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-4px); }
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-4px);
+    }
 }
 
 /* ================= ASISTENTE FLOTANTE TOTO ================= */
@@ -1452,8 +1677,15 @@ button {
 }
 
 @keyframes totoPulsoGlow {
-    0%, 100% { filter: drop-shadow(0 6px 14px rgba(36, 86, 184, 0.35)); }
-    50% { filter: drop-shadow(0 0 18px rgba(36, 86, 184, 0.78)); }
+
+    0%,
+    100% {
+        filter: drop-shadow(0 6px 14px rgba(36, 86, 184, 0.35));
+    }
+
+    50% {
+        filter: drop-shadow(0 0 18px rgba(36, 86, 184, 0.78));
+    }
 }
 
 [data-theme="dark"] .toto-fab.is-highlighted img {
@@ -1461,8 +1693,15 @@ button {
 }
 
 @keyframes totoPulsoGlowDark {
-    0%, 100% { filter: drop-shadow(0 6px 16px rgba(96, 165, 250, 0.4)); }
-    50% { filter: drop-shadow(0 0 22px rgba(96, 165, 250, 0.85)); }
+
+    0%,
+    100% {
+        filter: drop-shadow(0 6px 16px rgba(96, 165, 250, 0.4));
+    }
+
+    50% {
+        filter: drop-shadow(0 0 22px rgba(96, 165, 250, 0.85));
+    }
 }
 
 /* Globo de sugerencia por inactividad de TOTO */
@@ -1623,7 +1862,7 @@ button {
 }
 
 .lista-sugerencia-ia,
-.resultado-rag > ul {
+.resultado-rag>ul {
     margin: 0 0 16px;
     padding-left: 18px;
     color: var(--panel-text-sec);
@@ -1764,6 +2003,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {

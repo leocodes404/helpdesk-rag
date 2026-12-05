@@ -238,9 +238,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const totoIdleBubbleText = document.getElementById("toto-idle-bubble-text");
     const btnCerrarTotoIdle = document.getElementById("btn-cerrar-toto-idle");
 
+    const totoCatSvg = document.getElementById("toto-catalogo-svg");
     const totoCatBubble = document.getElementById("toto-catalogo-bubble");
     const totoCatBubbleText = document.getElementById("toto-catalogo-bubble-text");
     const btnCerrarTotoCatBubble = document.getElementById("btn-cerrar-toto-cat-bubble");
+    let totoCatTimer = null;
+
+    function setTotoCatalogoEstado(estado) {
+        if (!totoCatSvg) return;
+        totoCatSvg.classList.remove("robot-estado-bienvenida", "robot-estado-escucha", "robot-estado-transicion", "exito");
+        if (estado) totoCatSvg.classList.add(estado);
+    }
 
     let totoJustDragged = false;
     let cardJustDragged = false;
@@ -428,8 +436,7 @@ document.addEventListener("DOMContentLoaded", () => {
             totoCatBubble.classList.remove("oculto-colapsado");
             requestAnimationFrame(() => totoCatBubble.classList.add("is-visible"));
             totoCatBubble.setAttribute("aria-hidden", "false");
-            const totoCatImg = document.getElementById("toto-catalogo-img");
-            if (totoCatImg) totoCatImg.setAttribute("src", TOTO_POSES.curioso);
+            setTotoCatalogoEstado("robot-estado-escucha");
             return;
         }
 
@@ -452,9 +459,14 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnCerrarTotoIdle) btnCerrarTotoIdle.addEventListener("click", () => hideIdleHints(true));
     if (btnCerrarTotoCatBubble) btnCerrarTotoCatBubble.addEventListener("click", () => hideIdleHints(true));
 
-    document.addEventListener("input", () => {
+    document.addEventListener("input", (evento) => {
         hideIdleHints(false);
         scheduleIdleHint(false);
+        if (evento.target && evento.target.closest("#modulo-catalogos")) {
+            setTotoCatalogoEstado("robot-estado-escucha");
+            if (totoCatTimer) clearTimeout(totoCatTimer);
+            totoCatTimer = setTimeout(() => setTotoCatalogoEstado("robot-estado-bienvenida"), 2200);
+        }
     });
     document.addEventListener("change", () => {
         hideIdleHints(false);
@@ -531,19 +543,19 @@ document.addEventListener("DOMContentLoaded", () => {
                 panel.classList.toggle("oculto", panel.id !== targetId);
             });
 
-            const totoCatImg = document.getElementById("toto-catalogo-img");
             const totoCatTxt = document.getElementById("toto-catalogo-texto");
             const mensajesCatalogo = {
-                "cat-servicio": ["normal", "Agrega nuevos servicios TI para organizar los tickets desde el primer paso."],
-                "cat-categoria": ["curioso", "Define categorías claras para que el asistente RAG clasifique mejor."],
-                "cat-prioridad": ["curioso", "Configura los niveles de prioridad y su tiempo máximo de respuesta (SLA)."],
-                "cat-estado": ["normal", "Administra los estados del ciclo de vida de cada ticket."]
+                "cat-servicio": "Agrega nuevos servicios TI para organizar los tickets desde el primer paso.",
+                "cat-categoria": "Define categorías claras para que el asistente RAG clasifique mejor.",
+                "cat-prioridad": "Configura los niveles de prioridad y su tiempo máximo de respuesta (SLA).",
+                "cat-estado": "Administra los estados del ciclo de vida de cada ticket."
             };
-            const cfg = mensajesCatalogo[targetId];
-            if (cfg && totoCatImg && totoCatTxt) {
-                totoCatImg.setAttribute("src", TOTO_POSES[cfg[0]] || TOTO_POSES.normal);
-                totoCatTxt.textContent = cfg[1];
+            if (mensajesCatalogo[targetId] && totoCatTxt) {
+                totoCatTxt.textContent = mensajesCatalogo[targetId];
             }
+            setTotoCatalogoEstado("robot-estado-transicion");
+            if (totoCatTimer) clearTimeout(totoCatTimer);
+            totoCatTimer = setTimeout(() => setTotoCatalogoEstado("robot-estado-bienvenida"), 650);
             return;
         }
 
@@ -802,19 +814,20 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Catálogos: feedback claro, animación de TOTO y limpieza de formulario
+    // Catálogos: feedback claro, animación de celebración de TOTO SVG y limpieza de formulario
     document.querySelectorAll(".catalogo-panel-centrado .caja-catalogo").forEach((form) => {
         form.addEventListener("submit", (evento) => {
             evento.preventDefault();
             const label = form.getAttribute("data-catalogo-label") || "Catálogo";
             const primerInput = form.querySelector('input[type="text"]');
             const nombre = primerInput ? primerInput.value.trim() : "";
-            const totoCatImg = document.getElementById("toto-catalogo-img");
             const totoCatTxt = document.getElementById("toto-catalogo-texto");
-            if (totoCatImg && totoCatTxt) {
-                totoCatImg.setAttribute("src", TOTO_POSES.feliz);
+            if (totoCatTxt) {
                 totoCatTxt.textContent = `¡${label}${nombre ? ` "${nombre}"` : ""} agregado con éxito!`;
             }
+            setTotoCatalogoEstado("exito");
+            if (totoCatTimer) clearTimeout(totoCatTimer);
+            totoCatTimer = setTimeout(() => setTotoCatalogoEstado("robot-estado-bienvenida"), 2800);
             form.reset();
             mostrarModalOperacion(`${label}${nombre ? ` "${nombre}"` : ""} registrado correctamente.`);
         });
