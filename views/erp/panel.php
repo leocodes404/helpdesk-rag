@@ -802,10 +802,7 @@ $renderPrincipal = static function (array $cfg) use (
                                         <td>Cuota de correo llena</td>
                                         <td>2026-10-01</td>
                                         <td>
-                                            <form action="#" method="POST" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
-                                                <input type="hidden" name="id_documento" value="1">
-                                                <button type="submit">Eliminar</button>
-                                            </form>
+                                            <button type="button" class="btn-eliminar-doc">Eliminar</button>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -818,7 +815,7 @@ $renderPrincipal = static function (array $cfg) use (
                             <button type="button" class="btn-secundario" id="btn-volver-documentos">← Volver a documentos</button>
                         </div>
 
-                        <form action="#" method="POST" enctype="multipart/form-data" class="form-bloque" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
+                        <form id="form-conocimiento" action="#" method="POST" enctype="multipart/form-data" class="form-bloque">
                             <h3>Registrar Documento o Procedimiento</h3>
                             <div class="fila-campos">
                                 <div class="grupo-input">
@@ -877,7 +874,7 @@ $renderPrincipal = static function (array $cfg) use (
                     </div>
 
                     <div class="catalogo-panel-centrado">
-                        <form id="cat-servicio" action="#" method="POST" class="caja-catalogo paso-vista" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
+                        <form id="cat-servicio" action="#" method="POST" class="caja-catalogo paso-vista" data-catalogo-label="Servicio TI">
                             <h3>Nuevo Servicio TI</h3>
                             <div class="grupo-input">
                                 <label for="nom_servicio">Nombre del Servicio</label>
@@ -890,7 +887,7 @@ $renderPrincipal = static function (array $cfg) use (
                             <button type="submit">Agregar Servicio</button>
                         </form>
 
-                        <form id="cat-categoria" action="#" method="POST" class="caja-catalogo paso-vista oculto" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
+                        <form id="cat-categoria" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Categoría">
                             <h3>Nueva Categoría de Incidencia</h3>
                             <div class="grupo-input">
                                 <label for="nom_categoria">Nombre de Categoría</label>
@@ -899,7 +896,7 @@ $renderPrincipal = static function (array $cfg) use (
                             <button type="submit">Agregar Categoría</button>
                         </form>
 
-                        <form id="cat-prioridad" action="#" method="POST" class="caja-catalogo paso-vista oculto" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
+                        <form id="cat-prioridad" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Prioridad">
                             <h3>Nivel de Prioridad</h3>
                             <div class="grupo-input">
                                 <label for="nom_prioridad">Nombre (Ej. Crítica, Alta)</label>
@@ -912,7 +909,7 @@ $renderPrincipal = static function (array $cfg) use (
                             <button type="submit">Agregar Prioridad</button>
                         </form>
 
-                        <form id="cat-estado" action="#" method="POST" class="caja-catalogo paso-vista oculto" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
+                        <form id="cat-estado" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Estado">
                             <h3>Estado de Ticket</h3>
                             <div class="grupo-input">
                                 <label for="nom_estado">Nombre del Estado</label>
@@ -1022,10 +1019,10 @@ $renderPrincipal = static function (array $cfg) use (
                     </div>
 
                     <div class="filtros-auditoria">
-                        <form action="#" method="GET" class="fila-campos" onsubmit="event.preventDefault(); document.getElementById('modal-operacion').showModal();">
-                            <input type="date" name="fecha_inicio">
-                            <input type="date" name="fecha_fin">
-                            <select name="filtro_decision_ia">
+                        <form id="form-filtros-auditoria" action="#" method="GET" class="fila-campos">
+                            <input type="date" id="auditoria-fecha-inicio" name="fecha_inicio" aria-label="Fecha inicio">
+                            <input type="date" id="auditoria-fecha-fin" name="fecha_fin" aria-label="Fecha fin">
+                            <select id="auditoria-filtro-ia" name="filtro_decision_ia" aria-label="Filtro decisión IA">
                                 <option value="">Todas las decisiones IA</option>
                                 <option value="aceptada">IA Aceptada</option>
                                 <option value="modificada">IA Modificada</option>
@@ -1072,7 +1069,7 @@ $renderPrincipal = static function (array $cfg) use (
     <!-- Modales interactivos del panel -->
     <dialog id="modal-operacion" class="panel-dialog">
         <h3>Operación Registrada</h3>
-        <p>La acción ha sido procesada en el panel.</p>
+        <p id="mensaje-operacion">La acción ha sido procesada en el panel.</p>
         <button type="button" class="btn-primario" onclick="document.getElementById('modal-operacion').close();" style="width: 100%;">Aceptar</button>
     </dialog>
 
@@ -1132,6 +1129,6 @@ $renderPrincipal = static function (array $cfg) use (
         window.HELPDESK_TICKETS = <?= json_encode($tickets ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="assets/js/theme.js?v=20261204b"></script>
-    <script src="assets/js/app.js?v=20261204c"></script>
+    <script src="assets/js/app.js?v=20261204d"></script>
 </body>
 </html>

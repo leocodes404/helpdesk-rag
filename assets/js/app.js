@@ -5,6 +5,35 @@ document.addEventListener("DOMContentLoaded", () => {
     const backdrop = document.getElementById("sidebar-backdrop");
     const btnMenuMovil = document.getElementById("btn-menu-movil");
 
+    const supPasoLista = document.getElementById("supervisor-paso-lista");
+    const supPasoAsignar = document.getElementById("supervisor-paso-asignar");
+    const btnVolverBandeja = document.getElementById("btn-volver-bandeja");
+
+    const tecPasoLista = document.getElementById("tecnico-paso-lista");
+    const tecPasoDetalle = document.getElementById("tecnico-paso-detalle");
+    const tecDetalleLectura = document.getElementById("tecnico-detalle-lectura");
+    const tecFormWrap = document.getElementById("tecnico-form-resolucion-wrap");
+    const btnVolverListaTickets = document.getElementById("btn-volver-lista-tickets");
+    const btnVolverSoloDetalle = document.getElementById("btn-volver-solo-detalle");
+    const btnIrModificarTicket = document.getElementById("btn-ir-modificar-ticket");
+    const btnAbrirDetalleDemo = document.getElementById("btn-abrir-detalle-demo");
+    const indPaso1 = document.getElementById("indicador-paso-1");
+    const indPaso2 = document.getElementById("indicador-paso-2");
+    const indPaso3 = document.getElementById("indicador-paso-3");
+
+    const totoRagImg = document.getElementById("toto-rag-img");
+    const totoRagAvatar = document.getElementById("toto-rag-avatar");
+    const totoRagEstado = document.getElementById("toto-rag-estado");
+    const TOTO_POSES = {
+        normal: "assets/img/toto-asistente.png",
+        curioso: "assets/img/robot-cuerpo-completo.png",
+        feliz: "assets/img/toto-feliz.png",
+        info: "assets/img/ayuda-bot.png"
+    };
+
+    const modalOperacion = document.getElementById("modal-operacion");
+    const mensajeOperacion = document.getElementById("mensaje-operacion");
+
     const normalizarTexto = (valor) =>
         (valor || "")
             .toString()
@@ -26,23 +55,64 @@ document.addEventListener("DOMContentLoaded", () => {
         if (backdrop) backdrop.classList.remove("visible");
     };
 
-    if (btnMenuMovil && barraLateral && backdrop) {
-        btnMenuMovil.addEventListener("click", () => {
-            const abierto = barraLateral.classList.toggle("abierta");
-            backdrop.classList.toggle("visible", abierto);
-        });
-        backdrop.addEventListener("click", cerrarDrawerMovil);
-    }
+    const mostrarModalOperacion = (texto) => {
+        if (mensajeOperacion && texto) {
+            mensajeOperacion.textContent = texto;
+        }
+        if (modalOperacion && typeof modalOperacion.showModal === "function") {
+            modalOperacion.showModal();
+        }
+    };
 
-    // Saludo dinámico según la hora local
-    const saludoEl = document.getElementById("saludo-dinamico");
-    if (saludoEl) {
-        const hora = new Date().getHours();
-        const saludo = hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
-        saludoEl.textContent = saludo;
-    }
+    const toggleSubVista = (mostrarId, ocultarId) => {
+        const mostrarEl = document.getElementById(mostrarId);
+        const ocultarEl = document.getElementById(ocultarId);
+        if (mostrarEl) mostrarEl.classList.remove("oculto");
+        if (ocultarEl) ocultarEl.classList.add("oculto");
+    };
 
-    // Animación de contadores numéricos
+    const setPasoSupervisor = (paso) => {
+        if (!supPasoLista || !supPasoAsignar) return;
+        supPasoLista.classList.toggle("oculto", paso !== 1);
+        supPasoAsignar.classList.toggle("oculto", paso !== 2);
+    };
+
+    const setPasoTecnico = (paso) => {
+        if (!tecPasoLista || !tecPasoDetalle) return;
+        tecPasoLista.classList.toggle("oculto", paso !== 1);
+        tecPasoDetalle.classList.toggle("oculto", paso === 1);
+
+        if (tecDetalleLectura && tecFormWrap) {
+            tecDetalleLectura.classList.toggle("oculto", paso !== 2);
+            tecFormWrap.classList.toggle("oculto", paso !== 3);
+        }
+        if (btnVolverSoloDetalle) {
+            btnVolverSoloDetalle.classList.toggle("oculto", paso !== 3);
+        }
+
+        const actualizarIndicador = (el, num) => {
+            if (!el) return;
+            el.classList.toggle("activo", paso === num);
+            el.classList.toggle("completado", paso > num);
+        };
+        actualizarIndicador(indPaso1, 1);
+        actualizarIndicador(indPaso2, 2);
+        actualizarIndicador(indPaso3, 3);
+    };
+
+    const setTotoRagState = (pose, mensaje) => {
+        if (!totoRagImg || !totoRagEstado) return;
+        const src = TOTO_POSES[pose] || TOTO_POSES.normal;
+        if (totoRagImg.getAttribute("src") !== src) {
+            totoRagImg.setAttribute("src", src);
+        }
+        totoRagEstado.textContent = mensaje;
+        if (totoRagAvatar) {
+            totoRagAvatar.classList.add("is-reacting");
+            setTimeout(() => totoRagAvatar.classList.remove("is-reacting"), 280);
+        }
+    };
+
     const animarContadores = (contenedor) => {
         const cifras = contenedor.querySelectorAll(".cifra[data-count]");
         const reducir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -95,68 +165,170 @@ document.addEventListener("DOMContentLoaded", () => {
             if (chip) chip.click();
         }
 
-        if (id === "modulo-tecnico" && typeof setPasoTecnico === "function") {
-            setPasoTecnico(1);
-        }
-        if (id === "modulo-supervisor" && typeof setPasoSupervisor === "function") {
-            setPasoSupervisor(1);
-        }
-        if (id === "modulo-conocimiento" && typeof toggleSubVista === "function") {
-            toggleSubVista("conocimiento-paso-lista", "conocimiento-paso-form");
-        }
-        if (id === "modulo-usuarios" && typeof toggleSubVista === "function") {
-            toggleSubVista("usuarios-paso-lista", "usuarios-paso-form");
-        }
+        if (id === "modulo-tecnico") setPasoTecnico(1);
+        if (id === "modulo-supervisor") setPasoSupervisor(1);
+        if (id === "modulo-conocimiento") toggleSubVista("conocimiento-paso-lista", "conocimiento-paso-form");
+        if (id === "modulo-usuarios") toggleSubVista("usuarios-paso-lista", "usuarios-paso-form");
 
         animarContadores(vista);
         cerrarDrawerMovil();
     };
 
-    enlaces.forEach((enlace) => {
-        enlace.addEventListener("click", (evento) => {
+    const cargarTicketEnDetalle = (fila) => {
+        const id = fila.getAttribute("data-ticket-id");
+        const codigo = fila.getAttribute("data-ticket-codigo");
+        const solicitante = fila.getAttribute("data-ticket-solicitante");
+        const servicio = fila.getAttribute("data-ticket-servicio");
+        const descripcion = fila.getAttribute("data-ticket-descripcion");
+
+        if (!id) return;
+
+        const tckNum = document.getElementById("tck-numero");
+        const tckNumForm = document.getElementById("tck-numero-form");
+        const tckSol = document.getElementById("tck-solicitante");
+        const tckSrv = document.getElementById("tck-servicio");
+        const tckDesc = document.getElementById("tck-descripcion");
+        const inputId = document.getElementById("input-ticket-id");
+
+        if (tckNum && codigo) tckNum.textContent = codigo;
+        if (tckNumForm && codigo) tckNumForm.textContent = codigo;
+        if (tckSol && solicitante) tckSol.textContent = solicitante;
+        if (tckSrv && servicio) tckSrv.textContent = servicio;
+        if (tckDesc) tckDesc.textContent = descripcion || "Sin descripción adicional registrada.";
+        if (inputId) inputId.value = id;
+
+        document.querySelectorAll(".fila-ticket-seleccionable").forEach((r) => r.classList.remove("seleccionada"));
+        fila.classList.add("seleccionada");
+
+        setPasoTecnico(2);
+
+        setTotoRagState("curioso", `Analizando ticket ${codigo || "#" + id}...`);
+        setTimeout(() => {
+            setTotoRagState("normal", `Listo para asistirte con ${codigo || "este ticket"}.`);
+        }, 700);
+    };
+
+    // Saludo dinámico según la hora local
+    const saludoEl = document.getElementById("saludo-dinamico");
+    if (saludoEl) {
+        const hora = new Date().getHours();
+        saludoEl.textContent = hora < 12 ? "Buenos días" : hora < 19 ? "Buenas tardes" : "Buenas noches";
+    }
+
+    if (btnMenuMovil && barraLateral && backdrop) {
+        btnMenuMovil.addEventListener("click", () => {
+            const abierto = barraLateral.classList.toggle("abierta");
+            backdrop.classList.toggle("visible", abierto);
+        });
+        backdrop.addEventListener("click", cerrarDrawerMovil);
+    }
+
+    // Asistente flotante TOTO
+    const btnTotoFab = document.getElementById("btn-toto-fab");
+    const totoPopover = document.getElementById("toto-panel-popover");
+    const btnCerrarToto = document.getElementById("btn-cerrar-toto");
+    const btnTotoIr = document.getElementById("btn-toto-ir");
+
+    const toggleTotoPopover = (abrir) => {
+        if (!totoPopover || !btnTotoFab) return;
+        const mostrar = typeof abrir === "boolean" ? abrir : totoPopover.classList.contains("oculto");
+        totoPopover.classList.toggle("oculto", !mostrar);
+        btnTotoFab.setAttribute("aria-expanded", mostrar ? "true" : "false");
+    };
+
+    if (btnTotoFab && totoPopover) {
+        btnTotoFab.addEventListener("click", () => toggleTotoPopover());
+        if (btnCerrarToto) btnCerrarToto.addEventListener("click", () => toggleTotoPopover(false));
+        if (btnTotoIr) btnTotoIr.addEventListener("click", () => toggleTotoPopover(false));
+    }
+
+    // Delegación global de clics para botones y navegación
+    document.addEventListener("click", (evento) => {
+        const navLink = evento.target.closest(".menu-navegacion a");
+        if (navLink) {
             evento.preventDefault();
-            const id = enlace.getAttribute("href").slice(1);
+            const id = navLink.getAttribute("href").slice(1);
             mostrarVista(id);
             window.history.replaceState(null, "", "#" + id);
-        });
-    });
+            return;
+        }
 
-    // Navegación desde tarjetas del dashboard, botones rápidos y lista de recientes
-    document.querySelectorAll("[data-goto-module]").forEach((el) => {
-        el.addEventListener("click", (evento) => {
-            const id = el.getAttribute("data-goto-module");
-            if (!id || !document.getElementById(id)) return;
-            evento.preventDefault();
-            const filtro = el.getAttribute("data-filter-estado");
-            mostrarVista(id, filtro);
-            window.history.replaceState(null, "", "#" + id);
-        });
+        const gotoTrigger = evento.target.closest("[data-goto-module]");
+        if (gotoTrigger) {
+            const id = gotoTrigger.getAttribute("data-goto-module");
+            if (id && document.getElementById(id)) {
+                evento.preventDefault();
+                const filtro = gotoTrigger.getAttribute("data-filter-estado");
+                mostrarVista(id, filtro);
+                window.history.replaceState(null, "", "#" + id);
+                return;
+            }
+        }
 
-        if (el.getAttribute("role") === "button") {
-            el.addEventListener("keydown", (evento) => {
-                if (evento.key === "Enter" || evento.key === " ") {
-                    evento.preventDefault();
-                    el.click();
-                }
+        const btnAlerta = evento.target.closest(".panel-alerta-cerrar");
+        if (btnAlerta) {
+            const alerta = btnAlerta.closest(".panel-alerta");
+            if (alerta) alerta.remove();
+            return;
+        }
+
+        const btnAsignar = evento.target.closest(".btn-abrir-asignacion");
+        if (btnAsignar) {
+            const id = btnAsignar.getAttribute("data-ticket-id") || "";
+            const codigo = btnAsignar.getAttribute("data-ticket-codigo") || "";
+            const solicitante = btnAsignar.getAttribute("data-ticket-solicitante") || "-";
+            const servicio = btnAsignar.getAttribute("data-ticket-servicio") || "-";
+
+            const supCodigo = document.getElementById("sup-tck-codigo");
+            const supSol = document.getElementById("sup-tck-solicitante");
+            const supSrv = document.getElementById("sup-tck-servicio");
+            const supInput = document.getElementById("sup-input-ticket-id");
+
+            if (supCodigo) supCodigo.textContent = codigo;
+            if (supSol) supSol.textContent = solicitante;
+            if (supSrv) supSrv.textContent = servicio;
+            if (supInput) supInput.value = id;
+
+            setPasoSupervisor(2);
+            return;
+        }
+
+        const filaTicket = evento.target.closest(".fila-ticket-seleccionable");
+        if (filaTicket) {
+            cargarTicketEnDetalle(filaTicket);
+            return;
+        }
+
+        const catTab = evento.target.closest("[data-catalogo-target]");
+        if (catTab) {
+            const targetId = catTab.getAttribute("data-catalogo-target");
+            document.querySelectorAll("[data-catalogo-target]").forEach((t) => t.classList.remove("activo"));
+            catTab.classList.add("activo");
+            document.querySelectorAll(".catalogo-panel-centrado .caja-catalogo").forEach((panel) => {
+                panel.classList.toggle("oculto", panel.id !== targetId);
             });
+            return;
+        }
+
+        const btnEliminarDoc = evento.target.closest(".btn-eliminar-doc");
+        if (btnEliminarDoc) {
+            const filaDoc = btnEliminarDoc.closest("tr");
+            if (filaDoc) filaDoc.remove();
+            mostrarModalOperacion("Documento eliminado de la lista de conocimiento.");
         }
     });
 
-    if (vistas.length) {
-        const idInicial = window.location.hash.slice(1);
-        const vistaInicial = document.getElementById(idInicial);
-        mostrarVista(vistaInicial ? idInicial : vistas[0].id);
-    }
-
-    // Cerrar alertas flash
-    document.querySelectorAll(".panel-alerta-cerrar").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const alerta = btn.closest(".panel-alerta");
-            if (alerta) alerta.remove();
+    // Accesibilidad por teclado en tarjetas interactivas
+    document.querySelectorAll('[data-goto-module][role="button"]').forEach((el) => {
+        el.addEventListener("keydown", (evento) => {
+            if (evento.key === "Enter" || evento.key === " ") {
+                evento.preventDefault();
+                el.click();
+            }
         });
     });
 
-    // Filtros dinámicos en vivo para cada tabla con barra de filtros
+    // Filtros dinámicos en vivo para tablas con barra de filtros
     document.querySelectorAll("[data-tabla-filtro]").forEach((barra) => {
         const tbodyId = barra.getAttribute("data-tabla-filtro");
         const tbody = document.getElementById(tbodyId);
@@ -197,148 +369,17 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
 
-        if (input) {
-            input.addEventListener("input", filtrar);
-        }
-
+        if (input) input.addEventListener("input", filtrar);
         filtrar();
     });
 
-    // Helper genérico para alternar pantallas de lista <-> formulario
-    function toggleSubVista(mostrarId, ocultarId) {
-        const mostrarEl = document.getElementById(mostrarId);
-        const ocultarEl = document.getElementById(ocultarId);
-        if (mostrarEl) mostrarEl.classList.remove("oculto");
-        if (ocultarEl) ocultarEl.classList.add("oculto");
-    }
+    // Botones de navegación entre pasos
+    if (btnVolverBandeja) btnVolverBandeja.addEventListener("click", () => setPasoSupervisor(1));
+    if (btnAbrirDetalleDemo) btnAbrirDetalleDemo.addEventListener("click", () => setPasoTecnico(2));
+    if (btnVolverListaTickets) btnVolverListaTickets.addEventListener("click", () => setPasoTecnico(1));
+    if (btnIrModificarTicket) btnIrModificarTicket.addEventListener("click", () => setPasoTecnico(3));
+    if (btnVolverSoloDetalle) btnVolverSoloDetalle.addEventListener("click", () => setPasoTecnico(2));
 
-    // Flujo por pasos: Bandeja Supervisor (1: Lista -> 2: Asignar Técnico)
-    const supPasoLista = document.getElementById("supervisor-paso-lista");
-    const supPasoAsignar = document.getElementById("supervisor-paso-asignar");
-    const btnVolverBandeja = document.getElementById("btn-volver-bandeja");
-
-    function setPasoSupervisor(paso) {
-        if (!supPasoLista || !supPasoAsignar) return;
-        supPasoLista.classList.toggle("oculto", paso !== 1);
-        supPasoAsignar.classList.toggle("oculto", paso !== 2);
-    }
-
-    document.querySelectorAll(".btn-abrir-asignacion").forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const id = btn.getAttribute("data-ticket-id") || "";
-            const codigo = btn.getAttribute("data-ticket-codigo") || "";
-            const solicitante = btn.getAttribute("data-ticket-solicitante") || "-";
-            const servicio = btn.getAttribute("data-ticket-servicio") || "-";
-
-            const supCodigo = document.getElementById("sup-tck-codigo");
-            const supSol = document.getElementById("sup-tck-solicitante");
-            const supSrv = document.getElementById("sup-tck-servicio");
-            const supInput = document.getElementById("sup-input-ticket-id");
-
-            if (supCodigo) supCodigo.textContent = codigo;
-            if (supSol) supSol.textContent = solicitante;
-            if (supSrv) supSrv.textContent = servicio;
-            if (supInput) supInput.value = id;
-
-            setPasoSupervisor(2);
-        });
-    });
-
-    if (btnVolverBandeja) {
-        btnVolverBandeja.addEventListener("click", () => setPasoSupervisor(1));
-    }
-
-    // Flujo por pasos: Atención Técnica (1: Lista -> 2: Detalle + TOTO -> 3: Formulario Modificar)
-    const tecPasoLista = document.getElementById("tecnico-paso-lista");
-    const tecPasoDetalle = document.getElementById("tecnico-paso-detalle");
-    const tecDetalleLectura = document.getElementById("tecnico-detalle-lectura");
-    const tecFormWrap = document.getElementById("tecnico-form-resolucion-wrap");
-    const btnVolverListaTickets = document.getElementById("btn-volver-lista-tickets");
-    const btnVolverSoloDetalle = document.getElementById("btn-volver-solo-detalle");
-    const btnIrModificarTicket = document.getElementById("btn-ir-modificar-ticket");
-    const btnAbrirDetalleDemo = document.getElementById("btn-abrir-detalle-demo");
-    const indPaso1 = document.getElementById("indicador-paso-1");
-    const indPaso2 = document.getElementById("indicador-paso-2");
-    const indPaso3 = document.getElementById("indicador-paso-3");
-
-    function setPasoTecnico(paso) {
-        if (!tecPasoLista || !tecPasoDetalle) return;
-        tecPasoLista.classList.toggle("oculto", paso !== 1);
-        tecPasoDetalle.classList.toggle("oculto", paso === 1);
-
-        if (tecDetalleLectura && tecFormWrap) {
-            tecDetalleLectura.classList.toggle("oculto", paso !== 2);
-            tecFormWrap.classList.toggle("oculto", paso !== 3);
-        }
-        if (btnVolverSoloDetalle) {
-            btnVolverSoloDetalle.classList.toggle("oculto", paso !== 3);
-        }
-
-        const actualizarIndicador = (el, num) => {
-            if (!el) return;
-            el.classList.toggle("activo", paso === num);
-            el.classList.toggle("completado", paso > num);
-        };
-        actualizarIndicador(indPaso1, 1);
-        actualizarIndicador(indPaso2, 2);
-        actualizarIndicador(indPaso3, 3);
-    }
-
-    // Selección dinámica de ticket para el panel de atención del técnico/admin
-    const cargarTicketEnDetalle = (fila) => {
-        const id = fila.getAttribute("data-ticket-id");
-        const codigo = fila.getAttribute("data-ticket-codigo");
-        const solicitante = fila.getAttribute("data-ticket-solicitante");
-        const servicio = fila.getAttribute("data-ticket-servicio");
-        const descripcion = fila.getAttribute("data-ticket-descripcion");
-
-        if (!id) return;
-
-        const tckNum = document.getElementById("tck-numero");
-        const tckNumForm = document.getElementById("tck-numero-form");
-        const tckSol = document.getElementById("tck-solicitante");
-        const tckSrv = document.getElementById("tck-servicio");
-        const tckDesc = document.getElementById("tck-descripcion");
-        const inputId = document.getElementById("input-ticket-id");
-
-        if (tckNum && codigo) tckNum.textContent = codigo;
-        if (tckNumForm && codigo) tckNumForm.textContent = codigo;
-        if (tckSol && solicitante) tckSol.textContent = solicitante;
-        if (tckSrv && servicio) tckSrv.textContent = servicio;
-        if (tckDesc) tckDesc.textContent = descripcion || "Sin descripción adicional registrada.";
-        if (inputId) inputId.value = id;
-
-        document.querySelectorAll(".fila-ticket-seleccionable").forEach((r) => r.classList.remove("seleccionada"));
-        fila.classList.add("seleccionada");
-
-        setPasoTecnico(2);
-
-        if (typeof setTotoRagState === "function") {
-            setTotoRagState("curioso", `Analizando ticket ${codigo || "#" + id}...`);
-            setTimeout(() => {
-                setTotoRagState("normal", `Listo para asistirte con ${codigo || "este ticket"}.`);
-            }, 950);
-        }
-    };
-
-    document.querySelectorAll(".fila-ticket-seleccionable").forEach((fila) => {
-        fila.addEventListener("click", () => cargarTicketEnDetalle(fila));
-    });
-
-    if (btnAbrirDetalleDemo) {
-        btnAbrirDetalleDemo.addEventListener("click", () => setPasoTecnico(2));
-    }
-    if (btnVolverListaTickets) {
-        btnVolverListaTickets.addEventListener("click", () => setPasoTecnico(1));
-    }
-    if (btnIrModificarTicket) {
-        btnIrModificarTicket.addEventListener("click", () => setPasoTecnico(3));
-    }
-    if (btnVolverSoloDetalle) {
-        btnVolverSoloDetalle.addEventListener("click", () => setPasoTecnico(2));
-    }
-
-    // Flujo por pasos: Base de Conocimiento, Usuarios y Catálogos
     const btnNuevoDoc = document.getElementById("btn-nuevo-documento");
     const btnVolverDocs = document.getElementById("btn-volver-documentos");
     if (btnNuevoDoc) btnNuevoDoc.addEventListener("click", () => toggleSubVista("conocimiento-paso-form", "conocimiento-paso-lista"));
@@ -349,19 +390,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (btnNuevoUsu) btnNuevoUsu.addEventListener("click", () => toggleSubVista("usuarios-paso-form", "usuarios-paso-lista"));
     if (btnVolverUsu) btnVolverUsu.addEventListener("click", () => toggleSubVista("usuarios-paso-lista", "usuarios-paso-form"));
 
-    const catalogoTabs = document.querySelectorAll("[data-catalogo-target]");
-    catalogoTabs.forEach((tab) => {
-        tab.addEventListener("click", () => {
-            const targetId = tab.getAttribute("data-catalogo-target");
-            catalogoTabs.forEach((t) => t.classList.remove("activo"));
-            tab.classList.add("activo");
-            document.querySelectorAll(".catalogo-panel-centrado .caja-catalogo").forEach((panel) => {
-                panel.classList.toggle("oculto", panel.id !== targetId);
-            });
-        });
-    });
-
-    // Buscador rápido en cabecera con resultados reales sobre tickets cargados
+    // Buscador rápido en cabecera
     const formBuscador = document.getElementById("form-buscador-rapido");
     const inputBuscador = document.getElementById("input-buscador-rapido");
     const modalBusqueda = document.getElementById("modal-busqueda");
@@ -432,74 +461,52 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Estados dinámicos de TOTO en el Asistente RAG
-    const totoRagImg = document.getElementById("toto-rag-img");
-    const totoRagAvatar = document.getElementById("toto-rag-avatar");
-    const totoRagEstado = document.getElementById("toto-rag-estado");
-    const TOTO_POSES = {
-        normal: "assets/img/toto-asistente.png",
-        curioso: "assets/img/robot-cuerpo-completo.png",
-        feliz: "assets/img/toto-feliz.png",
-        info: "assets/img/ayuda-bot.png"
-    };
-
-    function setTotoRagState(pose, mensaje) {
-        if (!totoRagImg || !totoRagEstado) return;
-        const src = TOTO_POSES[pose] || TOTO_POSES.normal;
-        if (totoRagImg.getAttribute("src") !== src) {
-            totoRagImg.setAttribute("src", src);
-        }
-        totoRagEstado.textContent = mensaje;
-        if (totoRagAvatar) {
-            totoRagAvatar.classList.add("is-reacting");
-            setTimeout(() => totoRagAvatar.classList.remove("is-reacting"), 280);
-        }
-    }
-
+    // Asistente TOTO (RAG): generar propuesta dinámica acorde al ticket/consulta
     const formRag = document.getElementById("form-rag");
     if (formRag) {
-        formRag.addEventListener("submit", () => {
+        formRag.addEventListener("submit", (evento) => {
+            evento.preventDefault();
             const consulta = (document.getElementById("consulta_rag")?.value || "").trim();
-            setTotoRagState("curioso", consulta ? `Buscando sobre "${consulta}"...` : "Consultando base de conocimiento...");
+            const servicio = (document.getElementById("tck-servicio")?.textContent || "Servicio TI").trim();
+            const codigo = (document.getElementById("tck-numero")?.textContent || "0001").trim();
+
+            setTotoRagState("curioso", consulta ? `Buscando sobre "${consulta}"...` : `Consultando base de conocimiento para ${codigo}...`);
+
             setTimeout(() => {
+                const iaCat = document.getElementById("ia-categoria");
+                const iaPrio = document.getElementById("ia-prioridad");
+                const iaCausa = document.getElementById("ia-causa");
+                const iaPropuesta = document.getElementById("ia-propuesta-texto");
+
+                if (iaCat) iaCat.textContent = servicio;
+                if (iaPrio) iaPrio.textContent = consulta ? "Alta (Consulta dirigida)" : "Alta";
+                if (iaCausa) {
+                    iaCausa.textContent = consulta
+                        ? `Incidencia asociada a "${consulta}" en ${servicio}.`
+                        : `Falla operativa reportada en ${servicio} para el ticket ${codigo}.`;
+                }
+                if (iaPropuesta) {
+                    iaPropuesta.textContent =
+                        `1. Validar estado y configuración del servicio "${servicio}" para el ticket ${codigo}.\n` +
+                        (consulta
+                            ? `2. Aplicar procedimiento específico relacionado con: ${consulta}.\n`
+                            : `2. Ejecutar restablecimiento o verificación de credenciales/conectividad según manual vigente.\n`) +
+                        `3. Confirmar con el usuario que el acceso opera con normalidad antes de cerrar el caso.`;
+                }
+
                 setTotoRagState("feliz", "¡Propuesta lista! Puedes aplicarla al ticket.");
-            }, 650);
+            }, 550);
         });
     }
 
-    // Asistente flotante TOTO en el panel
-    const btnTotoFab = document.getElementById("btn-toto-fab");
-    const totoPopover = document.getElementById("toto-panel-popover");
-    const btnCerrarToto = document.getElementById("btn-cerrar-toto");
-    const btnTotoIr = document.getElementById("btn-toto-ir");
-
-    const toggleTotoPopover = (abrir) => {
-        if (!totoPopover || !btnTotoFab) return;
-        const mostrar = typeof abrir === "boolean" ? abrir : totoPopover.classList.contains("oculto");
-        totoPopover.classList.toggle("oculto", !mostrar);
-        btnTotoFab.setAttribute("aria-expanded", mostrar ? "true" : "false");
-    };
-
-    if (btnTotoFab && totoPopover) {
-        btnTotoFab.addEventListener("click", () => toggleTotoPopover());
-        if (btnCerrarToto) {
-            btnCerrarToto.addEventListener("click", () => toggleTotoPopover(false));
-        }
-        if (btnTotoIr) {
-            btnTotoIr.addEventListener("click", () => toggleTotoPopover(false));
-        }
-    }
-
-    // Copiar propuesta IA al formulario (preservando comportamiento existente + feedback visual)
+    // Copiar propuesta IA al formulario (pasa al paso 3 automáticamente)
     const botonCopiar = document.getElementById("btn-copiar-solucion");
     const propuesta = document.getElementById("ia-propuesta-texto");
     const solucion = document.getElementById("solucion");
 
     if (botonCopiar && propuesta && solucion) {
         botonCopiar.addEventListener("click", async () => {
-            if (typeof setPasoTecnico === "function") {
-                setPasoTecnico(3);
-            }
+            setPasoTecnico(3);
             const texto = propuesta.innerText.trim();
             solucion.value = texto;
             solucion.focus();
@@ -519,5 +526,88 @@ document.addEventListener("DOMContentLoaded", () => {
                 botonCopiar.textContent = textoOriginal;
             }, 1800);
         });
+    }
+
+    // Base de Conocimiento: añadir documento a la tabla y volver a la lista
+    const formConocimiento = document.getElementById("form-conocimiento");
+    const tablaConocimiento = document.getElementById("tabla-conocimiento");
+    if (formConocimiento && tablaConocimiento) {
+        formConocimiento.addEventListener("submit", (evento) => {
+            evento.preventDefault();
+            const titulo = (document.getElementById("titulo_doc")?.value || "").trim();
+            const tipoSel = document.getElementById("tipo_doc");
+            const catSel = document.getElementById("cat_doc");
+            const tipoTxt = tipoSel ? tipoSel.options[tipoSel.selectedIndex].text : "Documento";
+            const catTxt = catSel ? catSel.options[catSel.selectedIndex].text : "General";
+            const hoy = new Date().toISOString().slice(0, 10);
+            const nuevoId = `DOC-${String(tablaConocimiento.querySelectorAll("tr").length + 1).padStart(2, "0")}`;
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td></td>
+                <td><button type="button" class="btn-eliminar-doc">Eliminar</button></td>
+            `;
+            const celdas = tr.querySelectorAll("td");
+            celdas[0].textContent = nuevoId;
+            celdas[1].textContent = titulo || "Nuevo documento";
+            celdas[2].textContent = tipoTxt;
+            celdas[3].textContent = catTxt;
+            celdas[4].textContent = hoy;
+            tablaConocimiento.appendChild(tr);
+
+            formConocimiento.reset();
+            toggleSubVista("conocimiento-paso-lista", "conocimiento-paso-form");
+            mostrarModalOperacion(`Documento "${titulo || nuevoId}" agregado a la Base de Conocimiento.`);
+        });
+    }
+
+    // Catálogos: feedback claro y limpieza de formulario
+    document.querySelectorAll(".catalogo-panel-centrado .caja-catalogo").forEach((form) => {
+        form.addEventListener("submit", (evento) => {
+            evento.preventDefault();
+            const label = form.getAttribute("data-catalogo-label") || "Catálogo";
+            const primerInput = form.querySelector('input[type="text"]');
+            const nombre = primerInput ? primerInput.value.trim() : "";
+            form.reset();
+            mostrarModalOperacion(`${label}${nombre ? ` "${nombre}"` : ""} registrado correctamente.`);
+        });
+    });
+
+    // Historial y Auditoría: filtrado en vivo por rango de fechas
+    const formAuditoria = document.getElementById("form-filtros-auditoria");
+    const tablaAuditoria = document.getElementById("tabla-auditoria");
+    if (formAuditoria && tablaAuditoria) {
+        formAuditoria.addEventListener("submit", (evento) => {
+            evento.preventDefault();
+            const inicio = document.getElementById("auditoria-fecha-inicio")?.value || "";
+            const fin = document.getElementById("auditoria-fecha-fin")?.value || "";
+            const filtroIa = normalizarTexto(document.getElementById("auditoria-filtro-ia")?.value || "");
+
+            const filas = Array.from(tablaAuditoria.querySelectorAll("tr"));
+            filas.forEach((fila) => {
+                const celdas = fila.querySelectorAll("td");
+                if (celdas.length < 2) return;
+                const fechaTexto = (celdas[0].textContent || "").trim().slice(0, 10);
+                const textoCompleto = normalizarTexto(fila.textContent);
+
+                let visible = true;
+                if (inicio && fechaTexto && fechaTexto < inicio) visible = false;
+                if (fin && fechaTexto && fechaTexto > fin) visible = false;
+                if (filtroIa && !textoCompleto.includes(filtroIa)) visible = false;
+
+                fila.classList.toggle("oculto", !visible);
+            });
+        });
+    }
+
+    // Inicializar la vista activa DESPUÉS de registrar todas las variables y listeners
+    if (vistas.length) {
+        const idInicial = window.location.hash.slice(1);
+        const vistaInicial = document.getElementById(idInicial);
+        mostrarVista(vistaInicial ? idInicial : vistas[0].id);
     }
 });
