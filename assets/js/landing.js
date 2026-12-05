@@ -1,141 +1,37 @@
 /**
- * HelpDesk RAG - Landing Page Interactions & Animations
- * Exclusivo para views/publico/index.php (Aislado de app.js)
+ * HelpDesk RAG - Landing Page Interactions (V 3.3.0)
+ * Crossfade simultáneo entre vistas, tintes dinámicos, inert y Mockup interactivo.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Navbar Corporativo Scroll Effect
-    const navbarWrapper = document.querySelector('.rs-navbar-wrapper');
-    const handleScroll = () => {
-        if (!navbarWrapper) return;
-        if (window.scrollY > 20) {
-            navbarWrapper.classList.add('is-scrolled');
-        } else {
-            navbarWrapper.classList.remove('is-scrolled');
-        }
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-
-    // 2. Scroll Reveal Animations (IntersectionObserver)
-    const revealElements = document.querySelectorAll('.rs-reveal');
-    if ('IntersectionObserver' in window) {
-        const revealObserver = new IntersectionObserver((entries, observer) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {
-            threshold: 0.12,
-            rootMargin: '0px 0px -40px 0px'
-        });
-
-        revealElements.forEach(el => revealObserver.observe(el));
-    } else {
-        revealElements.forEach(el => el.classList.add('is-visible'));
-    }
-
-    // 3. Interactive Tabs en Bloque RAG (Sin RAG vs Con RAG)
-    const tabButtons = document.querySelectorAll('.rs-tab-btn');
-    const tabPanes = document.querySelectorAll('.rs-tab-pane');
-
-    tabButtons.forEach(button => {
-        button.addEventListener('click', () => {
-            const targetId = button.getAttribute('data-tab');
-
-            tabButtons.forEach(btn => btn.classList.remove('active'));
-            tabPanes.forEach(pane => pane.classList.remove('active'));
-
-            button.classList.add('active');
-            const targetPane = document.getElementById(targetId);
-            if (targetPane) {
-                targetPane.classList.add('active');
-            }
-        });
-    });
-
-    // Helper de desplazamiento suave animado (sin teletransporte instantáneo)
-    let scrollAnimId = null;
-    const cancelScrollAnim = () => {
-        if (scrollAnimId !== null) {
-            cancelAnimationFrame(scrollAnimId);
-            scrollAnimId = null;
-            document.documentElement.style.scrollBehavior = '';
-        }
-    };
-    window.addEventListener('wheel', cancelScrollAnim, { passive: true });
-    window.addEventListener('touchstart', cancelScrollAnim, { passive: true });
-
-    const smoothScrollToTarget = (targetSelector) => {
-        if (!targetSelector || targetSelector === '#') return;
-        const targetEl = document.querySelector(targetSelector);
-        if (!targetEl) return;
-
-        cancelScrollAnim();
-
-        const startY = window.scrollY || window.pageYOffset;
-        let targetY = 0;
-
-        if (targetSelector !== '#top') {
-            const navbarHeight = navbarWrapper ? navbarWrapper.getBoundingClientRect().height : 84;
-            const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-            const rawTarget = startY + targetEl.getBoundingClientRect().top - (navbarHeight + 14);
-            targetY = Math.min(maxScroll, Math.max(0, rawTarget));
-        }
-
-        const distance = targetY - startY;
-        if (Math.abs(distance) < 2) return;
-
-        const duration = Math.min(1100, Math.max(650, Math.abs(distance) * 0.55));
-        const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-
-        document.documentElement.style.scrollBehavior = 'auto';
-        let startTime = null;
-
-        const step = (timestamp) => {
-            if (startTime === null) startTime = timestamp;
-            const elapsed = timestamp - startTime;
-            const progress = Math.min(1, elapsed / duration);
-            const eased = easeInOutCubic(progress);
-
-            window.scrollTo(0, startY + distance * eased);
-
-            if (progress < 1) {
-                scrollAnimId = requestAnimationFrame(step);
-            } else {
-                scrollAnimId = null;
-                document.documentElement.style.scrollBehavior = '';
-            }
-        };
-
-        scrollAnimId = requestAnimationFrame(step);
-    };
-
-    // 4. Carrusel de Burbujas SVG con Flechas Laterales y Click Solo en el Centro
+    const stageRoot = document.getElementById('rs-stage-root');
     const bubbleCarousel = document.getElementById('rs-bubble-carousel');
     const prevBtn = document.getElementById('rs-carousel-prev');
     const nextBtn = document.getElementById('rs-carousel-next');
-    const infoContent = document.getElementById('rs-carousel-info-content');
-    const infoIcon = document.getElementById('rs-carousel-info-icon');
-    const infoTitle = document.getElementById('rs-carousel-info-title');
-    const infoDesc = document.getElementById('rs-carousel-info-desc');
+    const viewport = document.getElementById('rs-slides-viewport');
 
-    if (bubbleCarousel) {
+    if (bubbleCarousel && viewport) {
         const bubbles = Array.from(bubbleCarousel.querySelectorAll('.rs-emoji-bubble'));
-        const total = bubbles.length;
+        const slides = Array.from(viewport.querySelectorAll('.rs-hero-slide'));
+        const total = Math.min(bubbles.length, slides.length);
+        const TRANSITION_CLASSES = ['is-active', 'is-exiting-left', 'is-exiting-right', 'pre-from-right', 'pre-from-left'];
         let activeIdx = 0;
-        let carouselTimer = null;
+        let cleanupTimer = null;
+        let enterRaf1 = null;
+        let enterRaf2 = null;
 
-        const pauseCarousel = () => {
-            if (carouselTimer) {
-                clearInterval(carouselTimer);
-                carouselTimer = null;
+        const cancelPendingFrames = () => {
+            if (enterRaf1 !== null) {
+                cancelAnimationFrame(enterRaf1);
+                enterRaf1 = null;
+            }
+            if (enterRaf2 !== null) {
+                cancelAnimationFrame(enterRaf2);
+                enterRaf2 = null;
             }
         };
 
-        const updateBubbles = (animate = false) => {
+        const syncBubbles = () => {
             bubbles.forEach((b, idx) => {
                 let diff = idx - activeIdx;
                 if (diff > total / 2) diff -= total;
@@ -151,136 +47,185 @@ document.addEventListener('DOMContentLoaded', () => {
                 b.setAttribute('aria-pressed', isCenter ? 'true' : 'false');
                 b.tabIndex = isCenter ? 0 : -1;
             });
+        };
 
-            const activeBubble = bubbles[activeIdx];
-            if (!activeBubble) return;
+        const applyInitialState = () => {
+            if (stageRoot) {
+                stageRoot.setAttribute('data-active-slide', String(activeIdx));
+            }
+            slides.forEach((slide, idx) => {
+                const isActive = idx === activeIdx;
+                slide.classList.remove(...TRANSITION_CLASSES);
+                if (isActive) slide.classList.add('is-active');
+                slide.inert = !isActive;
+                slide.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+            });
+            syncBubbles();
+        };
 
-            const title = activeBubble.getAttribute('data-title') || '';
-            const desc = activeBubble.getAttribute('data-desc') || '';
-            const sourceSvg = activeBubble.querySelector('.rs-bubble-svg');
+        const goToSlide = (targetIdx, direction) => {
+            if (total <= 1) return;
+            const nextIdx = ((targetIdx % total) + total) % total;
+            if (nextIdx === activeIdx) return;
 
-            if (infoTitle) infoTitle.textContent = title;
-            if (infoDesc) infoDesc.textContent = desc;
+            const prevIdx = activeIdx;
+            const prevSlide = slides[prevIdx];
+            const nextSlide = slides[nextIdx];
+            activeIdx = nextIdx;
 
-            if (infoIcon) {
-                infoIcon.textContent = '';
-                if (sourceSvg) {
-                    const clonedSvg = sourceSvg.cloneNode(true);
-                    clonedSvg.setAttribute('width', '20');
-                    clonedSvg.setAttribute('height', '20');
-                    clonedSvg.setAttribute('stroke-width', '2');
-                    infoIcon.appendChild(clonedSvg);
+            cancelPendingFrames();
+            if (cleanupTimer) {
+                clearTimeout(cleanupTimer);
+                cleanupTimer = null;
+            }
+
+            // Limpia estados de transición previos en el resto de vistas
+            slides.forEach((slide, idx) => {
+                if (idx !== prevIdx && idx !== nextIdx) {
+                    slide.classList.remove(...TRANSITION_CLASSES);
+                    slide.inert = true;
+                    slide.setAttribute('aria-hidden', 'true');
                 }
+            });
+
+            if (stageRoot) {
+                stageRoot.setAttribute('data-active-slide', String(activeIdx));
             }
 
-            if (animate && infoContent) {
-                infoContent.classList.remove('is-updating');
-                void infoContent.offsetWidth;
-                infoContent.classList.add('is-updating');
-            }
-        };
+            const isBackward = direction === 'left';
 
-        const startCarousel = () => {
-            pauseCarousel();
-            if (total <= 1) return;
-            carouselTimer = setInterval(() => {
-                activeIdx = (activeIdx + 1) % total;
-                updateBubbles(true);
-            }, 4800);
-        };
-
-        const stepCarousel = (delta) => {
-            if (total <= 1) return;
-            activeIdx = (activeIdx + delta + total) % total;
-            updateBubbles(true);
-            if (carouselTimer) {
-                startCarousel();
+            if (prevSlide) {
+                prevSlide.classList.remove(...TRANSITION_CLASSES);
+                prevSlide.inert = true;
+                prevSlide.setAttribute('aria-hidden', 'true');
+                prevSlide.classList.add(isBackward ? 'is-exiting-right' : 'is-exiting-left');
             }
+
+            if (nextSlide) {
+                nextSlide.classList.remove(...TRANSITION_CLASSES);
+                nextSlide.classList.add(isBackward ? 'pre-from-left' : 'pre-from-right');
+                enterRaf1 = requestAnimationFrame(() => {
+                    enterRaf1 = null;
+                    enterRaf2 = requestAnimationFrame(() => {
+                        enterRaf2 = null;
+                        nextSlide.classList.remove('pre-from-left', 'pre-from-right');
+                        nextSlide.classList.add('is-active');
+                        nextSlide.inert = false;
+                        nextSlide.setAttribute('aria-hidden', 'false');
+                    });
+                });
+            }
+
+            syncBubbles();
+
+            cleanupTimer = setTimeout(() => {
+                slides.forEach((slide, idx) => {
+                    if (idx !== activeIdx) {
+                        slide.classList.remove('is-exiting-left', 'is-exiting-right', 'pre-from-right', 'pre-from-left');
+                    }
+                });
+                cleanupTimer = null;
+            }, 380);
         };
 
         if (prevBtn) {
             prevBtn.addEventListener('click', () => {
-                stepCarousel(-1);
+                goToSlide(activeIdx - 1, 'left');
             });
         }
 
         if (nextBtn) {
             nextBtn.addEventListener('click', () => {
-                stepCarousel(1);
+                goToSlide(activeIdx + 1, 'right');
             });
         }
 
         bubbles.forEach((b) => {
             b.addEventListener('click', (e) => {
                 e.preventDefault();
-                if (b.getAttribute('data-pos') !== '0') return;
-                smoothScrollToTarget(b.getAttribute('data-target'));
+                const idx = Number(b.getAttribute('data-slide-index'));
+                if (Number.isNaN(idx) || idx === activeIdx) return;
+
+                let diff = idx - activeIdx;
+                if (diff > total / 2) diff -= total;
+                if (diff < -total / 2) diff += total;
+
+                goToSlide(idx, diff < 0 ? 'left' : 'right');
             });
         });
 
-        const wrapper = document.getElementById('rs-bubble-carousel-wrapper');
-        if (wrapper) {
-            wrapper.addEventListener('mouseenter', pauseCarousel);
-            wrapper.addEventListener('mouseleave', startCarousel);
-        }
+        // Navegación por teclado (flechas izquierda / derecha)
+        document.addEventListener('keydown', (e) => {
+            const tag = (e.target && e.target.tagName) ? e.target.tagName : '';
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
 
-        updateBubbles(false);
-        startCarousel();
+            if (e.key === 'ArrowRight') {
+                goToSlide(activeIdx + 1, 'right');
+            } else if (e.key === 'ArrowLeft') {
+                goToSlide(activeIdx - 1, 'left');
+            }
+        });
+
+        // Deslizamiento táctil horizontal en el escenario
+        let touchStartX = null;
+        viewport.addEventListener('touchstart', (e) => {
+            if (e.touches && e.touches.length === 1) {
+                touchStartX = e.touches[0].clientX;
+            }
+        }, { passive: true });
+
+        viewport.addEventListener('touchend', (e) => {
+            if (touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
+            const deltaX = e.changedTouches[0].clientX - touchStartX;
+            touchStartX = null;
+            if (Math.abs(deltaX) > 48) {
+                if (deltaX < 0) {
+                    goToSlide(activeIdx + 1, 'right');
+                } else {
+                    goToSlide(activeIdx - 1, 'left');
+                }
+            }
+        }, { passive: true });
+
+        applyInitialState();
     }
 
-    // 5. Scroll suave para anclas (footer y enlaces internos)
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function (e) {
-            const targetId = this.getAttribute('href');
-            if (!targetId || targetId === '#') return;
-            if (document.querySelector(targetId)) {
-                e.preventDefault();
-                smoothScrollToTarget(targetId);
-            }
+    // Selector de modo en el Mockup mejorado (Asistente en vivo vs Comparativa)
+    const ragModeButtons = document.querySelectorAll('.rs-mockup-mode-btn[data-rag-view]');
+    const ragViews = document.querySelectorAll('.rs-rag-view');
+
+    ragModeButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const viewKey = btn.getAttribute('data-rag-view');
+            ragModeButtons.forEach((b) => {
+                const active = b === btn;
+                b.classList.toggle('active', active);
+                b.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            ragViews.forEach((v) => {
+                v.classList.toggle('active', v.id === `rag-view-${viewKey}`);
+            });
         });
     });
 
-    // 6. Difuminado progresivo bidireccional ligado al scroll (estilo Steam)
-    const scrollFadeVisuals = Array.from(document.querySelectorAll('.rs-scroll-fade-visual'));
+    // Toast discreto para botones del Panel RAG (Aceptar / Modificar / Descartar)
+    const toastEl = document.getElementById('rs-toast');
+    let toastTimer = null;
 
-    if (scrollFadeVisuals.length > 0) {
-        const clamp = (val, min, max) => Math.min(max, Math.max(min, val));
-        const smoothstep = (t) => t * t * (3 - 2 * t);
-        let fadeRaf = null;
+    const showToast = (msg) => {
+        if (!toastEl || !msg) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            toastEl.classList.remove('is-visible');
+            toastTimer = null;
+        }, 2600);
+    };
 
-        const updateScrollFadeVisuals = () => {
-            fadeRaf = null;
-            const vh = window.innerHeight || 800;
-
-            scrollFadeVisuals.forEach((el) => {
-                const rect = el.getBoundingClientRect();
-                // Al bajar: entra desde abajo (rect.top = 0.98*vh -> 0.36*vh) aclarándose progresivamente
-                // Al subir: vuelve hacia abajo (rect.top = 0.36*vh -> 0.98*vh) difuminándose progresivamente
-                const enterRaw = clamp((vh * 0.98 - rect.top) / (vh * 0.62), 0, 1);
-                // Al salir por la parte superior: difumina suavemente y reaparece nítido al volver a bajar/subir
-                const exitRaw = clamp((rect.bottom - vh * 0.02) / (vh * 0.38), 0, 1);
-
-                const p = smoothstep(Math.min(enterRaw, exitRaw));
-                const opacity = 0.05 + p * 0.95;
-                const blur = (1 - p) * 14;
-                const translateY = (1 - p) * 34;
-                const scale = 0.95 + p * 0.05;
-
-                el.style.opacity = opacity.toFixed(3);
-                el.style.filter = blur > 0.08 ? `blur(${blur.toFixed(2)}px)` : 'none';
-                el.style.transform = `translateY(${translateY.toFixed(1)}px) scale(${scale.toFixed(3)})`;
-            });
-        };
-
-        const requestFadeUpdate = () => {
-            if (fadeRaf === null) {
-                fadeRaf = requestAnimationFrame(updateScrollFadeVisuals);
-            }
-        };
-
-        window.addEventListener('scroll', requestFadeUpdate, { passive: true });
-        window.addEventListener('resize', requestFadeUpdate, { passive: true });
-        window.addEventListener('load', updateScrollFadeVisuals);
-        updateScrollFadeVisuals();
-    }
+    document.querySelectorAll('.rs-action-btn[data-demo-feedback]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            showToast(btn.getAttribute('data-demo-feedback') || '');
+        });
+    });
 });
