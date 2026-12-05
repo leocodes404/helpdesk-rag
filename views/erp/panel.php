@@ -221,7 +221,7 @@ $renderPrincipal = static function (array $cfg) use (
     </script>
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
-    <link rel="stylesheet" href="assets/css/panel.css?v=20261204f">
+    <link rel="stylesheet" href="assets/css/panel.css?v=20261204g">
 </head>
 <body class="erp-layout"
       data-rol="<?= htmlspecialchars($rolNorm, ENT_QUOTES, 'UTF-8') ?>"
