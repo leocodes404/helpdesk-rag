@@ -307,6 +307,20 @@ document.addEventListener("DOMContentLoaded", () => {
             document.querySelectorAll(".catalogo-panel-centrado .caja-catalogo").forEach((panel) => {
                 panel.classList.toggle("oculto", panel.id !== targetId);
             });
+
+            const totoCatImg = document.getElementById("toto-catalogo-img");
+            const totoCatTxt = document.getElementById("toto-catalogo-texto");
+            const mensajesCatalogo = {
+                "cat-servicio": ["normal", "Agrega nuevos servicios TI para organizar los tickets desde el primer paso."],
+                "cat-categoria": ["curioso", "Define categorías claras para que el asistente RAG clasifique mejor."],
+                "cat-prioridad": ["curioso", "Configura los niveles de prioridad y su tiempo máximo de respuesta (SLA)."],
+                "cat-estado": ["normal", "Administra los estados del ciclo de vida de cada ticket."]
+            };
+            const cfg = mensajesCatalogo[targetId];
+            if (cfg && totoCatImg && totoCatTxt) {
+                totoCatImg.setAttribute("src", TOTO_POSES[cfg[0]] || TOTO_POSES.normal);
+                totoCatTxt.textContent = cfg[1];
+            }
             return;
         }
 
@@ -565,13 +579,19 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Catálogos: feedback claro y limpieza de formulario
+    // Catálogos: feedback claro, animación de TOTO y limpieza de formulario
     document.querySelectorAll(".catalogo-panel-centrado .caja-catalogo").forEach((form) => {
         form.addEventListener("submit", (evento) => {
             evento.preventDefault();
             const label = form.getAttribute("data-catalogo-label") || "Catálogo";
             const primerInput = form.querySelector('input[type="text"]');
             const nombre = primerInput ? primerInput.value.trim() : "";
+            const totoCatImg = document.getElementById("toto-catalogo-img");
+            const totoCatTxt = document.getElementById("toto-catalogo-texto");
+            if (totoCatImg && totoCatTxt) {
+                totoCatImg.setAttribute("src", TOTO_POSES.feliz);
+                totoCatTxt.textContent = `¡${label}${nombre ? ` "${nombre}"` : ""} agregado con éxito!`;
+            }
             form.reset();
             mostrarModalOperacion(`${label}${nombre ? ` "${nombre}"` : ""} registrado correctamente.`);
         });

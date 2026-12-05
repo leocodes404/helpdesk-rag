@@ -212,7 +212,7 @@ $renderPrincipal = static function (array $cfg) use (
     </script>
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
-    <link rel="stylesheet" href="assets/css/panel.css?v=20261204c">
+    <link rel="stylesheet" href="assets/css/panel.css?v=20261204e">
 </head>
 <body class="erp-layout"
       data-rol="<?= htmlspecialchars($rolNorm, ENT_QUOTES, 'UTF-8') ?>"
@@ -873,50 +873,57 @@ $renderPrincipal = static function (array $cfg) use (
                         <button type="button" class="chip-filtro" data-catalogo-target="cat-estado">Estado</button>
                     </div>
 
-                    <div class="catalogo-panel-centrado">
-                        <form id="cat-servicio" action="#" method="POST" class="caja-catalogo paso-vista" data-catalogo-label="Servicio TI">
-                            <h3>Nuevo Servicio TI</h3>
-                            <div class="grupo-input">
-                                <label for="nom_servicio">Nombre del Servicio</label>
-                                <input type="text" id="nom_servicio" name="nombre_servicio" required>
-                            </div>
-                            <div class="grupo-input">
-                                <label for="desc_servicio">Descripción</label>
-                                <input type="text" id="desc_servicio" name="descripcion_servicio">
-                            </div>
-                            <button type="submit">Agregar Servicio</button>
-                        </form>
+                    <div class="catalogo-layout">
+                        <div class="catalogo-visual-panel">
+                            <img src="assets/img/toto-asistente.png" alt="TOTO asistente de catálogos" id="toto-catalogo-img" class="catalogo-mascot-img">
+                            <p class="catalogo-mascot-caption" id="toto-catalogo-texto">Agrega nuevos servicios TI para organizar los tickets desde el primer paso.</p>
+                        </div>
 
-                        <form id="cat-categoria" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Categoría">
-                            <h3>Nueva Categoría de Incidencia</h3>
-                            <div class="grupo-input">
-                                <label for="nom_categoria">Nombre de Categoría</label>
-                                <input type="text" id="nom_categoria" name="nombre_categoria" required>
-                            </div>
-                            <button type="submit">Agregar Categoría</button>
-                        </form>
+                        <div class="catalogo-panel-centrado">
+                            <form id="cat-servicio" action="#" method="POST" class="caja-catalogo paso-vista" data-catalogo-label="Servicio TI">
+                                <h3>Nuevo Servicio TI</h3>
+                                <div class="grupo-input">
+                                    <label for="nom_servicio">Nombre del Servicio</label>
+                                    <input type="text" id="nom_servicio" name="nombre_servicio" required>
+                                </div>
+                                <div class="grupo-input">
+                                    <label for="desc_servicio">Descripción</label>
+                                    <input type="text" id="desc_servicio" name="descripcion_servicio">
+                                </div>
+                                <button type="submit">Agregar Servicio</button>
+                            </form>
 
-                        <form id="cat-prioridad" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Prioridad">
-                            <h3>Nivel de Prioridad</h3>
-                            <div class="grupo-input">
-                                <label for="nom_prioridad">Nombre (Ej. Crítica, Alta)</label>
-                                <input type="text" id="nom_prioridad" name="nombre_prioridad" required>
-                            </div>
-                            <div class="grupo-input">
-                                <label for="tiempo_sla">Tiempo de Respuesta (Horas)</label>
-                                <input type="number" id="tiempo_sla" name="horas_sla" required>
-                            </div>
-                            <button type="submit">Agregar Prioridad</button>
-                        </form>
+                            <form id="cat-categoria" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Categoría">
+                                <h3>Nueva Categoría de Incidencia</h3>
+                                <div class="grupo-input">
+                                    <label for="nom_categoria">Nombre de Categoría</label>
+                                    <input type="text" id="nom_categoria" name="nombre_categoria" required>
+                                </div>
+                                <button type="submit">Agregar Categoría</button>
+                            </form>
 
-                        <form id="cat-estado" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Estado">
-                            <h3>Estado de Ticket</h3>
-                            <div class="grupo-input">
-                                <label for="nom_estado">Nombre del Estado</label>
-                                <input type="text" id="nom_estado" name="nombre_estado" required>
-                            </div>
-                            <button type="submit">Agregar Estado</button>
-                        </form>
+                            <form id="cat-prioridad" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Prioridad">
+                                <h3>Nivel de Prioridad</h3>
+                                <div class="grupo-input">
+                                    <label for="nom_prioridad">Nombre (Ej. Crítica, Alta)</label>
+                                    <input type="text" id="nom_prioridad" name="nombre_prioridad" required>
+                                </div>
+                                <div class="grupo-input">
+                                    <label for="tiempo_sla">Tiempo de Respuesta (Horas)</label>
+                                    <input type="number" id="tiempo_sla" name="horas_sla" required>
+                                </div>
+                                <button type="submit">Agregar Prioridad</button>
+                            </form>
+
+                            <form id="cat-estado" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Estado">
+                                <h3>Estado de Ticket</h3>
+                                <div class="grupo-input">
+                                    <label for="nom_estado">Nombre del Estado</label>
+                                    <input type="text" id="nom_estado" name="nombre_estado" required>
+                                </div>
+                                <button type="submit">Agregar Estado</button>
+                            </form>
+                        </div>
                     </div>
                 </section>
 
@@ -1129,6 +1136,6 @@ $renderPrincipal = static function (array $cfg) use (
         window.HELPDESK_TICKETS = <?= json_encode($tickets ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="assets/js/theme.js?v=20261204b"></script>
-    <script src="assets/js/app.js?v=20261204d"></script>
+    <script src="assets/js/app.js?v=20261204e"></script>
 </body>
 </html>
