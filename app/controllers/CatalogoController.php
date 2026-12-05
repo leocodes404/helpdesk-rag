@@ -1,13 +1,23 @@
 <?php
-// app/controllers/CatalogoController.php - Alta de catálogos base (Servicios, Categorías, Prioridades, Estados)
+// app/controllers/CatalogoController.php - Alta de catálogos base delegada a CatalogoModel
 
 require_once __DIR__ . '/../../config/conexion.php';
+require_once __DIR__ . '/../models/CatalogoModel.php';
+require_once __DIR__ . '/../services/SecurityHelper.php';
 
 class CatalogoController {
-    private static function exigirAdmin(): void {
+    private static function exigirAdminYCsrf(): void {
         if (empty($_SESSION['usuario_id'])) {
+            $_SESSION['auth_error'] = 'Tu sesión expiró o debes iniciar sesión para continuar.';
             header('Location: index.php?ruta=login');
             exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            SecurityHelper::responderError(
+                405,
+                'La administración de catálogos solo acepta solicitudes seguras (POST) desde el panel.'
+            );
         }
 
         $rolId   = (int)($_SESSION['usuario_rol_id'] ?? 0);
@@ -18,129 +28,186 @@ class CatalogoController {
             header('Location: index.php?ruta=panel');
             exit;
         }
+
+        if (!SecurityHelper::validarCsrf()) {
+            $_SESSION['panel_error'] = "Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.";
+            header('Location: index.php?ruta=panel#modulo-catalogos');
+            exit;
+        }
     }
 
     public static function crearServicio(): void {
-        self::exigirAdmin();
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?ruta=panel');
-            exit;
-        }
+        self::exigirAdminYCsrf();
 
         $nombre      = trim($_POST['nombre_servicio'] ?? '');
         $descripcion = trim($_POST['descripcion_servicio'] ?? '');
 
-        if ($nombre === '') {
-            $_SESSION['panel_error'] = "El nombre del servicio es obligatorio.";
-            header('Location: index.php?ruta=panel');
+        if ($nombre === '' || mb_strlen($nombre) > 100) {
+            $_SESSION['panel_error'] = "El nombre del servicio es obligatorio (máximo 100 caracteres).";
+            header('Location: index.php?ruta=panel#modulo-catalogos');
             exit;
         }
 
         try {
             $pdo = Conexion::getConexion();
-            $stmt = $pdo->prepare("INSERT INTO Servicios (nombre, descripcion, estado) VALUES (:nombre, :descripcion, 'Activo')");
-            $stmt->execute([
-                ':nombre'      => $nombre,
-                ':descripcion' => $descripcion !== '' ? $descripcion : null
-            ]);
-            $_SESSION['panel_exito'] = "Servicio registrado correctamente.";
+            $catalogoModel = new CatalogoModel($pdo);
+            $catalogoModel->crearServicio($nombre, $descripcion);
+            $_SESSION['panel_exito'] = "Servicio TI registrado correctamente.";
+        } catch (PDOException $e) {
+            if (SecurityHelper::esErrorConexionBd($e)) {
+                throw $e;
+            }
+            SecurityHelper::registrarError('CatalogoController::crearServicio', $e);
+            $_SESSION['panel_error'] = SecurityHelper::mensajeErrorPdo(
+                $e,
+                'No se pudo registrar el servicio. Intenta nuevamente.',
+                'Ya existe un servicio registrado con ese nombre.'
+            );
         } catch (Throwable $e) {
-            $_SESSION['panel_error'] = "Error al registrar servicio: " . $e->getMessage();
+            if (SecurityHelper::esErrorConexionBd($e)) {
+                throw $e;
+            }
+            SecurityHelper::registrarError('CatalogoController::crearServicio', $e);
+            $_SESSION['panel_error'] = "No se pudo registrar el servicio. Intenta nuevamente.";
         }
 
-        header('Location: index.php?ruta=panel');
+        header('Location: index.php?ruta=panel#modulo-catalogos');
         exit;
     }
 
     public static function crearCategoria(): void {
-        self::exigirAdmin();
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?ruta=panel');
+        self::exigirAdminYCsrf();
+
+        $nombre      = trim($_POST['nombre_categoria'] ?? '');
+        $descripcion = trim($_POST['descripcion_categoria'] ?? '');
+        $idServicio  = (int)($_POST['id_servicio'] ?? 0);
+
+        if ($nombre === '' || mb_strlen($nombre) > 100) {
+            $_SESSION['panel_error'] = "El nombre de la categoría es obligatorio (máximo 100 caracteres).";
+            header('Location: index.php?ruta=panel#modulo-catalogos');
             exit;
         }
 
-        $nombre     = trim($_POST['nombre_categoria'] ?? '');
-        $idServicio = (int)($_POST['id_servicio'] ?? 1);
-
-        if ($nombre === '') {
-            $_SESSION['panel_error'] = "El nombre de la categoría es obligatorio.";
-            header('Location: index.php?ruta=panel');
+        if ($idServicio <= 0) {
+            $_SESSION['panel_error'] = "Selecciona un servicio válido para asociar la categoría.";
+            header('Location: index.php?ruta=panel#modulo-catalogos');
             exit;
         }
 
         try {
             $pdo = Conexion::getConexion();
-            $stmt = $pdo->prepare("INSERT INTO Categorias (id_servicios, nombre) VALUES (:id_servicio, :nombre)");
-            $stmt->execute([
-                ':id_servicio' => $idServicio > 0 ? $idServicio : 1,
-                ':nombre'      => $nombre
-            ]);
+            $catalogoModel = new CatalogoModel($pdo);
+
+            if (!$catalogoModel->servicioExiste($idServicio)) {
+                $_SESSION['panel_error'] = "El servicio seleccionado no existe en el catálogo.";
+                header('Location: index.php?ruta=panel#modulo-catalogos');
+                exit;
+            }
+
+            $catalogoModel->crearCategoria($idServicio, $nombre, $descripcion);
             $_SESSION['panel_exito'] = "Categoría registrada correctamente.";
+        } catch (PDOException $e) {
+            if (SecurityHelper::esErrorConexionBd($e)) {
+                throw $e;
+            }
+            SecurityHelper::registrarError('CatalogoController::crearCategoria', $e);
+            $_SESSION['panel_error'] = SecurityHelper::mensajeErrorPdo(
+                $e,
+                'No se pudo registrar la categoría. Verifica los datos e intenta nuevamente.',
+                'Ya existe una categoría registrada con esos datos.',
+                'El servicio asociado a la categoría ya no es válido.'
+            );
         } catch (Throwable $e) {
-            $_SESSION['panel_error'] = "Error al registrar categoría: " . $e->getMessage();
+            if (SecurityHelper::esErrorConexionBd($e)) {
+                throw $e;
+            }
+            SecurityHelper::registrarError('CatalogoController::crearCategoria', $e);
+            $_SESSION['panel_error'] = "No se pudo registrar la categoría. Verifica los datos e intenta nuevamente.";
         }
 
-        header('Location: index.php?ruta=panel');
+        header('Location: index.php?ruta=panel#modulo-catalogos');
         exit;
     }
 
     public static function crearPrioridad(): void {
-        self::exigirAdmin();
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?ruta=panel');
-            exit;
-        }
+        self::exigirAdminYCsrf();
 
         $nivel    = trim($_POST['nombre_prioridad'] ?? '');
         $horasSla = (int)($_POST['horas_sla'] ?? 0);
+        $color    = strtoupper(trim($_POST['color_prioridad'] ?? '#2563EB'));
 
-        if ($nivel === '' || $horasSla <= 0) {
-            $_SESSION['panel_error'] = "Ingresa un nombre de prioridad y un SLA válido en horas.";
-            header('Location: index.php?ruta=panel');
+        if ($nivel === '' || mb_strlen($nivel) > 30 || $horasSla <= 0 || $horasSla > 720) {
+            $_SESSION['panel_error'] = "Ingresa un nombre de prioridad válido y un SLA entre 1 y 720 horas.";
+            header('Location: index.php?ruta=panel#modulo-catalogos');
             exit;
+        }
+
+        if (!preg_match('/^#[0-9A-F]{6}$/', $color)) {
+            $color = '#2563EB';
         }
 
         try {
             $pdo = Conexion::getConexion();
-            $stmt = $pdo->prepare("INSERT INTO Prioridades (nivel, tiempo_resolucion_horas) VALUES (:nivel, :horas)");
-            $stmt->execute([
-                ':nivel' => $nivel,
-                ':horas' => $horasSla
-            ]);
-            $_SESSION['panel_exito'] = "Prioridad registrada correctamente.";
+            $catalogoModel = new CatalogoModel($pdo);
+            $catalogoModel->crearPrioridad($nivel, $horasSla, $color);
+            $_SESSION['panel_exito'] = "Nivel de prioridad registrado correctamente.";
+        } catch (PDOException $e) {
+            if (SecurityHelper::esErrorConexionBd($e)) {
+                throw $e;
+            }
+            SecurityHelper::registrarError('CatalogoController::crearPrioridad', $e);
+            $_SESSION['panel_error'] = SecurityHelper::mensajeErrorPdo(
+                $e,
+                'No se pudo registrar la prioridad. Intenta nuevamente.',
+                'Ya existe una prioridad registrada con ese nivel.'
+            );
         } catch (Throwable $e) {
-            $_SESSION['panel_error'] = "Error al registrar prioridad: " . $e->getMessage();
+            if (SecurityHelper::esErrorConexionBd($e)) {
+                throw $e;
+            }
+            SecurityHelper::registrarError('CatalogoController::crearPrioridad', $e);
+            $_SESSION['panel_error'] = "No se pudo registrar la prioridad. Intenta nuevamente.";
         }
 
-        header('Location: index.php?ruta=panel');
+        header('Location: index.php?ruta=panel#modulo-catalogos');
         exit;
     }
 
     public static function crearEstado(): void {
-        self::exigirAdmin();
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: index.php?ruta=panel');
-            exit;
-        }
+        self::exigirAdminYCsrf();
 
         $nombre = trim($_POST['nombre_estado'] ?? '');
 
-        if ($nombre === '') {
-            $_SESSION['panel_error'] = "El nombre del estado es obligatorio.";
-            header('Location: index.php?ruta=panel');
+        if ($nombre === '' || mb_strlen($nombre) > 50) {
+            $_SESSION['panel_error'] = "El nombre del estado es obligatorio (máximo 50 caracteres).";
+            header('Location: index.php?ruta=panel#modulo-catalogos');
             exit;
         }
 
         try {
             $pdo = Conexion::getConexion();
-            $stmt = $pdo->prepare("INSERT INTO Estados (nombre) VALUES (:nombre)");
-            $stmt->execute([':nombre' => $nombre]);
-            $_SESSION['panel_exito'] = "Estado registrado correctamente.";
+            $catalogoModel = new CatalogoModel($pdo);
+            $catalogoModel->crearEstado($nombre);
+            $_SESSION['panel_exito'] = "Estado de ticket registrado correctamente.";
+        } catch (PDOException $e) {
+            if (SecurityHelper::esErrorConexionBd($e)) {
+                throw $e;
+            }
+            SecurityHelper::registrarError('CatalogoController::crearEstado', $e);
+            $_SESSION['panel_error'] = SecurityHelper::mensajeErrorPdo(
+                $e,
+                'No se pudo registrar el estado. Intenta nuevamente.',
+                'Ya existe un estado registrado con ese nombre.'
+            );
         } catch (Throwable $e) {
-            $_SESSION['panel_error'] = "Error al registrar estado: " . $e->getMessage();
+            if (SecurityHelper::esErrorConexionBd($e)) {
+                throw $e;
+            }
+            SecurityHelper::registrarError('CatalogoController::crearEstado', $e);
+            $_SESSION['panel_error'] = "No se pudo registrar el estado. Intenta nuevamente.";
         }
 
-        header('Location: index.php?ruta=panel');
+        header('Location: index.php?ruta=panel#modulo-catalogos');
         exit;
     }
 }

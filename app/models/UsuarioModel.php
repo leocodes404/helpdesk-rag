@@ -21,7 +21,7 @@ class UsuarioModel {
                     u.password_hash, 
                     u.telefono, 
                     u.estado, 
-                    COALESCE(r.nombre, 'Personal TI') AS rol_nombre
+                    COALESCE(r.nombre, 'Solicitante') AS rol_nombre
                 FROM Usuarios u
                 LEFT JOIN Roles r ON u.id_Rol = r.id
                 WHERE u.email = :correo
@@ -31,13 +31,6 @@ class UsuarioModel {
         $stmt->execute([':correo' => strtolower(trim($email))]);
         $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
         return $usuario ?: null;
-    }
-
-    /**
-     * Alias de compatibilidad para buscarPorCorreo.
-     */
-    public function buscarPorEmail(string $email): ?array {
-        return $this->buscarPorCorreo($email);
     }
 
     /**
@@ -51,6 +44,15 @@ class UsuarioModel {
     }
 
     /**
+     * Verifica si un rol existe en la tabla Roles.
+     */
+    public function rolExiste(int $idRol): bool {
+        $stmt = $this->pdo->prepare("SELECT 1 FROM Roles WHERE id = :id LIMIT 1");
+        $stmt->execute([':id' => $idRol]);
+        return (bool)$stmt->fetchColumn();
+    }
+
+    /**
      * Obtiene el catálogo de roles registrados en la base de datos.
      */
     public function obtenerRoles(): array {
@@ -61,7 +63,7 @@ class UsuarioModel {
                 return $roles;
             }
         } catch (PDOException $e) {
-            // Fallback en caso de que la tabla aún no contenga registros
+            error_log('[HelpDesk RAG][UsuarioModel] Error al consultar Roles: ' . $e->getMessage());
         }
 
         return [
@@ -93,17 +95,20 @@ class UsuarioModel {
     }
 
     /**
-     * Registra un nuevo solicitante (rol 1) desde el portal público de tickets.
+     * Registra un nuevo solicitante (rol 1) desde el portal público con hash aleatorio no utilizable.
      */
     public function crearSolicitante(string $nombre, string $apellido, string $email): int {
+        $hashAleatorio = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
+
         $stmt = $this->pdo->prepare(
             "INSERT INTO Usuarios (id_Rol, nombre, apellido, email, password_hash, estado) 
-             VALUES (1, :nombre, :apellido, :email, 'solicitante_sin_clave', 'Activo')"
+             VALUES (1, :nombre, :apellido, :email, :password_hash, 'Activo')"
         );
         $stmt->execute([
-            ':nombre'   => trim($nombre),
-            ':apellido' => trim($apellido),
-            ':email'    => strtolower(trim($email))
+            ':nombre'        => trim($nombre),
+            ':apellido'      => trim($apellido),
+            ':email'         => strtolower(trim($email)),
+            ':password_hash' => $hashAleatorio
         ]);
         return (int)$this->pdo->lastInsertId();
     }
@@ -128,9 +133,25 @@ class UsuarioModel {
                 FROM Usuarios u
                 LEFT JOIN Roles r ON u.id_Rol = r.id
                 WHERE u.estado = 'Activo'
-                  AND LOWER(TRIM(r.nombre)) IN ('tecnico', 'técnico', 'tecnico ti', 'técnico ti')
+                  AND (u.id_Rol = 3 OR LOWER(TRIM(r.nombre)) IN ('tecnico', 'técnico', 'tecnico ti', 'técnico ti'))
                 ORDER BY u.nombre ASC, u.apellido ASC";
         return $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Valida que el usuario indicado exista, esté activo y tenga rol Técnico.
+     */
+    public function esTecnicoActivo(int $idTecnico): bool {
+        $sql = "SELECT 1
+                FROM Usuarios u
+                LEFT JOIN Roles r ON u.id_Rol = r.id
+                WHERE u.id = :id
+                  AND u.estado = 'Activo'
+                  AND (u.id_Rol = 3 OR LOWER(TRIM(r.nombre)) IN ('tecnico', 'técnico', 'tecnico ti', 'técnico ti'))
+                LIMIT 1";
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute([':id' => $idTecnico]);
+        return (bool)$stmt->fetchColumn();
     }
 
     /**

@@ -177,7 +177,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const regNombre = document.getElementById('reg_nombre');
     const regApellido = document.getElementById('reg_apellido');
     const regEmail = document.getElementById('reg_email');
-    const regRol = document.getElementById('reg_rol');
 
     const clearStepError = () => {
         if (stepErrorEl) {
@@ -219,10 +218,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 showStepError('Ingresa un correo electrónico válido.', regEmail);
                 return false;
             }
-        }
-        if (regRol && regRol.value === '') {
-            showStepError('Selecciona tu rol en el sistema.', regRol);
-            return false;
         }
         clearStepError();
         return true;
@@ -310,6 +305,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const setLoadingButton = (btn) => {
         if (!btn) return;
+        if (!btn.dataset.originalHtml) {
+            btn.dataset.originalHtml = btn.innerHTML;
+        }
+        btn.disabled = true;
         btn.classList.add('loading');
         btn.innerHTML = `
             <svg class="spinner" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 0.8s linear infinite;">
@@ -319,6 +318,19 @@ document.addEventListener('DOMContentLoaded', () => {
             <span>Procesando...</span>
         `;
     };
+
+    const resetLoadingButtons = () => {
+        document.querySelectorAll('.auth-submit-btn.loading').forEach((btn) => {
+            btn.disabled = false;
+            btn.classList.remove('loading');
+            if (btn.dataset.originalHtml) {
+                btn.innerHTML = btn.dataset.originalHtml;
+            }
+        });
+    };
+
+    // Restaurar botones si el usuario regresa con el botón Atrás del navegador (bfcache)
+    window.addEventListener('pageshow', resetLoadingButtons);
 
     if (regForm) {
         regForm.addEventListener('submit', (e) => {
@@ -340,10 +352,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 6. Estado de carga en formulario de Iniciar Sesión
+    // 6. Estado de carga y validación preventiva en formulario de Iniciar Sesión
     const loginForm = document.querySelector('#tab-login .auth-form');
     if (loginForm) {
-        loginForm.addEventListener('submit', function () {
+        loginForm.addEventListener('submit', function (e) {
+            const correoEl = this.querySelector('#login_correo');
+            const claveEl = this.querySelector('#login_clave');
+            if ((correoEl && !correoEl.checkValidity()) || (claveEl && claveEl.value.trim() === '')) {
+                return;
+            }
             setLoadingButton(this.querySelector('.auth-submit-btn'));
         });
     }

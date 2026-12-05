@@ -1,12 +1,6 @@
 <?php
 // views/publico/ticket.php - Formulario público para registro de ticket
-require_once __DIR__ . '/../../config/conexion.php';
-
-if (!isset($servicios)) {
-    $pdo = Conexion::getConexion();
-    $stmt = $pdo->query("SELECT id, nombre FROM Servicios WHERE estado = 'Activo' ORDER BY id ASC");
-    $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
+$servicios = $servicios ?? [];
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -164,6 +158,7 @@ if (!isset($servicios)) {
                 </div>
 
                 <form id="form-registro-ticket" action="index.php?ruta=guardar-ticket" method="POST" enctype="multipart/form-data" class="form-ticket-interna formulario-ticket" novalidate>
+                    <?= SecurityHelper::campoCsrf() ?>
                     <!-- ETAPA 1: Información del usuario -->
                     <div id="ticket-step-1" class="ticket-step is-active" data-step="1">
                         <div id="wizard-error-step1" class="wizard-error-banner" role="alert" aria-live="polite"></div>
@@ -530,6 +525,13 @@ if (!isset($servicios)) {
                 if (btnSubmit) {
                     btnSubmit.disabled = true;
                     btnSubmit.textContent = 'Enviando ticket...';
+                }
+            });
+
+            window.addEventListener('pageshow', () => {
+                if (btnSubmit) {
+                    btnSubmit.disabled = false;
+                    btnSubmit.textContent = 'Enviar ticket';
                 }
             });
         })();

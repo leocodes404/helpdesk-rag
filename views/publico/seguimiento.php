@@ -254,7 +254,8 @@
             <div class="seguimiento-form-panel">
                 <h1 class="seguimiento-card-title">Consultar Estado de Ticket</h1>
 
-                <form id="form-consulta-ticket" class="form-consulta-interna">
+                <form id="form-consulta-ticket" class="form-consulta-interna" novalidate>
+                    <div id="seguimiento-error-banner" class="wizard-error-banner" role="alert" aria-live="polite"></div>
                     <div class="grupo-input">
                         <label for="codigo">Número de Ticket</label>
                         <input type="text" id="codigo" name="codigo_ticket" placeholder="Ej: TCK-0001" required>
@@ -263,7 +264,7 @@
                         <label for="correo_solicitante">Correo con el que registró la incidencia</label>
                         <input type="email" id="correo_solicitante" name="correo" placeholder="Ej: usuario@uns.edu.pe" required>
                     </div>
-                    <button type="submit" class="btn-google">Buscar Ticket</button>
+                    <button type="submit" id="btn-buscar-ticket" class="btn-google">Buscar Ticket</button>
                 </form>
 
                 <div class="seguimiento-acciones-secundarias">
@@ -317,45 +318,102 @@
 
     <script>
         const formConsulta = document.getElementById('form-consulta-ticket');
+        const btnBuscarTicket = document.getElementById('btn-buscar-ticket');
+        const bannerErrorSeg = document.getElementById('seguimiento-error-banner');
+        const resultadoBoxSeg = document.getElementById('resultado-seguimiento');
+
+        const mostrarErrorSeguimiento = (mensaje) => {
+            if (!bannerErrorSeg) return;
+            bannerErrorSeg.textContent = mensaje || '';
+            bannerErrorSeg.classList.toggle('is-visible', Boolean(mensaje));
+        };
+
+        ['codigo', 'correo_solicitante'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', () => mostrarErrorSeguimiento(''));
+        });
 
         formConsulta.addEventListener('submit', async (e) => {
             e.preventDefault();
             const codigo = document.getElementById('codigo').value.trim();
             const correo = document.getElementById('correo_solicitante').value.trim();
 
-            if (!codigo || !correo) return;
+            if (!codigo || !correo) {
+                mostrarErrorSeguimiento('Ingresa el número de ticket y el correo institucional para realizar la búsqueda.');
+                return;
+            }
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) {
+                mostrarErrorSeguimiento('Ingresa un correo electrónico con formato válido (ej: usuario@institucion.edu.pe).');
+                return;
+            }
+
+            mostrarErrorSeguimiento('');
+            const textoOriginal = btnBuscarTicket ? btnBuscarTicket.textContent : 'Buscar Ticket';
+            if (btnBuscarTicket) {
+                btnBuscarTicket.disabled = true;
+                btnBuscarTicket.textContent = 'Buscando ticket...';
+            }
 
             try {
-                const res = await fetch(`index.php?ruta=api-consultar-ticket&codigo_ticket=${encodeURIComponent(codigo)}&correo=${encodeURIComponent(correo)}`);
-                const data = await res.json();
+                const res = await fetch(
+                    `index.php?ruta=api-consultar-ticket&codigo_ticket=${encodeURIComponent(codigo)}&correo=${encodeURIComponent(correo)}`,
+                    {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    }
+                );
 
-                if (data.exito) {
-                    const t = data.ticket;
-                    document.getElementById('seg-codigo').textContent = t.codigo_ticket;
-                    document.getElementById('seg-fecha').textContent = t.created_at;
-                    document.getElementById('seg-solicitante').textContent = t.nombre_solicitante;
-                    document.getElementById('seg-servicio').textContent = t.servicio_afectado;
-                    if (document.getElementById('seg-prioridad')) {
-                        document.getElementById('seg-prioridad').textContent = t.prioridad || 'Media';
+                const data = await res.json().catch(() => null);
+
+                if (!res.ok || !data || (!data.exito && !data.ok)) {
+                    if (resultadoBoxSeg) resultadoBoxSeg.classList.add('oculto');
+                    let msg = (data && data.mensaje) ? data.mensaje : '';
+                    if (!msg) {
+                        if (res.status === 503) {
+                            msg = 'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.';
+                        } else if (res.status === 404) {
+                            msg = 'No se encontró ningún ticket con ese código y correo institucional.';
+                        } else {
+                            msg = `No fue posible consultar el ticket en este momento (HTTP ${res.status}).`;
+                        }
                     }
-                    if (document.getElementById('seg-descripcion')) {
-                        document.getElementById('seg-descripcion').textContent = t.descripcion || '';
-                    }
-                    document.getElementById('seg-estado').textContent = t.estado;
-                    document.getElementById('seg-comentario').textContent = t.solucion_aplicada || 'El ticket se encuentra registrado y pendiente de atención técnica.';
-                    const resultadoBox = document.getElementById('resultado-seguimiento');
-                    resultadoBox.classList.remove('oculto', 'is-highlighted');
-                    void resultadoBox.offsetWidth;
-                    resultadoBox.classList.add('is-highlighted');
+                    mostrarErrorSeguimiento(msg);
+                    return;
+                }
+
+                const t = data.ticket;
+                document.getElementById('seg-codigo').textContent = t.codigo_ticket;
+                document.getElementById('seg-fecha').textContent = t.created_at;
+                document.getElementById('seg-solicitante').textContent = t.nombre_solicitante;
+                document.getElementById('seg-servicio').textContent = t.servicio_afectado;
+                if (document.getElementById('seg-prioridad')) {
+                    document.getElementById('seg-prioridad').textContent = t.prioridad || 'Media';
+                }
+                if (document.getElementById('seg-descripcion')) {
+                    document.getElementById('seg-descripcion').textContent = t.descripcion || '';
+                }
+                document.getElementById('seg-estado').textContent = t.estado;
+                document.getElementById('seg-comentario').textContent = t.solucion_aplicada || 'El ticket se encuentra registrado y pendiente de atención técnica.';
+                if (resultadoBoxSeg) {
+                    resultadoBoxSeg.classList.remove('oculto', 'is-highlighted');
+                    void resultadoBoxSeg.offsetWidth;
+                    resultadoBoxSeg.classList.add('is-highlighted');
                     requestAnimationFrame(() => {
-                        resultadoBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                        resultadoBox.focus({ preventScroll: true });
+                        resultadoBoxSeg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        resultadoBoxSeg.focus({ preventScroll: true });
                     });
-                } else {
-                    alert(data.mensaje);
                 }
             } catch (err) {
-                alert('Error al conectar con la base de datos.');
+                if (resultadoBoxSeg) resultadoBoxSeg.classList.add('oculto');
+                mostrarErrorSeguimiento('No hay conexión con el servidor. Verifica tu red e intenta nuevamente.');
+            } finally {
+                if (btnBuscarTicket) {
+                    btnBuscarTicket.disabled = false;
+                    btnBuscarTicket.textContent = textoOriginal;
+                }
             }
         });
 

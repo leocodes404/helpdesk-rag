@@ -1,6 +1,6 @@
 /**
  * HelpDesk RAG - Animated Background for Login View
- * Implementación directa de la animación de login.html:
+ * Animación interactiva de fondo para la pantalla de acceso (views/erp/login.php):
  * micro-parallax con cursor + partículas y estrellas de 4 puntas en <canvas>
  */
 (function () {

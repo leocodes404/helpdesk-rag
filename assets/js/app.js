@@ -185,6 +185,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const solicitante = fila.getAttribute("data-ticket-solicitante");
         const servicio = fila.getAttribute("data-ticket-servicio");
         const descripcion = fila.getAttribute("data-ticket-descripcion");
+        const diagnosticoPrevio = fila.getAttribute("data-ticket-diagnostico") || "";
+        const solucionPrevia = fila.getAttribute("data-ticket-solucion") || "";
+        const estadoId = fila.getAttribute("data-ticket-estado-id") || "";
+        const evidenciasRaw = fila.getAttribute("data-ticket-evidencias") || "[]";
 
         if (!id) return;
 
@@ -194,6 +198,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const tckSrv = document.getElementById("tck-servicio");
         const tckDesc = document.getElementById("tck-descripcion");
         const inputId = document.getElementById("input-ticket-id");
+        const inputDiag = document.getElementById("diagnostico");
+        const inputSol = document.getElementById("solucion");
+        const selectEstado = document.getElementById("nuevo_estado");
+        const evidenciasWrap = document.getElementById("tck-evidencias-wrap");
 
         if (tckNum && codigo) tckNum.textContent = codigo;
         if (tckNumForm && codigo) tckNumForm.textContent = codigo;
@@ -201,6 +209,47 @@ document.addEventListener("DOMContentLoaded", () => {
         if (tckSrv && servicio) tckSrv.textContent = servicio;
         if (tckDesc) tckDesc.textContent = descripcion || "Sin descripción adicional registrada.";
         if (inputId) inputId.value = id;
+        const ragTicketInput = document.getElementById("rag-ticket-id");
+        if (ragTicketInput) ragTicketInput.value = id;
+
+        if (typeof resetearPanelRag === "function") {
+            resetearPanelRag(codigo || `#${id}`);
+        }
+
+        if (inputDiag) inputDiag.value = diagnosticoPrevio;
+        if (inputSol) inputSol.value = solucionPrevia;
+        if (selectEstado && estadoId) {
+            const opcionExiste = Array.from(selectEstado.options).some((opt) => opt.value === estadoId);
+            if (opcionExiste) selectEstado.value = estadoId;
+        }
+
+        if (evidenciasWrap) {
+            evidenciasWrap.textContent = "";
+            let evidencias = [];
+            try {
+                const parsed = JSON.parse(evidenciasRaw);
+                if (Array.isArray(parsed)) evidencias = parsed;
+            } catch {
+                evidencias = [];
+            }
+
+            if (evidencias.length === 0) {
+                evidenciasWrap.textContent = "Sin evidencias adjuntas.";
+            } else {
+                evidencias.forEach((ev, idx) => {
+                    if (idx > 0) {
+                        evidenciasWrap.appendChild(document.createTextNode(" · "));
+                    }
+                    const link = document.createElement("a");
+                    link.href = `index.php?ruta=ver-evidencia&id=${encodeURIComponent(String(ev.id || ""))}`;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    const pesoTxt = ev.peso_kb ? ` (${ev.peso_kb} KB)` : "";
+                    link.textContent = `${ev.ruta_archivo || "Evidencia"}${pesoTxt}`;
+                    evidenciasWrap.appendChild(link);
+                });
+            }
+        }
 
         document.querySelectorAll(".fila-ticket-seleccionable").forEach((r) => r.classList.remove("seleccionada"));
         fila.classList.add("seleccionada");
@@ -507,22 +556,28 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const btnAsignar = evento.target.closest(".btn-abrir-asignacion");
+        const btnAsignar = evento.target.closest(".btn-abrir-asignacion[data-ticket-id]");
         if (btnAsignar) {
             const id = btnAsignar.getAttribute("data-ticket-id") || "";
             const codigo = btnAsignar.getAttribute("data-ticket-codigo") || "";
             const solicitante = btnAsignar.getAttribute("data-ticket-solicitante") || "-";
             const servicio = btnAsignar.getAttribute("data-ticket-servicio") || "-";
+            const prioridadId = btnAsignar.getAttribute("data-ticket-prioridad-id") || "";
 
             const supCodigo = document.getElementById("sup-tck-codigo");
             const supSol = document.getElementById("sup-tck-solicitante");
             const supSrv = document.getElementById("sup-tck-servicio");
             const supInput = document.getElementById("sup-input-ticket-id");
+            const supPrio = document.getElementById("sup-id-prioridad");
 
             if (supCodigo) supCodigo.textContent = codigo;
             if (supSol) supSol.textContent = solicitante;
             if (supSrv) supSrv.textContent = servicio;
             if (supInput) supInput.value = id;
+            if (supPrio && prioridadId) {
+                const existe = Array.from(supPrio.options).some((opt) => opt.value === prioridadId);
+                if (existe) supPrio.value = prioridadId;
+            }
 
             setPasoSupervisor(2);
             return;
@@ -559,11 +614,58 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        const btnEliminarDoc = evento.target.closest(".btn-eliminar-doc");
-        if (btnEliminarDoc) {
-            const filaDoc = btnEliminarDoc.closest("tr");
-            if (filaDoc) filaDoc.remove();
-            mostrarModalOperacion("Documento eliminado de la lista de conocimiento.");
+        const btnVerDoc = evento.target.closest(".btn-ver-conocimiento");
+        if (btnVerDoc) {
+            const modalKb = document.getElementById("modal-ver-conocimiento");
+            const kbTitulo = document.getElementById("kb-modal-titulo");
+            const kbMeta = document.getElementById("kb-modal-meta");
+            const kbContenido = document.getElementById("kb-modal-contenido");
+            const kbKeywords = document.getElementById("kb-modal-keywords");
+
+            if (kbTitulo) kbTitulo.textContent = btnVerDoc.getAttribute("data-doc-titulo") || "Artículo de conocimiento";
+            if (kbMeta) {
+                const tipo = btnVerDoc.getAttribute("data-doc-tipo") || "";
+                const cat = btnVerDoc.getAttribute("data-doc-categoria") || "";
+                const creador = btnVerDoc.getAttribute("data-doc-creador") || "";
+                const fecha = btnVerDoc.getAttribute("data-doc-fecha") || "";
+                kbMeta.textContent = `${tipo} · ${cat} · Autor: ${creador} · Actualizado: ${fecha}`;
+            }
+            if (kbContenido) kbContenido.textContent = btnVerDoc.getAttribute("data-doc-contenido") || "";
+            if (kbKeywords) {
+                const kw = (btnVerDoc.getAttribute("data-doc-keywords") || "").trim();
+                kbKeywords.textContent = kw ? `Palabras clave: ${kw}` : "";
+            }
+            if (modalKb && typeof modalKb.showModal === "function") {
+                modalKb.showModal();
+            }
+            return;
+        }
+
+        const btnEditarDoc = evento.target.closest(".btn-editar-conocimiento");
+        if (btnEditarDoc) {
+            const formKb = document.getElementById("form-conocimiento");
+            const idInput = document.getElementById("id_articulo_doc");
+            const tituloForm = document.getElementById("titulo-form-conocimiento");
+            const btnSubmitKb = document.getElementById("btn-submit-conocimiento");
+            const tituloInput = document.getElementById("titulo_doc");
+            const tipoSelect = document.getElementById("tipo_doc");
+            const catSelect = document.getElementById("cat_doc");
+            const kwInput = document.getElementById("palabras_clave_doc");
+            const contenidoInput = document.getElementById("contenido_doc");
+
+            if (formKb) formKb.action = "index.php?ruta=editar-conocimiento";
+            if (idInput) idInput.value = btnEditarDoc.getAttribute("data-doc-id") || "";
+            if (tituloForm) tituloForm.textContent = "Editar Artículo de la Base de Conocimiento";
+            if (btnSubmitKb) btnSubmitKb.textContent = "Actualizar Artículo";
+            if (tituloInput) tituloInput.value = btnEditarDoc.getAttribute("data-doc-titulo") || "";
+            if (tipoSelect) tipoSelect.value = btnEditarDoc.getAttribute("data-doc-tipo-cod") || "procedimiento";
+            if (catSelect) catSelect.value = btnEditarDoc.getAttribute("data-doc-categoria-id") || "";
+            if (kwInput) kwInput.value = btnEditarDoc.getAttribute("data-doc-keywords") || "";
+            if (contenidoInput) contenidoInput.value = btnEditarDoc.getAttribute("data-doc-contenido") || "";
+
+            toggleSubVista("conocimiento-paso-form", "conocimiento-paso-lista");
+            if (tituloInput) tituloInput.focus();
+            return;
         }
     });
 
@@ -631,7 +733,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const btnNuevoDoc = document.getElementById("btn-nuevo-documento");
     const btnVolverDocs = document.getElementById("btn-volver-documentos");
-    if (btnNuevoDoc) btnNuevoDoc.addEventListener("click", () => toggleSubVista("conocimiento-paso-form", "conocimiento-paso-lista"));
+    if (btnNuevoDoc) {
+        btnNuevoDoc.addEventListener("click", () => {
+            const formKb = document.getElementById("form-conocimiento");
+            const idInput = document.getElementById("id_articulo_doc");
+            const tituloForm = document.getElementById("titulo-form-conocimiento");
+            const btnSubmitKb = document.getElementById("btn-submit-conocimiento");
+
+            if (formKb) {
+                formKb.reset();
+                formKb.action = "index.php?ruta=crear-conocimiento";
+            }
+            if (idInput) idInput.value = "";
+            if (tituloForm) tituloForm.textContent = "Registrar Artículo en Base de Conocimiento";
+            if (btnSubmitKb) btnSubmitKb.textContent = "Guardar en Base de Conocimiento";
+
+            toggleSubVista("conocimiento-paso-form", "conocimiento-paso-lista");
+            const tituloInput = document.getElementById("titulo_doc");
+            if (tituloInput) tituloInput.focus();
+        });
+    }
     if (btnVolverDocs) btnVolverDocs.addEventListener("click", () => toggleSubVista("conocimiento-paso-lista", "conocimiento-paso-form"));
 
     const btnNuevoUsu = document.getElementById("btn-nuevo-usuario");
@@ -652,7 +773,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const termino = normalizarTexto(inputBuscador.value);
             const tickets = Array.isArray(window.HELPDESK_TICKETS) ? window.HELPDESK_TICKETS : [];
 
-            if (listaResultados) listaResultados.innerHTML = "";
+            if (listaResultados) listaResultados.textContent = "";
 
             if (!termino) {
                 if (mensajeBusqueda) {
@@ -683,13 +804,27 @@ document.addEventListener("DOMContentLoaded", () => {
                         item.className = "item-reciente";
                         item.style.width = "100%";
                         item.style.textAlign = "left";
-                        item.innerHTML = `
-                            <div class="item-reciente-info">
-                                <span class="item-reciente-codigo">${t.codigo_ticket || "Ticket"}</span>
-                                <span class="item-reciente-titulo">${t.titulo || t.servicio || "Incidencia"}</span>
-                                <span class="item-reciente-sub">${t.servicio || ""} · ${t.estado || ""}</span>
-                            </div>
-                        `;
+
+                        const infoWrap = document.createElement("div");
+                        infoWrap.className = "item-reciente-info";
+
+                        const spanCodigo = document.createElement("span");
+                        spanCodigo.className = "item-reciente-codigo";
+                        spanCodigo.textContent = t.codigo_ticket || "Ticket";
+
+                        const spanTitulo = document.createElement("span");
+                        spanTitulo.className = "item-reciente-titulo";
+                        spanTitulo.textContent = t.titulo || t.servicio || "Incidencia";
+
+                        const spanSub = document.createElement("span");
+                        spanSub.className = "item-reciente-sub";
+                        spanSub.textContent = `${t.servicio || ""} · ${t.estado || ""}`;
+
+                        infoWrap.appendChild(spanCodigo);
+                        infoWrap.appendChild(spanTitulo);
+                        infoWrap.appendChild(spanSub);
+                        item.appendChild(infoWrap);
+
                         item.addEventListener("click", () => {
                             modalBusqueda.close();
                             if (destinoModulo) {
@@ -710,152 +845,393 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Asistente TOTO (RAG): generar propuesta dinámica acorde al ticket/consulta
+    // Asistente TOTO (RAG Real vía Gemini API + Veredicto Humano en EvaluacionesIA)
     const formRag = document.getElementById("form-rag");
-    if (formRag) {
-        formRag.addEventListener("submit", (evento) => {
-            evento.preventDefault();
-            const consulta = (document.getElementById("consulta_rag")?.value || "").trim();
-            const servicio = (document.getElementById("tck-servicio")?.textContent || "Servicio TI").trim();
-            const codigo = (document.getElementById("tck-numero")?.textContent || "0001").trim();
+    const btnPedirAyuda = document.getElementById("btn-pedir-ayuda");
+    const ragFeedback = document.getElementById("rag-feedback");
+    const ragMetaInfo = document.getElementById("rag-meta-info");
+    const iaCatEl = document.getElementById("ia-categoria");
+    const iaPrioEl = document.getElementById("ia-prioridad");
+    const iaCausaEl = document.getElementById("ia-causa");
+    const iaFuentesEl = document.getElementById("ia-fuentes");
+    const iaPropuestaEl = document.getElementById("ia-propuesta-texto");
+    const btnIaAceptar = document.getElementById("btn-ia-aceptar");
+    const btnIaModificar = document.getElementById("btn-ia-modificar");
+    const btnIaDescartar = document.getElementById("btn-ia-descartar");
+    const inputEvaluacionId = document.getElementById("input-evaluacion-id");
+    const selectDecisionIa = document.getElementById("evaluacion_ia");
+    const textareaSolucion = document.getElementById("solucion");
 
-            setTotoRagState("curioso", consulta ? `Buscando sobre "${consulta}"...` : `Consultando base de conocimiento para ${codigo}...`);
+    let estadoRagActual = {
+        evaluacionId: 0,
+        ticketId: 0,
+        textoPasosPlano: ""
+    };
 
-            setTimeout(() => {
-                const iaCat = document.getElementById("ia-categoria");
-                const iaPrio = document.getElementById("ia-prioridad");
-                const iaCausa = document.getElementById("ia-causa");
-                const iaPropuesta = document.getElementById("ia-propuesta-texto");
+    const obtenerCsrfToken = () => {
+        const meta = document.querySelector('meta[name="csrf-token"]');
+        if (meta && meta.getAttribute("content")) return meta.getAttribute("content");
+        const input = formRag ? formRag.querySelector('input[name="csrf_token"]') : null;
+        return input ? input.value : "";
+    };
 
-                if (iaCat) iaCat.textContent = servicio;
-                if (iaPrio) iaPrio.textContent = consulta ? "Alta (Consulta dirigida)" : "Alta";
-                if (iaCausa) {
-                    iaCausa.textContent = consulta
-                        ? `Incidencia asociada a "${consulta}" en ${servicio}.`
-                        : `Falla operativa reportada en ${servicio} para el ticket ${codigo}.`;
-                }
-                if (iaPropuesta) {
-                    iaPropuesta.textContent =
-                        `1. Validar estado y configuración del servicio "${servicio}" para el ticket ${codigo}.\n` +
-                        (consulta
-                            ? `2. Aplicar procedimiento específico relacionado con: ${consulta}.\n`
-                            : `2. Ejecutar restablecimiento o verificación de credenciales/conectividad según manual vigente.\n`) +
-                        `3. Confirmar con el usuario que el acceso opera con normalidad antes de cerrar el caso.`;
-                }
+    const mostrarFeedbackRag = (mensaje, esError = false) => {
+        if (!ragFeedback) return;
+        ragFeedback.textContent = "";
+        if (!mensaje) {
+            ragFeedback.classList.add("oculto");
+            ragFeedback.classList.remove("panel-alerta-error", "panel-alerta-exito");
+            return;
+        }
+        ragFeedback.classList.remove("oculto", "panel-alerta-error", "panel-alerta-exito");
+        ragFeedback.classList.add(esError ? "panel-alerta-error" : "panel-alerta-exito");
+        const span = document.createElement("span");
+        span.textContent = mensaje;
+        ragFeedback.appendChild(span);
+    };
 
-                setTotoRagState("feliz", "¡Propuesta lista! Puedes aplicarla al ticket.");
-            }, 550);
+    const toggleBotonesVeredicto = (habilitar) => {
+        [btnIaAceptar, btnIaModificar, btnIaDescartar].forEach((b) => {
+            if (b) b.disabled = !habilitar;
         });
+    };
+
+    function resetearPanelRag(etiquetaTicket = "") {
+        estadoRagActual = { evaluacionId: 0, ticketId: 0, textoPasosPlano: "" };
+        if (inputEvaluacionId) inputEvaluacionId.value = "";
+        if (selectDecisionIa) selectDecisionIa.value = "sin_usar";
+        if (ragMetaInfo) ragMetaInfo.textContent = "Modelo: — · Modo: — · Latencia: —";
+        if (iaCatEl) iaCatEl.textContent = "Pendiente de consulta";
+        if (iaPrioEl) iaPrioEl.textContent = "Pendiente de consulta";
+        if (iaCausaEl) iaCausaEl.textContent = etiquetaTicket
+            ? `Pulsa "Consultar Asistente RAG" para analizar ${etiquetaTicket} con Gemini.`
+            : 'Pulsa "Consultar Asistente RAG" para analizar el ticket con Gemini.';
+
+        if (iaFuentesEl) {
+            iaFuentesEl.textContent = "";
+            const li = document.createElement("li");
+            li.textContent = "Sin fuentes consultadas todavía.";
+            iaFuentesEl.appendChild(li);
+        }
+        if (iaPropuestaEl) {
+            iaPropuestaEl.textContent = "Aún no se ha generado una propuesta para este ticket.";
+        }
+        mostrarFeedbackRag("");
+        toggleBotonesVeredicto(false);
     }
 
-    // Copiar propuesta IA al formulario (pasa al paso 3 automáticamente)
-    const botonCopiar = document.getElementById("btn-copiar-solucion");
-    const propuesta = document.getElementById("ia-propuesta-texto");
-    const solucion = document.getElementById("solucion");
+    if (formRag) {
+        formRag.addEventListener("submit", async (evento) => {
+            evento.preventDefault();
 
-    if (botonCopiar && propuesta && solucion) {
-        botonCopiar.addEventListener("click", async () => {
-            setPasoTecnico(3);
-            const texto = propuesta.innerText.trim();
-            solucion.value = texto;
-            solucion.focus();
+            const idTicket = parseInt(
+                (document.getElementById("rag-ticket-id")?.value || document.getElementById("input-ticket-id")?.value || "0"),
+                10
+            );
+            const modoEvaluacion = document.getElementById("modo_rag")?.value || "con_rag";
+            const consultaAdicional = (document.getElementById("consulta_rag")?.value || "").trim();
+
+            if (!idTicket || idTicket <= 0) {
+                mostrarFeedbackRag("Selecciona primero un ticket real de la lista para consultar a Gemini.", true);
+                return;
+            }
+
+            mostrarFeedbackRag("");
+            toggleBotonesVeredicto(false);
+            if (btnPedirAyuda) {
+                btnPedirAyuda.disabled = true;
+                btnPedirAyuda.textContent = "Consultando Gemini...";
+            }
+            setTotoRagState("curioso", modoEvaluacion === "con_rag"
+                ? "Anonimizando ticket, recuperando manuales y consultando Gemini..."
+                : "Consultando Gemini en modo Línea Base (Sin RAG)...");
 
             try {
-                await navigator.clipboard.writeText(texto);
+                const resp = await fetch("index.php?ruta=api-consultar-rag", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRF-Token": obtenerCsrfToken()
+                    },
+                    body: JSON.stringify({
+                        id_ticket: idTicket,
+                        modo_evaluacion: modoEvaluacion,
+                        consulta_adicional: consultaAdicional
+                    })
+                });
+
+                const json = await resp.json().catch(() => null);
+                if (!resp.ok || !json || (!json.exito && !json.ok) || !json.data) {
+                    let msgError = (json && json.mensaje) ? json.mensaje : "";
+                    if (!msgError) {
+                        if (resp.status === 401) {
+                            msgError = "Tu sesión expiró. Recarga la página e inicia sesión nuevamente.";
+                        } else if (resp.status === 403) {
+                            msgError = "No tienes permisos o tu sesión de formulario expiró. Recarga el panel.";
+                        } else if (resp.status === 429) {
+                            msgError = "Límite de consultas a Gemini alcanzado (HTTP 429). Espera unos segundos e intenta nuevamente.";
+                        } else if (resp.status === 503) {
+                            msgError = "El servicio o la base de datos no está disponible temporalmente (HTTP 503). Intenta nuevamente.";
+                        } else {
+                            msgError = `No se pudo obtener una respuesta válida del servidor (HTTP ${resp.status}).`;
+                        }
+                    } else if (resp.status === 401) {
+                        msgError += " Recarga la página para volver a iniciar sesión.";
+                    }
+                    mostrarFeedbackRag(msgError, true);
+                    setTotoRagState("normal", "No fue posible completar la consulta a Gemini.");
+                    return;
+                }
+
+                const d = json.data;
+                const rec = d.recomendacion || {};
+                const pasos = Array.isArray(rec.pasos_solucion) ? rec.pasos_solucion : [];
+                const fuentesCitadas = Array.isArray(rec.fuentes_citadas) ? rec.fuentes_citadas : [];
+                const fuentesRec = Array.isArray(d.fuentes_recuperadas) ? d.fuentes_recuperadas : [];
+
+                const textoPlano = pasos.map((p, idx) => `${idx + 1}. ${p}`).join("\n");
+
+                estadoRagActual = {
+                    evaluacionId: Number(d.evaluacion_id) || 0,
+                    ticketId: Number(d.ticket_id) || idTicket,
+                    textoPasosPlano: textoPlano
+                };
+
+                if (inputEvaluacionId) {
+                    inputEvaluacionId.value = String(estadoRagActual.evaluacionId || "");
+                }
+
+                if (ragMetaInfo) {
+                    const modoTxt = d.modo_evaluacion === "con_rag" ? "Con RAG" : "Sin RAG (Línea Base)";
+                    ragMetaInfo.textContent = `Modelo: ${d.modelo_ia || "Gemini"} · Modo: ${modoTxt} · Latencia: ${d.latencia_ms ?? 0} ms · Traza #${estadoRagActual.evaluacionId}`;
+                }
+
+                if (iaCatEl) iaCatEl.textContent = rec.categoria_sugerida || "No especificada";
+                if (iaPrioEl) iaPrioEl.textContent = rec.prioridad_sugerida || "Media";
+                if (iaCausaEl) iaCausaEl.textContent = rec.posible_causa || "Sin causa determinada";
+
+                // Renderizado seguro de fuentes (solo createElement + textContent)
+                if (iaFuentesEl) {
+                    iaFuentesEl.textContent = "";
+                    if (d.modo_evaluacion === "sin_rag") {
+                        const li = document.createElement("li");
+                        li.textContent = "Modo Línea Base: sin consulta a la Base de Conocimiento.";
+                        iaFuentesEl.appendChild(li);
+                    } else if (fuentesCitadas.length > 0) {
+                        fuentesCitadas.forEach((f) => {
+                            const li = document.createElement("li");
+                            li.textContent = String(f);
+                            iaFuentesEl.appendChild(li);
+                        });
+                    } else if (fuentesRec.length > 0) {
+                        fuentesRec.forEach((f) => {
+                            const li = document.createElement("li");
+                            li.textContent = `${f.codigo || "KB"}: ${f.titulo || ""}`;
+                            iaFuentesEl.appendChild(li);
+                        });
+                    } else {
+                        const li = document.createElement("li");
+                        li.textContent = "No se encontraron manuales aplicables en la Base de Conocimiento.";
+                        iaFuentesEl.appendChild(li);
+                    }
+                }
+
+                // Renderizado seguro de pasos recomendados (solo createElement + textContent)
+                if (iaPropuestaEl) {
+                    iaPropuestaEl.textContent = "";
+                    if (pasos.length > 0) {
+                        const ol = document.createElement("ol");
+                        ol.style.margin = "0";
+                        ol.style.paddingLeft = "18px";
+                        pasos.forEach((pasoTxt) => {
+                            const li = document.createElement("li");
+                            li.textContent = String(pasoTxt);
+                            ol.appendChild(li);
+                        });
+                        iaPropuestaEl.appendChild(ol);
+                    } else {
+                        iaPropuestaEl.textContent = "Sin pasos sugeridos.";
+                    }
+                }
+
+                toggleBotonesVeredicto(estadoRagActual.evaluacionId > 0);
+                mostrarFeedbackRag("Propuesta generada y registrada en EvaluacionesIA. Elige tu veredicto técnico.", false);
+                setTotoRagState("feliz", `¡Propuesta lista en ${d.latencia_ms ?? 0} ms! Valídala antes de aplicar.`);
             } catch {
-                solucion.select();
-                document.execCommand("copy");
-                solucion.setSelectionRange(solucion.value.length, solucion.value.length);
+                mostrarFeedbackRag("No hay conexión con el servidor. Verifica tu red e intenta nuevamente.", true);
+                setTotoRagState("normal", "No hay conexión con el servidor.");
+            } finally {
+                if (btnPedirAyuda) {
+                    btnPedirAyuda.disabled = false;
+                    btnPedirAyuda.textContent = "Consultar Asistente RAG";
+                }
             }
-
-            setTotoRagState("feliz", "¡Solución aplicada al formulario de atención!");
-            const textoOriginal = botonCopiar.textContent;
-            botonCopiar.textContent = "✓ Solución aplicada";
-            setTimeout(() => {
-                botonCopiar.textContent = textoOriginal;
-            }, 1800);
         });
     }
 
-    // Base de Conocimiento: añadir documento a la tabla y volver a la lista
-    const formConocimiento = document.getElementById("form-conocimiento");
+    const registrarVeredictoIa = async (decision, aplicarAlFormulario, enfocarParaEdicion) => {
+        if (!estadoRagActual.evaluacionId || !estadoRagActual.ticketId) {
+            mostrarFeedbackRag("Genera primero una propuesta real del Asistente RAG.", true);
+            return;
+        }
+
+        toggleBotonesVeredicto(false);
+        try {
+            const resp = await fetch("index.php?ruta=api-decision-ia", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRF-Token": obtenerCsrfToken()
+                },
+                body: JSON.stringify({
+                    evaluacion_id: estadoRagActual.evaluacionId,
+                    id_ticket: estadoRagActual.ticketId,
+                    decision: decision
+                })
+            });
+
+            const json = await resp.json().catch(() => null);
+            if (!resp.ok || !json || (!json.exito && !json.ok)) {
+                let msg = (json && json.mensaje) ? json.mensaje : "";
+                if (!msg) {
+                    if (resp.status === 401) {
+                        msg = "Tu sesión expiró. Recarga la página e inicia sesión nuevamente.";
+                    } else if (resp.status === 403) {
+                        msg = "No tienes permisos o tu sesión de formulario expiró. Recarga el panel.";
+                    } else if (resp.status === 503) {
+                        msg = "No se pudo conectar con la base de datos en este momento. Intenta nuevamente.";
+                    } else {
+                        msg = `No se pudo guardar tu decisión en EvaluacionesIA (HTTP ${resp.status}).`;
+                    }
+                } else if (resp.status === 401) {
+                    msg += " Recarga la página para volver a iniciar sesión.";
+                }
+                mostrarFeedbackRag(msg, true);
+                return;
+            }
+
+            if (selectDecisionIa) selectDecisionIa.value = decision;
+            if (inputEvaluacionId) inputEvaluacionId.value = String(estadoRagActual.evaluacionId);
+
+            if (aplicarAlFormulario && textareaSolucion) {
+                setPasoTecnico(3);
+                textareaSolucion.value = estadoRagActual.textoPasosPlano;
+                if (enfocarParaEdicion) {
+                    textareaSolucion.focus();
+                    textareaSolucion.setSelectionRange(textareaSolucion.value.length, textareaSolucion.value.length);
+                }
+            }
+
+            const textosConfirm = {
+                aceptada: "Veredicto guardado: propuesta ACEPTADA y aplicada al formulario.",
+                modificada: "Veredicto guardado: propuesta copiada para MODIFICACIÓN del técnico.",
+                descartada: "Veredicto guardado: propuesta DESCARTADA (registrado para auditoría)."
+            };
+            mostrarFeedbackRag(textosConfirm[decision] || "Veredicto registrado.", false);
+            setTotoRagState("feliz", textosConfirm[decision] || "Veredicto guardado.");
+        } catch {
+            mostrarFeedbackRag("No hay conexión con el servidor. Verifica tu red e intenta nuevamente.", true);
+        } finally {
+            toggleBotonesVeredicto(estadoRagActual.evaluacionId > 0);
+        }
+    };
+
+    if (btnIaAceptar) {
+        btnIaAceptar.addEventListener("click", () => registrarVeredictoIa("aceptada", true, false));
+    }
+    if (btnIaModificar) {
+        btnIaModificar.addEventListener("click", () => registrarVeredictoIa("modificada", true, true));
+    }
+    if (btnIaDescartar) {
+        btnIaDescartar.addEventListener("click", () => registrarVeredictoIa("descartada", false, false));
+    }
+
+    // Base de Conocimiento: filtro dinámico en vivo (sin simulación DOM ni innerHTML)
     const tablaConocimiento = document.getElementById("tabla-conocimiento");
-    if (formConocimiento && tablaConocimiento) {
-        formConocimiento.addEventListener("submit", (evento) => {
-            evento.preventDefault();
-            const titulo = (document.getElementById("titulo_doc")?.value || "").trim();
-            const tipoSel = document.getElementById("tipo_doc");
-            const catSel = document.getElementById("cat_doc");
-            const tipoTxt = tipoSel ? tipoSel.options[tipoSel.selectedIndex].text : "Documento";
-            const catTxt = catSel ? catSel.options[catSel.selectedIndex].text : "General";
-            const hoy = new Date().toISOString().slice(0, 10);
-            const nuevoId = `DOC-${String(tablaConocimiento.querySelectorAll("tr").length + 1).padStart(2, "0")}`;
+    const filtroKbInput = document.getElementById("filtro-conocimiento-input");
+    const contadorKb = document.getElementById("contador-conocimiento");
+    const chipsKb = document.querySelectorAll(".chip-filtro-conocimiento");
 
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td></td>
-                <td><button type="button" class="btn-eliminar-doc">Eliminar</button></td>
-            `;
-            const celdas = tr.querySelectorAll("td");
-            celdas[0].textContent = nuevoId;
-            celdas[1].textContent = titulo || "Nuevo documento";
-            celdas[2].textContent = tipoTxt;
-            celdas[3].textContent = catTxt;
-            celdas[4].textContent = hoy;
-            tablaConocimiento.appendChild(tr);
+    if (tablaConocimiento && (filtroKbInput || chipsKb.length)) {
+        let estadoKbActivo = "todos";
 
-            formConocimiento.reset();
-            toggleSubVista("conocimiento-paso-lista", "conocimiento-paso-form");
-            mostrarModalOperacion(`Documento "${titulo || nuevoId}" agregado a la Base de Conocimiento.`);
+        const filtrarConocimiento = () => {
+            const texto = normalizarTexto(filtroKbInput ? filtroKbInput.value : "");
+            const filas = Array.from(tablaConocimiento.querySelectorAll("tr[data-kb-row]"));
+            let visibles = 0;
+
+            filas.forEach((fila) => {
+                const estadoFila = fila.getAttribute("data-kb-estado") || "activo";
+                const contenido = normalizarTexto(fila.textContent);
+                const coincideEstado = estadoKbActivo === "todos" || estadoFila === estadoKbActivo;
+                const coincideTexto = texto === "" || contenido.includes(texto);
+                const mostrar = coincideEstado && coincideTexto;
+
+                fila.classList.toggle("oculto", !mostrar);
+                if (mostrar) visibles++;
+            });
+
+            if (contadorKb) {
+                contadorKb.textContent = `${visibles} de ${filas.length}`;
+            }
+        };
+
+        chipsKb.forEach((chip) => {
+            chip.addEventListener("click", () => {
+                chipsKb.forEach((c) => c.classList.remove("activo"));
+                chip.classList.add("activo");
+                estadoKbActivo = chip.getAttribute("data-kb-estado") || "todos";
+                filtrarConocimiento();
+            });
         });
+
+        if (filtroKbInput) filtroKbInput.addEventListener("input", filtrarConocimiento);
+        filtrarConocimiento();
     }
 
-    // Catálogos: feedback claro, animación de celebración de TOTO SVG y limpieza de formulario
+    // Catálogos: envío real vía POST al backend (CatalogoController) con feedback de TOTO
     document.querySelectorAll(".catalogo-panel-centrado .caja-catalogo").forEach((form) => {
-        form.addEventListener("submit", (evento) => {
-            evento.preventDefault();
-            const label = form.getAttribute("data-catalogo-label") || "Catálogo";
-            const primerInput = form.querySelector('input[type="text"]');
-            const nombre = primerInput ? primerInput.value.trim() : "";
-            const totoCatTxt = document.getElementById("toto-catalogo-texto");
-            if (totoCatTxt) {
-                totoCatTxt.textContent = `¡${label}${nombre ? ` "${nombre}"` : ""} agregado con éxito!`;
+        form.addEventListener("submit", () => {
+            setTotoCatalogoEstado("robot-estado-transicion");
+            const btn = form.querySelector('button[type="submit"]');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = "Guardando...";
             }
-            setTotoCatalogoEstado("exito");
-            if (totoCatTimer) clearTimeout(totoCatTimer);
-            totoCatTimer = setTimeout(() => setTotoCatalogoEstado("robot-estado-bienvenida"), 2800);
-            form.reset();
-            mostrarModalOperacion(`${label}${nombre ? ` "${nombre}"` : ""} registrado correctamente.`);
         });
     });
 
-    // Historial y Auditoría: filtrado en vivo por rango de fechas
+    // Historial y Auditoría: filtrado en vivo por rango de fechas y decisión IA (en ambas tablas)
     const formAuditoria = document.getElementById("form-filtros-auditoria");
     const tablaAuditoria = document.getElementById("tabla-auditoria");
-    if (formAuditoria && tablaAuditoria) {
+    const tablaAuditoriaIa = document.getElementById("tabla-auditoria-ia");
+    if (formAuditoria && (tablaAuditoria || tablaAuditoriaIa)) {
         formAuditoria.addEventListener("submit", (evento) => {
             evento.preventDefault();
             const inicio = document.getElementById("auditoria-fecha-inicio")?.value || "";
             const fin = document.getElementById("auditoria-fecha-fin")?.value || "";
             const filtroIa = normalizarTexto(document.getElementById("auditoria-filtro-ia")?.value || "");
 
-            const filas = Array.from(tablaAuditoria.querySelectorAll("tr"));
-            filas.forEach((fila) => {
-                const celdas = fila.querySelectorAll("td");
-                if (celdas.length < 2) return;
-                const fechaTexto = (celdas[0].textContent || "").trim().slice(0, 10);
-                const textoCompleto = normalizarTexto(fila.textContent);
+            [tablaAuditoria, tablaAuditoriaIa].forEach((tbody) => {
+                if (!tbody) return;
+                const filas = Array.from(tbody.querySelectorAll("tr"));
+                filas.forEach((fila) => {
+                    const celdas = fila.querySelectorAll("td");
+                    if (celdas.length < 2) return;
+                    const fechaTexto = (celdas[0].textContent || "").trim().slice(0, 10);
+                    const textoCompleto = normalizarTexto(fila.textContent);
 
-                let visible = true;
-                if (inicio && fechaTexto && fechaTexto < inicio) visible = false;
-                if (fin && fechaTexto && fechaTexto > fin) visible = false;
-                if (filtroIa && !textoCompleto.includes(filtroIa)) visible = false;
+                    let visible = true;
+                    if (inicio && fechaTexto && fechaTexto < inicio) visible = false;
+                    if (fin && fechaTexto && fechaTexto > fin) visible = false;
+                    if (filtroIa && !textoCompleto.includes(filtroIa)) visible = false;
 
-                fila.classList.toggle("oculto", !visible);
+                    fila.classList.toggle("oculto", !visible);
+                });
             });
         });
     }

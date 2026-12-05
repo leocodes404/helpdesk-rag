@@ -264,14 +264,14 @@
                 
                 <div class="confirmacion-codigo-caja">
                     <span class="confirmacion-codigo-label">Código de seguimiento:</span>
-                    <strong class="confirmacion-codigo-valor"><?= htmlspecialchars($codigoTicket ?? '') ?></strong>
+                    <strong class="confirmacion-codigo-valor"><?= htmlspecialchars($codigoTicket ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
                 </div>
 
                 <p class="confirmacion-detalle">
-                    <strong>Solicitante:</strong> <?= htmlspecialchars($nombre ?? '') ?> (<?= htmlspecialchars($correo ?? '') ?>)
+                    <strong>Solicitante:</strong> <?= htmlspecialchars($nombre ?? '', ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($correo ?? '', ENT_QUOTES, 'UTF-8') ?>)
                 </p>
                 <p class="confirmacion-detalle confirmacion-detalle-ultimo">
-                    <strong>Estado inicial:</strong> <?= htmlspecialchars($estadoInicial ?? 'Registrado (Pendiente)') ?>
+                    <strong>Estado inicial:</strong> <?= htmlspecialchars($estadoInicial ?? 'Registrado (Pendiente)', ENT_QUOTES, 'UTF-8') ?>
                 </p>
 
                 <div class="confirmacion-acciones">
@@ -291,7 +291,7 @@
 
                 <h2 class="confirmacion-titulo-error">Error al Registrar Ticket</h2>
                 <p class="confirmacion-subtitulo">
-                    <?= htmlspecialchars($errorMensaje ?? 'Ocurrió un error inesperado al procesar la solicitud.') ?>
+                    <?= htmlspecialchars($errorMensaje ?? 'Ocurrió un error inesperado al procesar la solicitud.', ENT_QUOTES, 'UTF-8') ?>
                 </p>
 
                 <div class="confirmacion-acciones">

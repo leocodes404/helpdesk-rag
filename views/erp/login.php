@@ -72,7 +72,7 @@
                 <p class="login-subtitle" id="auth-card-subtitle">Ingresa con tu cuenta de soporte TI.</p>
 
                 <!-- Selector Iniciar Sesión / Crear Cuenta -->
-                <div class="auth-segmented-control" data-active="<?= htmlspecialchars($authTab ?? 'login') ?>" role="tablist">
+                <div class="auth-segmented-control" data-active="<?= htmlspecialchars($authTab ?? 'login', ENT_QUOTES, 'UTF-8') ?>" role="tablist">
                     <div class="auth-tab-slider"></div>
                     <button type="button" class="auth-tab-btn <?= ($authTab ?? 'login') === 'login' ? 'active' : '' ?>" data-tab="login" role="tab">Iniciar Sesión</button>
                     <button type="button" class="auth-tab-btn <?= ($authTab ?? 'login') === 'registro' ? 'active' : '' ?>" data-tab="registro" role="tab">Crear Cuenta</button>
@@ -82,20 +82,21 @@
                 <?php if (!empty($authError)): ?>
                     <div class="auth-alert auth-alert-error" role="alert">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                        <span><?= htmlspecialchars($authError) ?></span>
+                        <span><?= htmlspecialchars($authError, ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
                 <?php endif; ?>
 
                 <?php if (!empty($authExito)): ?>
                     <div class="auth-alert auth-alert-success" role="status">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                        <span><?= htmlspecialchars($authExito) ?></span>
+                        <span><?= htmlspecialchars($authExito, ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
                 <?php endif; ?>
 
                 <!-- PESTAÑA 1: INICIAR SESIÓN -->
                 <div class="auth-tab-content <?= ($authTab ?? 'login') === 'login' ? 'active' : '' ?>" id="tab-login">
                     <form action="index.php?ruta=autenticar" method="POST" class="auth-form">
+                        <?= SecurityHelper::campoCsrf() ?>
                         <div class="auth-form-group">
                             <label for="login_correo" class="auth-label">Correo institucional</label>
                             <div class="auth-input-wrapper">
@@ -105,7 +106,7 @@
                                         <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
                                     </svg>
                                 </span>
-                                <input type="email" id="login_correo" name="correo" class="auth-input" placeholder="Ej: usuario@uns.edu.pe" value="<?= htmlspecialchars($authEmail ?? '') ?>" required autocomplete="email">
+                                <input type="email" id="login_correo" name="correo" class="auth-input" placeholder="Ej: usuario@uns.edu.pe" value="<?= htmlspecialchars($authEmail ?? '', ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email">
                             </div>
                         </div>
 
@@ -142,6 +143,7 @@
                 <!-- PESTAÑA 2: CREAR CUENTA EN 2 PASOS DINÁMICOS -->
                 <div class="auth-tab-content <?= ($authTab ?? 'login') === 'registro' ? 'active' : '' ?>" id="tab-registro">
                     <form id="form-registro" action="index.php?ruta=registrar-usuario" method="POST" class="auth-form" novalidate>
+                        <?= SecurityHelper::campoCsrf() ?>
                         <!-- Barra de progreso compacta -->
                         <div class="auth-progress" aria-label="Progreso de registro">
                             <div class="auth-progress-header">
@@ -199,25 +201,12 @@
                                     </div>
                                 </div>
                                 <div class="auth-form-group">
-                                    <label for="reg_rol" class="auth-label">Rol</label>
+                                    <label for="reg_rol_display" class="auth-label">Tipo de cuenta</label>
                                     <div class="auth-input-wrapper">
                                         <span class="auth-input-icon">
                                             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
                                         </span>
-                                        <select id="reg_rol" name="id_rol" class="auth-select" required>
-                                            <?php if (!empty($roles)): ?>
-                                                <?php foreach ($roles as $r): ?>
-                                                    <?php if ((int)$r['id'] !== 4): ?>
-                                                        <option value="<?= (int)$r['id'] ?>" <?= (int)$r['id'] === 3 ? 'selected' : '' ?>>
-                                                            <?= htmlspecialchars($r['nombre']) ?>
-                                                        </option>
-                                                    <?php endif; ?>
-                                                <?php endforeach; ?>
-                                            <?php else: ?>
-                                                <option value="3" selected>Técnico TI</option>
-                                                <option value="2">Supervisor de Soporte</option>
-                                            <?php endif; ?>
-                                        </select>
+                                        <input type="text" id="reg_rol_display" class="auth-input" value="Solicitante" readonly aria-label="Rol asignado automáticamente: Solicitante">
                                     </div>
                                 </div>
                             </div>

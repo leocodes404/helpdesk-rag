@@ -1,10 +1,12 @@
 # Archivos subidos por usuarios (evidencias de tickets)
 uploads/*
 !uploads/.gitkeep
+!uploads/.htaccess
 
 # Archivos de entorno y configuración sensible
 .env
 .env.*
+!.env.example
 
 # Logs y temporales
 *.log

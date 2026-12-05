@@ -77,7 +77,8 @@ $renderPrincipal = static function (array $cfg) use (
     $tickets,
     $primerNombre,
     $moduloTicketsPrincipal,
-    $claseEstadoBadge
+    $claseEstadoBadge,
+    $metricasIa
 ): void {
     $recientes = array_slice($tickets ?? [], 0, 3);
     ?>
@@ -136,6 +137,12 @@ $renderPrincipal = static function (array $cfg) use (
             </div>
 
             <?php if (!empty($cfg['incluir_ia'])): ?>
+            <?php
+                $iaEvaluadas = (int)($metricasIa['evaluadas'] ?? 0);
+                $iaTasa      = $metricasIa['tasa_adopcion_total'] ?? null;
+                $iaLatencia  = $metricasIa['latencia_promedio_ms'] ?? null;
+                $iaTotal     = (int)($metricasIa['total'] ?? 0);
+            ?>
             <div class="tarjeta tarjeta--ia tarjeta-interactiva" role="button" tabindex="0"
                  draggable="true" data-card-key="ia" title="Clic para ver o arrastra para mover"
                  data-goto-module="modulo-tecnico">
@@ -146,8 +153,18 @@ $renderPrincipal = static function (array $cfg) use (
                     </svg>
                 </span>
                 <h3>Efectividad IA (RAG)</h3>
-                <p class="cifra" id="metrica-ia" data-count="94.2" data-suffix="%">94.2%</p>
-                <span class="tarjeta-meta">Ir al asistente →</span>
+                <?php if ($iaEvaluadas > 0 && $iaTasa !== null): ?>
+                    <p class="cifra" id="metrica-ia" data-count="<?= htmlspecialchars((string)$iaTasa, ENT_QUOTES, 'UTF-8') ?>" data-suffix="%"><?= htmlspecialchars((string)$iaTasa, ENT_QUOTES, 'UTF-8') ?>%</p>
+                <?php else: ?>
+                    <p class="cifra" id="metrica-ia" style="font-size: 1.15rem;">Sin evaluaciones</p>
+                <?php endif; ?>
+                <span class="tarjeta-meta">
+                    <?php if ($iaLatencia !== null): ?>
+                        Latencia: <?= (int)$iaLatencia ?> ms · <?= $iaTotal ?> consulta(s)
+                    <?php else: ?>
+                        Ir al asistente →
+                    <?php endif; ?>
+                </span>
             </div>
             <?php endif; ?>
         </div>
@@ -208,6 +225,7 @@ $renderPrincipal = static function (array $cfg) use (
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= htmlspecialchars(SecurityHelper::obtenerTokenCsrf(), ENT_QUOTES, 'UTF-8') ?>">
     <title>Principal - HelpDesk RAG</title>
     <link rel="icon" type="image/png" href="assets/img/logo-icono.png">
 
@@ -263,6 +281,12 @@ $renderPrincipal = static function (array $cfg) use (
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
                             <span>Bandeja y Asignación</span>
                             <span class="nav-count-pill"><?= count($tickets ?? []) ?></span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#modulo-conocimiento" class="nav-link">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                            <span>Base de Conocimiento</span>
                         </a>
                     </li>
                     <li>
@@ -333,8 +357,8 @@ $renderPrincipal = static function (array $cfg) use (
 
         <div class="pie-barra">
             <a href="index.php?ruta=inicio" class="btn-portal-secundario">Portal Público</a>
-            <form action="index.php" method="GET">
-                <input type="hidden" name="ruta" value="logout">
+            <form action="index.php?ruta=logout" method="POST">
+                <?= SecurityHelper::campoCsrf() ?>
                 <button type="submit" class="btn-salir">Cerrar Sesión</button>
             </form>
         </div>
@@ -530,14 +554,26 @@ $renderPrincipal = static function (array $cfg) use (
                                                 <td><?= htmlspecialchars($t['prioridad'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
                                                 <td><span class="badge-estado <?= $claseEstadoBadge($estadoTxt) ?>"><?= htmlspecialchars($estadoTxt, ENT_QUOTES, 'UTF-8') ?></span></td>
                                                 <td>
-                                                    <button type="button"
-                                                            class="btn-abrir-asignacion"
-                                                            data-ticket-id="<?= (int)$t['id'] ?>"
-                                                            data-ticket-codigo="<?= htmlspecialchars($t['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                                                            data-ticket-solicitante="<?= htmlspecialchars($t['email_solicitante'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                                                            data-ticket-servicio="<?= htmlspecialchars($t['servicio'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
-                                                        Asignar →
-                                                    </button>
+                                                    <?php $estadoIdRow = (int)($t['id_estado'] ?? 1); ?>
+                                                    <?php if ($estadoIdRow === 3): ?>
+                                                        <form action="index.php?ruta=cerrar-ticket" method="POST" style="display: inline;">
+                                                            <?= SecurityHelper::campoCsrf() ?>
+                                                            <input type="hidden" name="ticket_id" value="<?= (int)$t['id'] ?>">
+                                                            <button type="submit" class="btn-abrir-asignacion">Cerrar Ticket</button>
+                                                        </form>
+                                                    <?php elseif ($estadoIdRow === 4): ?>
+                                                        <span class="tarjeta-meta">Cerrado</span>
+                                                    <?php else: ?>
+                                                        <button type="button"
+                                                                class="btn-abrir-asignacion"
+                                                                data-ticket-id="<?= (int)$t['id'] ?>"
+                                                                data-ticket-codigo="<?= htmlspecialchars($t['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                                data-ticket-solicitante="<?= htmlspecialchars($t['email_solicitante'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                                data-ticket-servicio="<?= htmlspecialchars($t['servicio'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                                data-ticket-prioridad-id="<?= (int)($t['id_prioridad'] ?? 2) ?>">
+                                                            Asignar →
+                                                        </button>
+                                                    <?php endif; ?>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -562,6 +598,7 @@ $renderPrincipal = static function (array $cfg) use (
                             </div>
 
                             <form action="index.php?ruta=asignar-ticket" method="POST">
+                                <?= SecurityHelper::campoCsrf() ?>
                                 <input type="hidden" name="ticket_id" id="sup-input-ticket-id" value="">
 
                                 <div class="grupo-input">
@@ -579,10 +616,11 @@ $renderPrincipal = static function (array $cfg) use (
                                 <div class="grupo-input">
                                     <label for="sup-id-prioridad">Nivel de Prioridad</label>
                                     <select id="sup-id-prioridad" name="id_prioridad" required>
-                                        <option value="1">Baja</option>
-                                        <option value="2" selected>Media</option>
-                                        <option value="3">Alta</option>
-                                        <option value="4">Crítica</option>
+                                        <?php foreach (($prioridades ?? []) as $prio): ?>
+                                            <option value="<?= (int)$prio['id'] ?>" <?= ((int)$prio['id'] === 2) ? 'selected' : '' ?>>
+                                                <?= htmlspecialchars($prio['nivel'], ENT_QUOTES, 'UTF-8') ?> (SLA <?= (int)$prio['tiempoResolucionHoras'] ?>h)
+                                            </option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
 
@@ -635,7 +673,11 @@ $renderPrincipal = static function (array $cfg) use (
                                                 data-ticket-codigo="<?= htmlspecialchars($t['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                                 data-ticket-solicitante="<?= htmlspecialchars($t['email_solicitante'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                                 data-ticket-servicio="<?= htmlspecialchars($t['servicio'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
-                                                data-ticket-descripcion="<?= htmlspecialchars($t['descripcion'] ?? ($t['titulo'] ?? ''), ENT_QUOTES, 'UTF-8') ?>">
+                                                data-ticket-descripcion="<?= htmlspecialchars($t['descripcion'] ?? ($t['titulo'] ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+                                                data-ticket-diagnostico="<?= htmlspecialchars($t['diagnostico_tecnico'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                data-ticket-solucion="<?= htmlspecialchars($t['solucion_aplicada'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                data-ticket-estado-id="<?= (int)($t['id_estado'] ?? 2) ?>"
+                                                data-ticket-evidencias="<?= htmlspecialchars(json_encode($t['evidencias'] ?? [], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>">
                                                 <td><strong><?= htmlspecialchars($t['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong></td>
                                                 <td><?= htmlspecialchars($t['email_solicitante'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
                                                 <td><?= htmlspecialchars($t['servicio'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
@@ -676,7 +718,7 @@ $renderPrincipal = static function (array $cfg) use (
                                         El usuario no puede acceder al correo institucional. Aparece mensaje de credenciales incorrectas tras el cambio de ciclo.
                                     </div>
 
-                                    <p><strong>Evidencias adjuntas:</strong> <a href="#" onclick="event.preventDefault(); document.getElementById('modal-sin-adjunto').showModal();">Ver archivo</a></p>
+                                    <p><strong>Evidencias adjuntas:</strong> <span id="tck-evidencias-wrap">Sin evidencias adjuntas.</span></p>
 
                                     <div class="detalle-acciones-cta">
                                         <span class="tarjeta-meta">¿Listo para atender o cambiar estado?</span>
@@ -688,7 +730,9 @@ $renderPrincipal = static function (array $cfg) use (
                                 <div id="tecnico-form-resolucion-wrap" class="paso-vista oculto">
                                     <h3>Resolver Ticket #<span id="tck-numero-form">0001</span></h3>
                                     <form action="index.php?ruta=resolver-ticket" method="POST" id="form-resolucion">
-                                        <input type="hidden" name="ticket_id" id="input-ticket-id" value="1">
+                                        <?= SecurityHelper::campoCsrf() ?>
+                                        <input type="hidden" name="ticket_id" id="input-ticket-id" value="">
+                                        <input type="hidden" name="evaluacion_id" id="input-evaluacion-id" value="">
 
                                         <div class="grupo-input">
                                             <label for="diagnostico">Diagnóstico Técnico</label>
@@ -709,17 +753,24 @@ $renderPrincipal = static function (array $cfg) use (
                                             <div class="grupo-input">
                                                 <label for="nuevo_estado">Cambiar Estado</label>
                                                 <select id="nuevo_estado" name="id_estado" required>
-                                                    <option value="2">En Atención</option>
-                                                    <option value="3" selected>Resuelto</option>
-                                                    <option value="4">Cerrado</option>
+                                                    <?php foreach (($estados ?? []) as $est): ?>
+                                                        <?php
+                                                            $estId = (int)$est['id'];
+                                                            if ($estId === 1) continue;
+                                                            if ($estId === 4 && !$esAdmin && !$esSupervisor) continue;
+                                                        ?>
+                                                        <option value="<?= $estId ?>" <?= ($estId === 3) ? 'selected' : '' ?>>
+                                                            <?= htmlspecialchars($est['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                                                        </option>
+                                                    <?php endforeach; ?>
                                                 </select>
                                             </div>
 
                                             <div class="grupo-input">
                                                 <label for="evaluacion_ia">Decisión sobre propuesta IA</label>
                                                 <select id="evaluacion_ia" name="decision_ia" required>
-                                                    <option value="sin_usar">No se consultó IA</option>
-                                                    <option value="aceptada" selected>Aceptada sin cambios</option>
+                                                    <option value="sin_usar" selected>No se consultó IA</option>
+                                                    <option value="aceptada">Aceptada sin cambios</option>
                                                     <option value="modificada">Modificada por el técnico</option>
                                                     <option value="descartada">Descartada</option>
                                                 </select>
@@ -739,58 +790,102 @@ $renderPrincipal = static function (array $cfg) use (
                                     </div>
                                     <div class="rag-mascot-copy">
                                         <h3>Asistente TOTO (RAG)</h3>
-                                        <p class="rag-mascot-estado" id="toto-rag-estado">Listo para analizar la incidencia y sugerir una solución.</p>
+                                        <p class="rag-mascot-estado" id="toto-rag-estado">Selecciona un ticket y consulta la API de Gemini con manuales oficiales.</p>
                                     </div>
                                 </div>
-                                <form action="#" method="POST" id="form-rag" onsubmit="event.preventDefault();">
-                                    <input type="hidden" name="ticket_id" value="1">
+                                <form action="index.php?ruta=api-consultar-rag" method="POST" id="form-rag">
+                                    <?= SecurityHelper::campoCsrf() ?>
+                                    <input type="hidden" name="id_ticket" id="rag-ticket-id" value="">
+
+                                    <div class="grupo-input">
+                                        <label for="modo_rag">Modo de Evaluación IA</label>
+                                        <select id="modo_rag" name="modo_evaluacion">
+                                            <option value="con_rag" selected>Con RAG — Base de Conocimiento</option>
+                                            <option value="sin_rag">Sin RAG — Línea Base</option>
+                                        </select>
+                                    </div>
+
                                     <div class="grupo-input">
                                         <label for="consulta_rag">Contexto o consulta adicional para la IA</label>
-                                        <input type="text" id="consulta_rag" name="consulta_adicional" placeholder="Buscar procedimiento en base de conocimiento...">
+                                        <input type="text" id="consulta_rag" name="consulta_adicional" maxlength="500" placeholder="Ej: verificar bloqueo LDAP o cuotas de correo...">
                                     </div>
-                                    <button type="submit" id="btn-pedir-ayuda">Generar Propuesta de Solución</button>
+                                    <button type="submit" id="btn-pedir-ayuda">Consultar Asistente RAG</button>
                                 </form>
 
+                                <div id="rag-feedback" class="panel-alerta oculto" role="status" style="margin-top: 12px;"></div>
+
                                 <div class="resultado-rag">
+                                    <p class="tarjeta-meta" id="rag-meta-info" style="margin: 0 0 10px;">Modelo: — · Modo: — · Latencia: —</p>
+
                                     <h4>Clasificación Automática Sugerida</h4>
                                     <ul class="lista-sugerencia-ia">
-                                        <li><strong>Categoría:</strong> <span id="ia-categoria">Cuentas y Accesos</span></li>
-                                        <li><strong>Prioridad:</strong> <span id="ia-prioridad">Alta</span></li>
-                                        <li><strong>Posible causa:</strong> <span id="ia-causa">Bloqueo por intentos fallidos o caducidad de clave LDAP.</span></li>
+                                        <li><strong>Categoría:</strong> <span id="ia-categoria">Pendiente de consulta</span></li>
+                                        <li><strong>Prioridad:</strong> <span id="ia-prioridad">Pendiente de consulta</span></li>
+                                        <li><strong>Posible causa:</strong> <span id="ia-causa">Pulsa "Consultar Asistente RAG" para analizar el ticket con Gemini.</span></li>
                                     </ul>
 
                                     <h4>Documentos Recuperados (Base de Conocimiento)</h4>
                                     <ul id="ia-fuentes">
-                                        <li>Manual de restablecimiento de cuentas institucionales (Sección 2.1)</li>
-                                        <li>Guía técnica de sincronización de directorio activo LDAP</li>
+                                        <li>Sin fuentes consultadas todavía.</li>
                                     </ul>
 
                                     <h4>Propuesta de Solución Generada</h4>
                                     <div class="caja-propuesta" id="ia-propuesta-texto">
-1. Verificar estado de bloqueo de la cuenta en el panel de administración central de identidad.
-2. Generar contraseña temporal de 8 caracteres alfanuméricos y notificar al correo alterno validado.
-3. Solicitar al solicitante limpiar caché del navegador antes de autenticarse en el portal.
+                                        Aún no se ha generado una propuesta para este ticket.
                                     </div>
 
-                                    <div class="acciones-rag">
-                                        <button type="button" id="btn-copiar-solucion">Usar esta solución</button>
+                                    <div class="acciones-rag" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                        <button type="button" id="btn-ia-aceptar" disabled>Aceptar y aplicar</button>
+                                        <button type="button" id="btn-ia-modificar" class="btn-secundario" disabled>Modificar</button>
+                                        <button type="button" id="btn-ia-descartar" class="btn-secundario" disabled>Descartar</button>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </section>
+            <?php endif; ?>
 
+            <?php if ($esAdmin || $esSupervisor || $esTecnico): ?>
+                <?php
+                    $puedeGestionarConocimiento = ($esAdmin || $esSupervisor);
+                    $etiquetasTipoRecurso = [
+                        'manual'          => 'Manual',
+                        'procedimiento'   => 'Procedimiento',
+                        'faq'             => 'FAQ',
+                        'solucion_previa' => 'Guía',
+                    ];
+                ?>
                 <section id="modulo-conocimiento" class="vista-modulo vista-modulo--superficie oculto">
                     <div class="modulo-header-centrado">
                         <h2>Base de Conocimiento (Fuentes para RAG)</h2>
-                        <p class="modulo-subtitulo">Consulta los documentos indexados o registra uno nuevo cuando lo necesites.</p>
+                        <p class="modulo-subtitulo">
+                            <?= $puedeGestionarConocimiento
+                                ? 'Administra los manuales, guías, FAQs y procedimientos oficiales indexados en MySQL.'
+                                : 'Consulta los manuales y procedimientos activos autorizados para la atención de incidencias.' ?>
+                        </p>
                     </div>
 
                     <div id="conocimiento-paso-lista" class="paso-vista">
                         <div class="paso-acciones-top">
-                            <span class="tarjeta-meta">Documentos disponibles para consulta RAG</span>
-                            <button type="button" class="btn-primario" id="btn-nuevo-documento">+ Registrar Documento</button>
+                            <span class="tarjeta-meta"><?= count($articulosConocimiento ?? []) ?> artículo(s) disponible(s)</span>
+                            <?php if ($puedeGestionarConocimiento): ?>
+                                <button type="button" class="btn-primario" id="btn-nuevo-documento">+ Registrar Artículo</button>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="barra-filtros-tabla" id="barra-filtro-conocimiento">
+                            <div class="chips-filtro" role="group" aria-label="Filtrar artículos por estado">
+                                <button type="button" class="chip-filtro chip-filtro-conocimiento activo" data-kb-estado="todos">Todos</button>
+                                <button type="button" class="chip-filtro chip-filtro-conocimiento" data-kb-estado="activo">Activos</button>
+                                <?php if ($puedeGestionarConocimiento): ?>
+                                    <button type="button" class="chip-filtro chip-filtro-conocimiento" data-kb-estado="inactivo">Inactivos</button>
+                                <?php endif; ?>
+                            </div>
+                            <div class="buscador-tabla-wrap">
+                                <input type="search" id="filtro-conocimiento-input" class="input-filtro-tabla" placeholder="Buscar por título, categoría, tipo o palabras clave...">
+                                <span class="contador-filas" id="contador-conocimiento">0 de 0</span>
+                            </div>
                         </div>
 
                         <div class="tabla-contenedor">
@@ -798,75 +893,140 @@ $renderPrincipal = static function (array $cfg) use (
                                 <thead>
                                     <tr>
                                         <th>ID</th>
-                                        <th>Título</th>
-                                        <th>Tipo</th>
+                                        <th>Título y Palabras Clave</th>
                                         <th>Categoría</th>
-                                        <th>Fecha Registro</th>
+                                        <th>Tipo</th>
+                                        <th>Estado</th>
+                                        <th>Actualización</th>
                                         <th>Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tabla-conocimiento">
-                                    <tr>
-                                        <td>DOC-01</td>
-                                        <td>Restablecimiento de correo institucional</td>
-                                        <td>Procedimiento</td>
-                                        <td>Cuota de correo llena</td>
-                                        <td>2026-10-01</td>
-                                        <td>
-                                            <button type="button" class="btn-eliminar-doc">Eliminar</button>
-                                        </td>
-                                    </tr>
+                                    <?php if (!empty($articulosConocimiento)): ?>
+                                        <?php foreach ($articulosConocimiento as $art): ?>
+                                            <?php
+                                                $artId         = (int)$art['id'];
+                                                $artActivo     = ((int)($art['estado'] ?? 1) === 1);
+                                                $artTipoCod    = (string)($art['tipo_recurso'] ?? 'procedimiento');
+                                                $artTipoLabel  = $etiquetasTipoRecurso[$artTipoCod] ?? ucfirst($artTipoCod);
+                                                $artFecha      = (string)($art['fecha_actualizacion'] ?? ($art['horaCreacion'] ?? ''));
+                                                $artKeywords   = trim((string)($art['palabras_clave'] ?? ''));
+                                            ?>
+                                            <tr data-kb-row data-kb-estado="<?= $artActivo ? 'activo' : 'inactivo' ?>">
+                                                <td><strong>KB-<?= str_pad((string)$artId, 3, '0', STR_PAD_LEFT) ?></strong></td>
+                                                <td>
+                                                    <strong><?= htmlspecialchars($art['titulo'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong>
+                                                    <?php if ($artKeywords !== ''): ?>
+                                                        <br><small class="tarjeta-meta"><?= htmlspecialchars($artKeywords, ENT_QUOTES, 'UTF-8') ?></small>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td><?= htmlspecialchars($art['categoria_nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                                <td><?= htmlspecialchars($artTipoLabel, ENT_QUOTES, 'UTF-8') ?></td>
+                                                <td>
+                                                    <span class="badge-estado <?= $artActivo ? 'badge-estado--resuelto' : 'badge-estado--abierto' ?>">
+                                                        <?= $artActivo ? 'Activo' : 'Inactivo' ?>
+                                                    </span>
+                                                </td>
+                                                <td><?= htmlspecialchars($artFecha, ENT_QUOTES, 'UTF-8') ?></td>
+                                                <td>
+                                                    <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                                                        <button type="button"
+                                                                class="btn-secundario btn-ver-conocimiento"
+                                                                data-doc-id="<?= $artId ?>"
+                                                                data-doc-titulo="<?= htmlspecialchars($art['titulo'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                                data-doc-categoria="<?= htmlspecialchars($art['categoria_nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                                data-doc-tipo="<?= htmlspecialchars($artTipoLabel, ENT_QUOTES, 'UTF-8') ?>"
+                                                                data-doc-keywords="<?= htmlspecialchars($artKeywords, ENT_QUOTES, 'UTF-8') ?>"
+                                                                data-doc-creador="<?= htmlspecialchars($art['creador_nombre'] ?? 'Equipo TI', ENT_QUOTES, 'UTF-8') ?>"
+                                                                data-doc-fecha="<?= htmlspecialchars($artFecha, ENT_QUOTES, 'UTF-8') ?>"
+                                                                data-doc-contenido="<?= htmlspecialchars($art['contenido'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                                            Ver
+                                                        </button>
+
+                                                        <?php if ($puedeGestionarConocimiento): ?>
+                                                            <button type="button"
+                                                                    class="btn-abrir-asignacion btn-editar-conocimiento"
+                                                                    data-doc-id="<?= $artId ?>"
+                                                                    data-doc-titulo="<?= htmlspecialchars($art['titulo'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                                                    data-doc-categoria-id="<?= (int)($art['id_categoria'] ?? 0) ?>"
+                                                                    data-doc-tipo-cod="<?= htmlspecialchars($artTipoCod, ENT_QUOTES, 'UTF-8') ?>"
+                                                                    data-doc-keywords="<?= htmlspecialchars($artKeywords, ENT_QUOTES, 'UTF-8') ?>"
+                                                                    data-doc-contenido="<?= htmlspecialchars($art['contenido'] ?? '', ENT_QUOTES, 'UTF-8') ?>">
+                                                                Editar
+                                                            </button>
+
+                                                            <form action="index.php?ruta=cambiar-estado-conocimiento" method="POST" style="display: inline;">
+                                                                <?= SecurityHelper::campoCsrf() ?>
+                                                                <input type="hidden" name="id_articulo" value="<?= $artId ?>">
+                                                                <input type="hidden" name="nuevo_estado" value="<?= $artActivo ? 0 : 1 ?>">
+                                                                <button type="submit" class="btn-secundario">
+                                                                    <?= $artActivo ? 'Desactivar' : 'Activar' ?>
+                                                                </button>
+                                                            </form>
+                                                        <?php endif; ?>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php else: ?>
+                                        <tr><td colspan="7">No hay artículos registrados en la Base de Conocimiento.</td></tr>
+                                    <?php endif; ?>
                                 </tbody>
                             </table>
                         </div>
                     </div>
 
-                    <div id="conocimiento-paso-form" class="paso-vista oculto">
-                        <div class="paso-acciones-top">
-                            <button type="button" class="btn-secundario" id="btn-volver-documentos">← Volver a documentos</button>
+                    <?php if ($puedeGestionarConocimiento): ?>
+                        <div id="conocimiento-paso-form" class="paso-vista oculto">
+                            <div class="paso-acciones-top">
+                                <button type="button" class="btn-secundario" id="btn-volver-documentos">← Volver a artículos</button>
+                            </div>
+
+                            <form id="form-conocimiento" action="index.php?ruta=crear-conocimiento" method="POST" class="form-bloque">
+                                <?= SecurityHelper::campoCsrf() ?>
+                                <input type="hidden" id="id_articulo_doc" name="id_articulo" value="">
+
+                                <h3 id="titulo-form-conocimiento">Registrar Artículo en Base de Conocimiento</h3>
+                                <div class="fila-campos">
+                                    <div class="grupo-input">
+                                        <label for="titulo_doc">Título del Artículo o Manual (5–200 caracteres)</label>
+                                        <input type="text" id="titulo_doc" name="titulo" minlength="5" maxlength="200" placeholder="Ej: Guía de restablecimiento de correo institucional" required>
+                                    </div>
+                                    <div class="grupo-input">
+                                        <label for="tipo_doc">Tipo de Recurso</label>
+                                        <select id="tipo_doc" name="tipo_recurso" required>
+                                            <option value="manual">Manual</option>
+                                            <option value="procedimiento" selected>Procedimiento</option>
+                                            <option value="faq">FAQ</option>
+                                            <option value="solucion_previa">Guía</option>
+                                        </select>
+                                    </div>
+                                    <div class="grupo-input">
+                                        <label for="cat_doc">Categoría Asociada</label>
+                                        <select id="cat_doc" name="id_categoria" required>
+                                            <?php foreach (($categorias ?? []) as $cat): ?>
+                                                <option value="<?= (int)$cat['id'] ?>">
+                                                    <?= htmlspecialchars($cat['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="grupo-input">
+                                    <label for="palabras_clave_doc">Palabras Clave <span>(separadas por comas, opcional)</span></label>
+                                    <input type="text" id="palabras_clave_doc" name="palabras_clave" maxlength="255" placeholder="Ej: correo, cuota, ldap, contraseña, wifi">
+                                </div>
+
+                                <div class="grupo-input">
+                                    <label for="contenido_doc">Contenido Técnico Oficial (mín. 20 caracteres, indexado para RAG)</label>
+                                    <textarea id="contenido_doc" name="contenido" rows="6" minlength="20" placeholder="Describe paso a paso el procedimiento oficial aprobado por el área TI..." required></textarea>
+                                </div>
+
+                                <button type="submit" id="btn-submit-conocimiento" class="btn-primario">Guardar en Base de Conocimiento</button>
+                            </form>
                         </div>
-
-                        <form id="form-conocimiento" action="#" method="POST" enctype="multipart/form-data" class="form-bloque">
-                            <h3>Registrar Documento o Procedimiento</h3>
-                            <div class="fila-campos">
-                                <div class="grupo-input">
-                                    <label for="titulo_doc">Título del Documento o Solución</label>
-                                    <input type="text" id="titulo_doc" name="titulo" required>
-                                </div>
-                                <div class="grupo-input">
-                                    <label for="tipo_doc">Tipo de Recurso</label>
-                                    <select id="tipo_doc" name="tipo_recurso" required>
-                                        <option value="manual">Manual Técnico</option>
-                                        <option value="procedimiento">Procedimiento Operativo</option>
-                                        <option value="faq">Pregunta Frecuente (FAQ)</option>
-                                        <option value="solucion_previa">Solución a Incidencia Anterior</option>
-                                    </select>
-                                </div>
-                                <div class="grupo-input">
-                                    <label for="cat_doc">Categoría Asociada</label>
-                                    <select id="cat_doc" name="id_categoria" required>
-                                        <option value="1">Restablecimiento de contraseña</option>
-                                        <option value="2">Alta o baja de permisos</option>
-                                        <option value="3">Cuota de correo llena</option>
-                                        <option value="5">Sin acceso a Wi-Fi</option>
-                                        <option value="7">Error en módulo o formulario</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="grupo-input">
-                                <label for="contenido_doc">Contenido en Texto (Para indexación del RAG)</label>
-                                <textarea id="contenido_doc" name="contenido_texto" rows="5" required></textarea>
-                            </div>
-
-                            <div class="grupo-input">
-                                <label for="archivo_doc">Archivo Adjunto (PDF, DOCX, TXT)</label>
-                                <input type="file" id="archivo_doc" name="archivo_adjunto">
-                            </div>
-
-                            <button type="submit">Guardar en Base de Conocimiento</button>
-                        </form>
-                    </div>
+                    <?php endif; ?>
                 </section>
             <?php endif; ?>
 
@@ -954,11 +1114,12 @@ $renderPrincipal = static function (array $cfg) use (
 
                         <div class="catalogo-panel-centrado is-draggable" draggable="true" data-card-key="cat-form">
                             <span class="drag-grip" aria-hidden="true">⋮⋮</span>
-                            <form id="cat-servicio" action="#" method="POST" class="caja-catalogo paso-vista" data-catalogo-label="Servicio TI">
+                            <form id="cat-servicio" action="index.php?ruta=crear-servicio" method="POST" class="caja-catalogo paso-vista" data-catalogo-label="Servicio TI">
+                                <?= SecurityHelper::campoCsrf() ?>
                                 <h3>Nuevo Servicio TI</h3>
                                 <div class="grupo-input">
                                     <label for="nom_servicio">Nombre del Servicio</label>
-                                    <input type="text" id="nom_servicio" name="nombre_servicio" required>
+                                    <input type="text" id="nom_servicio" name="nombre_servicio" maxlength="100" required>
                                 </div>
                                 <div class="grupo-input">
                                     <label for="desc_servicio">Descripción</label>
@@ -967,33 +1128,51 @@ $renderPrincipal = static function (array $cfg) use (
                                 <button type="submit">Agregar Servicio</button>
                             </form>
 
-                            <form id="cat-categoria" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Categoría">
+                            <form id="cat-categoria" action="index.php?ruta=crear-categoria" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Categoría">
+                                <?= SecurityHelper::campoCsrf() ?>
                                 <h3>Nueva Categoría de Incidencia</h3>
                                 <div class="grupo-input">
+                                    <label for="cat_id_servicio">Servicio Asociado</label>
+                                    <select id="cat_id_servicio" name="id_servicio" required>
+                                        <option value="" disabled selected>Seleccionar servicio...</option>
+                                        <?php foreach (($servicios ?? []) as $srv): ?>
+                                            <option value="<?= (int)$srv['id'] ?>">
+                                                <?= htmlspecialchars($srv['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="grupo-input">
                                     <label for="nom_categoria">Nombre de Categoría</label>
-                                    <input type="text" id="nom_categoria" name="nombre_categoria" required>
+                                    <input type="text" id="nom_categoria" name="nombre_categoria" maxlength="100" required>
                                 </div>
                                 <button type="submit">Agregar Categoría</button>
                             </form>
 
-                            <form id="cat-prioridad" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Prioridad">
+                            <form id="cat-prioridad" action="index.php?ruta=crear-prioridad" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Prioridad">
+                                <?= SecurityHelper::campoCsrf() ?>
                                 <h3>Nivel de Prioridad</h3>
                                 <div class="grupo-input">
                                     <label for="nom_prioridad">Nombre (Ej. Crítica, Alta)</label>
-                                    <input type="text" id="nom_prioridad" name="nombre_prioridad" required>
+                                    <input type="text" id="nom_prioridad" name="nombre_prioridad" maxlength="30" required>
                                 </div>
                                 <div class="grupo-input">
                                     <label for="tiempo_sla">Tiempo de Respuesta (Horas)</label>
-                                    <input type="number" id="tiempo_sla" name="horas_sla" required>
+                                    <input type="number" id="tiempo_sla" name="horas_sla" min="1" max="720" required>
+                                </div>
+                                <div class="grupo-input">
+                                    <label for="color_prioridad">Color Identificador</label>
+                                    <input type="color" id="color_prioridad" name="color_prioridad" value="#2563EB" required>
                                 </div>
                                 <button type="submit">Agregar Prioridad</button>
                             </form>
 
-                            <form id="cat-estado" action="#" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Estado">
+                            <form id="cat-estado" action="index.php?ruta=crear-estado" method="POST" class="caja-catalogo paso-vista oculto" data-catalogo-label="Estado">
+                                <?= SecurityHelper::campoCsrf() ?>
                                 <h3>Estado de Ticket</h3>
                                 <div class="grupo-input">
                                     <label for="nom_estado">Nombre del Estado</label>
-                                    <input type="text" id="nom_estado" name="nombre_estado" required>
+                                    <input type="text" id="nom_estado" name="nombre_estado" maxlength="50" required>
                                 </div>
                                 <button type="submit">Agregar Estado</button>
                             </form>
@@ -1040,6 +1219,7 @@ $renderPrincipal = static function (array $cfg) use (
                                                 </td>
                                                 <td>
                                                     <form action="index.php?ruta=cambiar-estado-usuario" method="POST">
+                                                        <?= SecurityHelper::campoCsrf() ?>
                                                         <input type="hidden" name="id_usuario" value="<?= (int)$u['id'] ?>">
                                                         <button type="submit"><?= (($u['estado'] ?? '') === 'Activo') ? 'Desactivar' : 'Activar' ?></button>
                                                     </form>
@@ -1062,6 +1242,7 @@ $renderPrincipal = static function (array $cfg) use (
                         <div class="tarjeta-centrada-form">
                             <h3>Registrar Nuevo Usuario</h3>
                             <form action="index.php?ruta=crear-usuario" method="POST">
+                                <?= SecurityHelper::campoCsrf() ?>
                                 <div class="fila-campos">
                                     <div class="grupo-input">
                                         <label for="usu_nombre">Nombre Completo</label>
@@ -1072,16 +1253,17 @@ $renderPrincipal = static function (array $cfg) use (
                                         <input type="email" id="usu_correo" name="correo" required>
                                     </div>
                                     <div class="grupo-input">
-                                        <label for="usu_clave">Contraseña</label>
-                                        <input type="password" id="usu_clave" name="password" required>
+                                        <label for="usu_clave">Contraseña (mín. 8 caracteres)</label>
+                                        <input type="password" id="usu_clave" name="password" minlength="8" required>
                                     </div>
                                     <div class="grupo-input">
                                         <label for="usu_rol">Rol en el Sistema</label>
                                         <select id="usu_rol" name="id_rol" required>
-                                            <option value="1">Solicitante</option>
-                                            <option value="2">Supervisor</option>
-                                            <option value="3">Técnico</option>
-                                            <option value="4">Administrador</option>
+                                            <?php foreach (($roles ?? []) as $rolItem): ?>
+                                                <option value="<?= (int)$rolItem['id'] ?>">
+                                                    <?= htmlspecialchars($rolItem['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                                                </option>
+                                            <?php endforeach; ?>
                                         </select>
                                     </div>
                                 </div>
@@ -1100,7 +1282,7 @@ $renderPrincipal = static function (array $cfg) use (
                     </div>
 
                     <div class="filtros-auditoria">
-                        <form id="form-filtros-auditoria" action="#" method="GET" class="fila-campos">
+                        <form id="form-filtros-auditoria" onsubmit="return false;" class="fila-campos">
                             <input type="date" id="auditoria-fecha-inicio" name="fecha_inicio" aria-label="Fecha inicio">
                             <input type="date" id="auditoria-fecha-fin" name="fecha_fin" aria-label="Fecha fin">
                             <select id="auditoria-filtro-ia" name="filtro_decision_ia" aria-label="Filtro decisión IA">
@@ -1121,7 +1303,7 @@ $renderPrincipal = static function (array $cfg) use (
                                     <th>Usuario / Técnico</th>
                                     <th>Módulo / Ticket</th>
                                     <th>Acción Realizada</th>
-                                    <th>Evaluación Recomendación IA</th>
+                                    <th>Transición de Estado</th>
                                 </tr>
                             </thead>
                             <tbody id="tabla-auditoria">
@@ -1132,7 +1314,7 @@ $renderPrincipal = static function (array $cfg) use (
                                             <td><?= htmlspecialchars($h['usuario_nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
                                             <td><strong><?= htmlspecialchars($h['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong></td>
                                             <td><?= htmlspecialchars($h['comentario_cambio'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
-                                            <td>-</td>
+                                            <td><?= htmlspecialchars(($h['estado_anterior'] ?? '') . ' → ' . ($h['estado_nuevo'] ?? ''), ENT_QUOTES, 'UTF-8') ?></td>
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>
@@ -1140,6 +1322,78 @@ $renderPrincipal = static function (array $cfg) use (
                                 <?php endif; ?>
                             </tbody>
                         </table>
+                    </div>
+
+                    <div style="margin-top: 28px;">
+                        <div class="modulo-header-centrado" style="margin-bottom: 14px;">
+                            <h3>Evaluaciones y Trazas del Asistente IA (RAG vs. Línea Base)</h3>
+                            <p class="modulo-subtitulo">
+                                Consultas: <strong><?= (int)($metricasIa['total'] ?? 0) ?></strong> ·
+                                Aceptación directa: <strong><?= ($metricasIa['tasa_aceptacion'] ?? null) !== null ? htmlspecialchars((string)$metricasIa['tasa_aceptacion'], ENT_QUOTES, 'UTF-8') . '%' : 'Sin datos' ?></strong> ·
+                                Adopción (aceptada + modificada): <strong><?= ($metricasIa['tasa_adopcion_total'] ?? null) !== null ? htmlspecialchars((string)$metricasIa['tasa_adopcion_total'], ENT_QUOTES, 'UTF-8') . '%' : 'Sin datos' ?></strong> ·
+                                Latencia Con RAG: <strong><?= ($metricasIa['latencia_con_rag_ms'] ?? null) !== null ? (int)$metricasIa['latencia_con_rag_ms'] . ' ms' : '—' ?></strong> ·
+                                Sin RAG: <strong><?= ($metricasIa['latencia_sin_rag_ms'] ?? null) !== null ? (int)$metricasIa['latencia_sin_rag_ms'] . ' ms' : '—' ?></strong>
+                            </p>
+                        </div>
+
+                        <div class="tabla-contenedor">
+                            <table class="tabla-datos">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha / Hora</th>
+                                        <th>Ticket</th>
+                                        <th>Técnico</th>
+                                        <th>Modo</th>
+                                        <th>Modelo</th>
+                                        <th>Latencia</th>
+                                        <th>Fuentes Recuperadas</th>
+                                        <th>Decisión IA</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-auditoria-ia">
+                                    <?php if (!empty($evaluacionesIa)): ?>
+                                        <?php foreach ($evaluacionesIa as $ev): ?>
+                                            <?php
+                                                $fuentesArr = json_decode((string)($ev['fuentes_recuperadas_json'] ?? '[]'), true);
+                                                $fuentesTxt = 'Sin fuentes (Línea Base)';
+                                                if (is_array($fuentesArr) && !empty($fuentesArr)) {
+                                                    $etiquetasF = [];
+                                                    foreach ($fuentesArr as $f) {
+                                                        $codF = $f['codigo'] ?? '';
+                                                        $titF = $f['titulo'] ?? '';
+                                                        $etiquetasF[] = trim(($codF !== '' ? "{$codF}: " : '') . $titF);
+                                                    }
+                                                    $fuentesTxt = implode(' | ', $etiquetasF);
+                                                } elseif (($ev['modo_evaluacion'] ?? '') === 'con_rag') {
+                                                    $fuentesTxt = 'Sin coincidencias en BD';
+                                                }
+
+                                                $decEv = (string)($ev['decision_tecnico'] ?? 'pendiente');
+                                                $badgeDec = $decEv === 'aceptada'
+                                                    ? 'badge-estado--resuelto'
+                                                    : ($decEv === 'modificada' ? 'badge-estado--proceso' : 'badge-estado--abierto');
+                                            ?>
+                                            <tr>
+                                                <td><?= htmlspecialchars($ev['horaCreacion'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                                <td><strong><?= htmlspecialchars($ev['codigo_ticket'] ?? '', ENT_QUOTES, 'UTF-8') ?></strong></td>
+                                                <td><?= htmlspecialchars($ev['tecnico_nombre'] ?? '', ENT_QUOTES, 'UTF-8') ?></td>
+                                                <td><?= ($ev['modo_evaluacion'] ?? 'con_rag') === 'con_rag' ? 'Con RAG' : 'Sin RAG' ?></td>
+                                                <td><code><?= htmlspecialchars($ev['modelo_ia'] ?? '', ENT_QUOTES, 'UTF-8') ?></code></td>
+                                                <td><?= (int)($ev['latencia_ms'] ?? 0) ?> ms</td>
+                                                <td><?= htmlspecialchars($fuentesTxt, ENT_QUOTES, 'UTF-8') ?></td>
+                                                <td>
+                                                    <span class="badge-estado <?= $badgeDec ?>">
+                                                        <?= htmlspecialchars(ucfirst($decEv), ENT_QUOTES, 'UTF-8') ?>
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php else: ?>
+                                        <tr><td colspan="8">Aún no se han registrado consultas al Asistente IA.</td></tr>
+                                    <?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 </section>
             <?php endif; ?>
@@ -1165,6 +1419,14 @@ $renderPrincipal = static function (array $cfg) use (
         <h3>Evidencias de la Incidencia</h3>
         <p>Revisa los archivos asociados al ticket en el directorio <code>uploads/</code>.</p>
         <button type="button" class="btn-primario" onclick="document.getElementById('modal-sin-adjunto').close();" style="width: 100%;">Cerrar</button>
+    </dialog>
+
+    <dialog id="modal-ver-conocimiento" class="panel-dialog" style="max-width: 640px;">
+        <h3 id="kb-modal-titulo">Detalle del Artículo</h3>
+        <p class="tarjeta-meta" id="kb-modal-meta" style="margin-bottom: 12px;"></p>
+        <div class="caja-texto-lectura" id="kb-modal-contenido" style="white-space: pre-wrap; max-height: 320px; overflow-y: auto; margin-bottom: 14px;"></div>
+        <p class="tarjeta-meta" id="kb-modal-keywords" style="margin-bottom: 16px;"></p>
+        <button type="button" class="btn-primario" onclick="document.getElementById('modal-ver-conocimiento').close();" style="width: 100%;">Cerrar</button>
     </dialog>
 
     <?php

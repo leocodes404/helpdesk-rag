@@ -5,10 +5,15 @@ require_once __DIR__ . '/../../config/conexion.php';
 require_once __DIR__ . '/../models/TicketModel.php';
 require_once __DIR__ . '/../models/UsuarioModel.php';
 require_once __DIR__ . '/../models/HistorialModel.php';
+require_once __DIR__ . '/../models/CatalogoModel.php';
+require_once __DIR__ . '/../models/ConocimientoModel.php';
+require_once __DIR__ . '/../models/EvaluacionIaModel.php';
+require_once __DIR__ . '/../services/SecurityHelper.php';
 
 class PanelController {
     public static function mostrar(): void {
         if (empty($_SESSION['usuario_id'])) {
+            $_SESSION['auth_error'] = 'Tu sesión expiró o debes iniciar sesión para acceder al panel.';
             header('Location: index.php?ruta=login');
             exit;
         }
@@ -32,40 +37,93 @@ class PanelController {
         $panelError = $_SESSION['panel_error'] ?? null;
         unset($_SESSION['panel_exito'], $_SESSION['panel_error']);
 
-        $tickets   = [];
-        $tecnicos  = [];
-        $usuarios  = [];
-        $historial = [];
-        $roles     = [];
-        $metricas  = ['abiertos' => 0, 'en_proceso' => 0, 'resueltos' => 0];
+        $tickets     = [];
+        $tecnicos    = [];
+        $usuarios    = [];
+        $historial   = [];
+        $roles       = [];
+        $servicios             = [];
+        $categorias            = [];
+        $prioridades           = [];
+        $estados               = [];
+        $articulosConocimiento = [];
+        $evaluacionesIa        = [];
+        $metricasIa            = [
+            'total'                => 0,
+            'evaluadas'            => 0,
+            'aceptada'             => 0,
+            'modificada'           => 0,
+            'descartada'           => 0,
+            'pendiente'            => 0,
+            'tasa_aceptacion'      => null,
+            'tasa_adopcion_total'  => null,
+            'latencia_promedio_ms' => null,
+            'total_con_rag'        => 0,
+            'total_sin_rag'        => 0,
+            'latencia_con_rag_ms'  => null,
+            'latencia_sin_rag_ms'  => null,
+        ];
+        $metricas              = ['abiertos' => 0, 'en_proceso' => 0, 'resueltos' => 0];
 
         try {
-            $pdo            = Conexion::getConexion();
-            $ticketModel    = new TicketModel($pdo);
-            $usuarioModel   = new UsuarioModel($pdo);
-            $historialModel = new HistorialModel($pdo);
+            $pdo               = Conexion::getConexion();
+            $ticketModel       = new TicketModel($pdo);
+            $usuarioModel      = new UsuarioModel($pdo);
+            $historialModel    = new HistorialModel($pdo);
+            $catalogoModel     = new CatalogoModel($pdo);
+            $conocimientoModel = new ConocimientoModel($pdo);
+            $evaluacionIaModel = new EvaluacionIaModel($pdo);
+
+            // Catálogos dinámicos desde MySQL (reemplazan selects hardcodeados)
+            $servicios   = $catalogoModel->listarServicios();
+            $categorias  = $catalogoModel->listarCategorias();
+            $prioridades = $catalogoModel->listarPrioridades();
+            $estados     = $catalogoModel->listarEstados();
 
             if ($esAdmin) {
-                $tickets   = $ticketModel->listarTodosParaGestion();
-                $tecnicos  = $usuarioModel->listarTecnicosActivos();
-                $usuarios  = $usuarioModel->listarTodos();
-                $roles     = $usuarioModel->obtenerRoles();
-                $historial = $historialModel->listarRecientes(50);
+                $tickets               = $ticketModel->listarTodosParaGestion();
+                $tecnicos              = $usuarioModel->listarTecnicosActivos();
+                $usuarios              = $usuarioModel->listarTodos();
+                $roles                 = $usuarioModel->obtenerRoles();
+                $historial             = $historialModel->listarRecientes(50);
+                $articulosConocimiento = $conocimientoModel->listarTodos();
+                $evaluacionesIa        = $evaluacionIaModel->listarRecientes(30);
+                $metricasIa            = $evaluacionIaModel->obtenerMetricas();
             } elseif ($esSupervisor) {
-                $tickets   = $ticketModel->listarTodosParaGestion();
-                $tecnicos  = $usuarioModel->listarTecnicosActivos();
-                $historial = $historialModel->listarRecientes(50);
+                $tickets               = $ticketModel->listarTodosParaGestion();
+                $tecnicos              = $usuarioModel->listarTecnicosActivos();
+                $historial             = $historialModel->listarRecientes(50);
+                $articulosConocimiento = $conocimientoModel->listarTodos();
+                $evaluacionesIa        = $evaluacionIaModel->listarRecientes(30);
+                $metricasIa            = $evaluacionIaModel->obtenerMetricas();
             } elseif ($esTecnico) {
-                // El técnico solo ve los tickets asignados a él
-                $tickets = $ticketModel->listarPorTecnicoAsignado($idUsuario);
+                // El técnico ve sus tickets asignados y la Base de Conocimiento activa en modo lectura
+                $tickets               = $ticketModel->listarPorTecnicoAsignado($idUsuario);
+                $articulosConocimiento = $conocimientoModel->listarActivos();
+                $metricasIa            = $evaluacionIaModel->obtenerMetricas();
             } else {
                 // El solicitante solo ve los tickets que ha registrado
                 $tickets = $ticketModel->listarPorSolicitante($idUsuario);
             }
 
+            // Adjuntar evidencias reales por ticket sin consultas N+1
+            if (!empty($tickets)) {
+                $idsTickets = array_column($tickets, 'id');
+                $evidenciasMapa = $ticketModel->listarEvidenciasPorTickets($idsTickets);
+                foreach ($tickets as &$t) {
+                    $tid = (int)($t['id'] ?? 0);
+                    $t['evidencias'] = $evidenciasMapa[$tid] ?? [];
+                }
+                unset($t);
+            }
+
             $metricas = self::calcularMetricas($tickets);
         } catch (Throwable $e) {
-            $panelError = "Error al cargar los datos del panel: " . $e->getMessage();
+            if (SecurityHelper::esErrorConexionBd($e)) {
+                throw $e;
+            }
+            SecurityHelper::registrarError('PanelController::mostrar', $e);
+            $panelError = "No fue posible cargar completamente los datos del panel. Intenta recargar en unos momentos.";
         }
 
         require __DIR__ . '/../../views/erp/panel.php';

@@ -2600,7 +2600,7 @@ html[data-theme="dark"],
     color: #FCA5A5;
 }
 
-/* Robot de Registro / Confirmación (animacion.html) */
+/* Robot de Registro / Confirmación */
 .robot-svg.robot-exito {
     --tamano: 260px;
     width: min(100%, var(--tamano));

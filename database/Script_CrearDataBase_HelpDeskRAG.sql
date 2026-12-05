@@ -125,3 +125,40 @@ CREATE TABLE IF NOT EXISTS DiagnosticoSoluciones (
     CONSTRAINT fk_diagnostico_tickets FOREIGN KEY (id_ticket) REFERENCES Tickets(id) ON DELETE CASCADE,
     CONSTRAINT fk_diagnostico_tecnico FOREIGN KEY (id_tecnico) REFERENCES Usuarios(id)
 ) ENGINE=InnoDB;
+
+-- 12. Tabla BaseConocimiento (Artículos, manuales y FAQs oficiales para el pipeline RAG)
+CREATE TABLE IF NOT EXISTS BaseConocimiento (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_categoria INT NOT NULL,
+    id_usuario_creador INT NOT NULL,
+    titulo VARCHAR(200) NOT NULL,
+    tipo_recurso ENUM('manual', 'procedimiento', 'faq', 'solucion_previa') NOT NULL DEFAULT 'procedimiento',
+    contenido TEXT NOT NULL,
+    palabras_clave VARCHAR(255) NULL,
+    ruta_archivo VARCHAR(255) NULL,
+    estado TINYINT(1) NOT NULL DEFAULT 1,
+    horaCreacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    horaModificar TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+    FULLTEXT KEY ft_conocimiento_busqueda (titulo, contenido, palabras_clave),
+    CONSTRAINT fk_conocimiento_categoria FOREIGN KEY (id_categoria) REFERENCES Categorias(id) ON UPDATE CASCADE,
+    CONSTRAINT fk_conocimiento_usuario FOREIGN KEY (id_usuario_creador) REFERENCES Usuarios(id) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 13. Tabla EvaluacionesIA (Trazas, latencia y decisiones Human-in-the-Loop del Asistente RAG)
+CREATE TABLE IF NOT EXISTS EvaluacionesIA (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_ticket INT NOT NULL,
+    id_usuario_tecnico INT NOT NULL,
+    modo_evaluacion ENUM('sin_rag', 'con_rag') NOT NULL DEFAULT 'con_rag',
+    consulta_anonimizada TEXT NOT NULL,
+    fuentes_recuperadas_json TEXT NULL,
+    respuesta_generada TEXT NOT NULL,
+    categoria_sugerida VARCHAR(100) NULL,
+    prioridad_sugerida VARCHAR(50) NULL,
+    modelo_ia VARCHAR(80) NOT NULL,
+    latencia_ms INT NOT NULL,
+    decision_tecnico ENUM('pendiente', 'aceptada', 'modificada', 'descartada') NOT NULL DEFAULT 'pendiente',
+    horaCreacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_eval_ia_ticket FOREIGN KEY (id_ticket) REFERENCES Tickets(id) ON DELETE CASCADE,
+    CONSTRAINT fk_eval_ia_tecnico FOREIGN KEY (id_usuario_tecnico) REFERENCES Usuarios(id) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
