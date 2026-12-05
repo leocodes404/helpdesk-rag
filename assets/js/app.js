@@ -170,6 +170,11 @@ document.addEventListener("DOMContentLoaded", () => {
         if (id === "modulo-conocimiento") toggleSubVista("conocimiento-paso-lista", "conocimiento-paso-form");
         if (id === "modulo-usuarios") toggleSubVista("usuarios-paso-lista", "usuarios-paso-form");
 
+        if (typeof hideIdleHints === "function") {
+            hideIdleHints(false);
+            scheduleIdleHint(true);
+        }
+
         animarContadores(vista);
         cerrarDrawerMovil();
     };
@@ -223,24 +228,238 @@ document.addEventListener("DOMContentLoaded", () => {
         backdrop.addEventListener("click", cerrarDrawerMovil);
     }
 
-    // Asistente flotante TOTO
+    // Asistente flotante TOTO (clic para abrir + arrastrable por toda la pantalla)
+    const totoWidget = document.getElementById("toto-panel-widget");
     const btnTotoFab = document.getElementById("btn-toto-fab");
     const totoPopover = document.getElementById("toto-panel-popover");
     const btnCerrarToto = document.getElementById("btn-cerrar-toto");
     const btnTotoIr = document.getElementById("btn-toto-ir");
+    const totoIdleBubble = document.getElementById("toto-idle-bubble");
+    const totoIdleBubbleText = document.getElementById("toto-idle-bubble-text");
+    const btnCerrarTotoIdle = document.getElementById("btn-cerrar-toto-idle");
+
+    const totoCatBubble = document.getElementById("toto-catalogo-bubble");
+    const totoCatBubbleText = document.getElementById("toto-catalogo-bubble-text");
+    const btnCerrarTotoCatBubble = document.getElementById("btn-cerrar-toto-cat-bubble");
+
+    let totoJustDragged = false;
+    let cardJustDragged = false;
 
     const toggleTotoPopover = (abrir) => {
         if (!totoPopover || !btnTotoFab) return;
         const mostrar = typeof abrir === "boolean" ? abrir : totoPopover.classList.contains("oculto");
         totoPopover.classList.toggle("oculto", !mostrar);
         btnTotoFab.setAttribute("aria-expanded", mostrar ? "true" : "false");
+        if (mostrar) hideIdleHints(false);
     };
 
     if (btnTotoFab && totoPopover) {
-        btnTotoFab.addEventListener("click", () => toggleTotoPopover());
+        btnTotoFab.addEventListener("click", () => {
+            if (totoJustDragged) {
+                totoJustDragged = false;
+                return;
+            }
+            toggleTotoPopover();
+        });
         if (btnCerrarToto) btnCerrarToto.addEventListener("click", () => toggleTotoPopover(false));
         if (btnTotoIr) btnTotoIr.addEventListener("click", () => toggleTotoPopover(false));
     }
+
+    // Arrastrar libremente al TOTO flotante por la pantalla
+    if (totoWidget && btnTotoFab) {
+        const TOTO_POS_KEY = "helpdesk-toto-pos";
+        const aplicarPosicionToto = (left, top) => {
+            const rect = totoWidget.getBoundingClientRect();
+            const w = rect.width || 70;
+            const h = rect.height || 70;
+            const maxLeft = Math.max(12, window.innerWidth - w - 12);
+            const maxTop = Math.max(12, window.innerHeight - h - 12);
+            const clampedLeft = Math.min(Math.max(12, left), maxLeft);
+            const clampedTop = Math.min(Math.max(12, top), maxTop);
+
+            totoWidget.style.left = `${clampedLeft}px`;
+            totoWidget.style.top = `${clampedTop}px`;
+            totoWidget.style.right = "auto";
+            totoWidget.style.bottom = "auto";
+            totoWidget.classList.toggle("align-left", clampedLeft < window.innerWidth / 2);
+            return { left: clampedLeft, top: clampedTop };
+        };
+
+        try {
+            const guardada = JSON.parse(localStorage.getItem(TOTO_POS_KEY) || "null");
+            if (guardada && typeof guardada.left === "number" && typeof guardada.top === "number") {
+                aplicarPosicionToto(guardada.left, guardada.top);
+            }
+        } catch {
+            // Ignorar almacenamiento inválido
+        }
+
+        let dragInicioX = 0;
+        let dragInicioY = 0;
+        let widgetInicioLeft = 0;
+        let widgetInicioTop = 0;
+        let arrastrandoToto = false;
+        let movioToto = false;
+
+        btnTotoFab.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0 && e.pointerType === "mouse") return;
+            const rect = totoWidget.getBoundingClientRect();
+            dragInicioX = e.clientX;
+            dragInicioY = e.clientY;
+            widgetInicioLeft = rect.left;
+            widgetInicioTop = rect.top;
+            arrastrandoToto = true;
+            movioToto = false;
+            btnTotoFab.setPointerCapture(e.pointerId);
+        });
+
+        btnTotoFab.addEventListener("pointermove", (e) => {
+            if (!arrastrandoToto) return;
+            const dx = e.clientX - dragInicioX;
+            const dy = e.clientY - dragInicioY;
+            if (!movioToto && Math.hypot(dx, dy) > 6) {
+                movioToto = true;
+                totoWidget.classList.add("is-moving");
+            }
+            if (movioToto) {
+                aplicarPosicionToto(widgetInicioLeft + dx, widgetInicioTop + dy);
+            }
+        });
+
+        const finalizarDragToto = (e) => {
+            if (!arrastrandoToto) return;
+            arrastrandoToto = false;
+            totoWidget.classList.remove("is-moving");
+            if (btnTotoFab.hasPointerCapture(e.pointerId)) {
+                btnTotoFab.releasePointerCapture(e.pointerId);
+            }
+            if (movioToto) {
+                totoJustDragged = true;
+                const rect = totoWidget.getBoundingClientRect();
+                try {
+                    localStorage.setItem(TOTO_POS_KEY, JSON.stringify({ left: rect.left, top: rect.top }));
+                } catch {
+                    // Sin persistencia si storage está bloqueado
+                }
+            }
+        };
+
+        btnTotoFab.addEventListener("pointerup", finalizarDragToto);
+        btnTotoFab.addEventListener("pointercancel", finalizarDragToto);
+
+        window.addEventListener("resize", () => {
+            if (totoWidget.style.left) {
+                const rect = totoWidget.getBoundingClientRect();
+                aplicarPosicionToto(rect.left, rect.top);
+            }
+        });
+    }
+
+    // Indicaciones por inactividad de TOTO (si pasa tiempo sin llenar o sin actividad)
+    let idleHintTimer = null;
+    let idleHintDismissed = false;
+
+    function getMensajeContextualToto() {
+        const vistaActiva = Array.from(vistas).find((v) => !v.classList.contains("oculto"));
+        if (!vistaActiva) return null;
+        const id = vistaActiva.id;
+
+        if (id === "modulo-principal") {
+            return "Tip: haz clic en cualquier cuadro para ver sus tickets, o arrástralos para acomodarlos a tu gusto.";
+        }
+        if (id === "modulo-supervisor") {
+            const enAsignar = supPasoAsignar && !supPasoAsignar.classList.contains("oculto");
+            return enAsignar
+                ? "¿Sin completar la asignación? Elige un técnico y la prioridad para confirmar."
+                : "Selecciona un ticket de la bandeja y pulsa 'Asignar →' para continuar.";
+        }
+        if (id === "modulo-tecnico") {
+            if (tecFormWrap && !tecFormWrap.classList.contains("oculto")) {
+                return "¿Falta llenar la solución? Escribe el diagnóstico o pulsa 'Usar esta solución' en TOTO.";
+            }
+            if (tecPasoDetalle && !tecPasoDetalle.classList.contains("oculto")) {
+                return "Consulta a TOTO para obtener una propuesta o pulsa 'Modificar / Registrar Solución'.";
+            }
+            return "Elige un ticket de la lista para ver su detalle y trabajar con TOTO.";
+        }
+        if (id === "modulo-conocimiento") {
+            const formVisible = !document.getElementById("conocimiento-paso-form")?.classList.contains("oculto");
+            return formVisible
+                ? "¿Aún sin llenar? Completa título, categoría y contenido para indexarlo en el RAG."
+                : "Pulsa '+ Registrar Documento' para añadir un nuevo manual o guía.";
+        }
+        if (id === "modulo-usuarios") {
+            const formVisible = !document.getElementById("usuarios-paso-form")?.classList.contains("oculto");
+            return formVisible
+                ? "Completa nombre, correo, contraseña y rol para registrar la nueva cuenta."
+                : "Administra usuarios activos o pulsa '+ Nuevo Usuario' para crear uno.";
+        }
+        if (id === "modulo-catalogos") {
+            return "¿Aún sin llenar? Escribe el nombre en el cuadro del formulario y presiona Agregar.";
+        }
+        return null;
+    }
+
+    function hideIdleHints(userDismissed = false) {
+        if (userDismissed) idleHintDismissed = true;
+        if (totoIdleBubble) {
+            totoIdleBubble.classList.remove("is-visible");
+            totoIdleBubble.classList.add("oculto-colapsado");
+            totoIdleBubble.setAttribute("aria-hidden", "true");
+        }
+        if (totoCatBubble) {
+            totoCatBubble.classList.remove("is-visible");
+            totoCatBubble.classList.add("oculto-colapsado");
+            totoCatBubble.setAttribute("aria-hidden", "true");
+        }
+        if (btnTotoFab) btnTotoFab.classList.remove("is-highlighted");
+    }
+
+    function showIdleHints() {
+        if (idleHintDismissed) return;
+        if (totoPopover && !totoPopover.classList.contains("oculto")) return;
+
+        const msg = getMensajeContextualToto();
+        if (!msg) return;
+
+        const enCatalogos = !document.getElementById("modulo-catalogos")?.classList.contains("oculto");
+        if (enCatalogos && totoCatBubble && totoCatBubbleText) {
+            totoCatBubbleText.textContent = msg;
+            totoCatBubble.classList.remove("oculto-colapsado");
+            requestAnimationFrame(() => totoCatBubble.classList.add("is-visible"));
+            totoCatBubble.setAttribute("aria-hidden", "false");
+            const totoCatImg = document.getElementById("toto-catalogo-img");
+            if (totoCatImg) totoCatImg.setAttribute("src", TOTO_POSES.curioso);
+            return;
+        }
+
+        if (totoIdleBubble && totoIdleBubbleText) {
+            totoIdleBubbleText.textContent = msg;
+            totoIdleBubble.classList.remove("oculto-colapsado");
+            requestAnimationFrame(() => totoIdleBubble.classList.add("is-visible"));
+            totoIdleBubble.setAttribute("aria-hidden", "false");
+            if (btnTotoFab) btnTotoFab.classList.add("is-highlighted");
+        }
+    }
+
+    function scheduleIdleHint(resetDismissed = false) {
+        if (resetDismissed) idleHintDismissed = false;
+        if (idleHintTimer) clearTimeout(idleHintTimer);
+        if (idleHintDismissed) return;
+        idleHintTimer = setTimeout(showIdleHints, 5500);
+    }
+
+    if (btnCerrarTotoIdle) btnCerrarTotoIdle.addEventListener("click", () => hideIdleHints(true));
+    if (btnCerrarTotoCatBubble) btnCerrarTotoCatBubble.addEventListener("click", () => hideIdleHints(true));
+
+    document.addEventListener("input", () => {
+        hideIdleHints(false);
+        scheduleIdleHint(false);
+    });
+    document.addEventListener("change", () => {
+        hideIdleHints(false);
+        scheduleIdleHint(false);
+    });
 
     // Delegación global de clics para botones y navegación
     document.addEventListener("click", (evento) => {
@@ -255,6 +474,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         const gotoTrigger = evento.target.closest("[data-goto-module]");
         if (gotoTrigger) {
+            if (cardJustDragged) {
+                cardJustDragged = false;
+                return;
+            }
             const id = gotoTrigger.getAttribute("data-goto-module");
             if (id && document.getElementById(id)) {
                 evento.preventDefault();
@@ -623,6 +846,85 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         });
     }
+
+    // Cuadros y paneles movibles por arrastrar y soltar (con guardado de orden)
+    document.querySelectorAll("[data-sortable-group]").forEach((grupo) => {
+        const groupKey = grupo.getAttribute("data-sortable-group");
+        const storageKey = `helpdesk-sort-${groupKey}`;
+
+        try {
+            const ordenGuardado = JSON.parse(localStorage.getItem(storageKey) || "null");
+            if (Array.isArray(ordenGuardado)) {
+                ordenGuardado.forEach((key) => {
+                    const item = grupo.querySelector(`:scope > [data-card-key="${key}"]`);
+                    if (item) grupo.appendChild(item);
+                });
+            }
+        } catch {
+            // Ignorar orden inválido
+        }
+
+        let itemArrastrado = null;
+
+        grupo.addEventListener("dragstart", (e) => {
+            if (e.target.closest("input, textarea, select, button, a")) {
+                e.preventDefault();
+                return;
+            }
+            const card = e.target.closest("[data-card-key]");
+            if (!card || card.parentElement !== grupo) return;
+            itemArrastrado = card;
+            card.classList.add("is-dragging");
+            if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", card.getAttribute("data-card-key") || "");
+            }
+        });
+
+        grupo.addEventListener("dragover", (e) => {
+            if (!itemArrastrado) return;
+            e.preventDefault();
+            const destino = e.target.closest("[data-card-key]");
+            grupo.querySelectorAll(".is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+            if (destino && destino !== itemArrastrado && destino.parentElement === grupo) {
+                destino.classList.add("is-drop-target");
+            }
+        });
+
+        grupo.addEventListener("drop", (e) => {
+            if (!itemArrastrado) return;
+            e.preventDefault();
+            const destino = e.target.closest("[data-card-key]");
+            grupo.querySelectorAll(".is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+            if (!destino || destino === itemArrastrado || destino.parentElement !== grupo) return;
+
+            const hijos = Array.from(grupo.children);
+            const idxOrigen = hijos.indexOf(itemArrastrado);
+            const idxDestino = hijos.indexOf(destino);
+            if (idxOrigen < idxDestino) {
+                grupo.insertBefore(itemArrastrado, destino.nextSibling);
+            } else {
+                grupo.insertBefore(itemArrastrado, destino);
+            }
+
+            cardJustDragged = true;
+            setTimeout(() => { cardJustDragged = false; }, 160);
+
+            const nuevoOrden = Array.from(grupo.querySelectorAll(":scope > [data-card-key]"))
+                .map((el) => el.getAttribute("data-card-key"));
+            try {
+                localStorage.setItem(storageKey, JSON.stringify(nuevoOrden));
+            } catch {
+                // Ignorar si storage está deshabilitado
+            }
+        });
+
+        grupo.addEventListener("dragend", () => {
+            if (itemArrastrado) itemArrastrado.classList.remove("is-dragging");
+            grupo.querySelectorAll(".is-drop-target").forEach((el) => el.classList.remove("is-drop-target"));
+            itemArrastrado = null;
+        });
+    });
 
     // Inicializar la vista activa DESPUÉS de registrar todas las variables y listeners
     if (vistas.length) {

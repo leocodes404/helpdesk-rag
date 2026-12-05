@@ -87,10 +87,12 @@ $renderPrincipal = static function (array $cfg) use (
             <p class="modulo-subtitulo"><?= htmlspecialchars($cfg['subtitulo'], ENT_QUOTES, 'UTF-8') ?></p>
         </div>
 
-        <div class="tarjetas-metricas">
+        <div class="tarjetas-metricas" data-sortable-group="metricas">
             <div class="tarjeta tarjeta--abiertos tarjeta-interactiva" role="button" tabindex="0"
+                 draggable="true" data-card-key="abiertos" title="Clic para ver o arrastra para mover"
                  data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>"
                  data-filter-estado="abierto">
+                <span class="drag-grip" aria-hidden="true">⋮⋮</span>
                 <span class="tarjeta-icono" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <circle cx="12" cy="12" r="10"></circle>
@@ -103,8 +105,10 @@ $renderPrincipal = static function (array $cfg) use (
             </div>
 
             <div class="tarjeta tarjeta--proceso tarjeta-interactiva" role="button" tabindex="0"
+                 draggable="true" data-card-key="proceso" title="Clic para ver o arrastra para mover"
                  data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>"
                  data-filter-estado="proceso">
+                <span class="drag-grip" aria-hidden="true">⋮⋮</span>
                 <span class="tarjeta-icono" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
@@ -116,8 +120,10 @@ $renderPrincipal = static function (array $cfg) use (
             </div>
 
             <div class="tarjeta tarjeta--resueltos tarjeta-interactiva" role="button" tabindex="0"
+                 draggable="true" data-card-key="resueltos" title="Clic para ver o arrastra para mover"
                  data-goto-module="<?= htmlspecialchars($moduloTicketsPrincipal, ENT_QUOTES, 'UTF-8') ?>"
                  data-filter-estado="resuelto">
+                <span class="drag-grip" aria-hidden="true">⋮⋮</span>
                 <span class="tarjeta-icono" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
@@ -130,7 +136,10 @@ $renderPrincipal = static function (array $cfg) use (
             </div>
 
             <?php if (!empty($cfg['incluir_ia'])): ?>
-            <div class="tarjeta tarjeta--ia tarjeta-interactiva" role="button" tabindex="0" data-goto-module="modulo-tecnico">
+            <div class="tarjeta tarjeta--ia tarjeta-interactiva" role="button" tabindex="0"
+                 draggable="true" data-card-key="ia" title="Clic para ver o arrastra para mover"
+                 data-goto-module="modulo-tecnico">
+                <span class="drag-grip" aria-hidden="true">⋮⋮</span>
                 <span class="tarjeta-icono" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z"></path>
@@ -212,7 +221,7 @@ $renderPrincipal = static function (array $cfg) use (
     </script>
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
-    <link rel="stylesheet" href="assets/css/panel.css?v=20261204e">
+    <link rel="stylesheet" href="assets/css/panel.css?v=20261204f">
 </head>
 <body class="erp-layout"
       data-rol="<?= htmlspecialchars($rolNorm, ENT_QUOTES, 'UTF-8') ?>"
@@ -654,8 +663,9 @@ $renderPrincipal = static function (array $cfg) use (
                             <button type="button" class="btn-secundario oculto" id="btn-volver-solo-detalle">← Volver al detalle</button>
                         </div>
 
-                        <div class="espacio-trabajo-tecnico">
-                            <div class="columna-detalle-ticket">
+                        <div class="espacio-trabajo-tecnico" data-sortable-group="tecnico-cols">
+                            <div class="columna-detalle-ticket is-draggable" draggable="true" data-card-key="detalle-ticket">
+                                <span class="drag-grip" aria-hidden="true">⋮⋮</span>
                                 <!-- Subpantalla 2A: Solo lectura del detalle -->
                                 <div id="tecnico-detalle-lectura" class="paso-vista">
                                     <h3>Detalle del Ticket #<span id="tck-numero">0001</span></h3>
@@ -721,7 +731,8 @@ $renderPrincipal = static function (array $cfg) use (
                                 </div>
                             </div>
 
-                            <div class="columna-asistente-rag">
+                            <div class="columna-asistente-rag is-draggable" draggable="true" data-card-key="asistente-rag">
+                                <span class="drag-grip" aria-hidden="true">⋮⋮</span>
                                 <div class="rag-mascot-header">
                                     <div class="rag-mascot-avatar" id="toto-rag-avatar">
                                         <img src="assets/img/toto-asistente.png" alt="TOTO Asistente RAG" id="toto-rag-img">
@@ -873,13 +884,22 @@ $renderPrincipal = static function (array $cfg) use (
                         <button type="button" class="chip-filtro" data-catalogo-target="cat-estado">Estado</button>
                     </div>
 
-                    <div class="catalogo-layout">
-                        <div class="catalogo-visual-panel">
+                    <div class="catalogo-layout" data-sortable-group="catalogo-cols">
+                        <div class="catalogo-visual-panel is-draggable" draggable="true" data-card-key="cat-toto">
+                            <span class="drag-grip" aria-hidden="true">⋮⋮</span>
+                            <div id="toto-catalogo-bubble" class="toto-speech-bubble oculto-colapsado" role="status" aria-live="polite" aria-hidden="true">
+                                <span class="toto-speech-icon" aria-hidden="true">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                                </span>
+                                <p class="toto-speech-text" id="toto-catalogo-bubble-text">¿Aún sin llenar? Empieza escribiendo el nombre en el formulario.</p>
+                                <button type="button" class="toto-speech-close" id="btn-cerrar-toto-cat-bubble" aria-label="Cerrar aviso">&times;</button>
+                            </div>
                             <img src="assets/img/toto-asistente.png" alt="TOTO asistente de catálogos" id="toto-catalogo-img" class="catalogo-mascot-img">
                             <p class="catalogo-mascot-caption" id="toto-catalogo-texto">Agrega nuevos servicios TI para organizar los tickets desde el primer paso.</p>
                         </div>
 
-                        <div class="catalogo-panel-centrado">
+                        <div class="catalogo-panel-centrado is-draggable" draggable="true" data-card-key="cat-form">
+                            <span class="drag-grip" aria-hidden="true">⋮⋮</span>
                             <form id="cat-servicio" action="#" method="POST" class="caja-catalogo paso-vista" data-catalogo-label="Servicio TI">
                                 <h3>Nuevo Servicio TI</h3>
                                 <div class="grupo-input">
@@ -1111,6 +1131,14 @@ $renderPrincipal = static function (array $cfg) use (
         }
     ?>
     <div class="toto-widget" id="toto-panel-widget">
+        <div id="toto-idle-bubble" class="toto-speech-bubble oculto-colapsado" role="status" aria-live="polite" aria-hidden="true">
+            <span class="toto-speech-icon" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            </span>
+            <p class="toto-speech-text" id="toto-idle-bubble-text">¿Necesitas una mano? Haz clic en TOTO o arrástrame donde prefieras.</p>
+            <button type="button" class="toto-speech-close" id="btn-cerrar-toto-idle" aria-label="Cerrar sugerencia">&times;</button>
+        </div>
+
         <div class="toto-popover oculto" id="toto-panel-popover" role="dialog" aria-label="Asistente TOTO">
             <div class="toto-popover-top">
                 <img src="<?= htmlspecialchars($totoPopoverImg, ENT_QUOTES, 'UTF-8') ?>" alt="TOTO" class="toto-popover-img">
@@ -1127,7 +1155,7 @@ $renderPrincipal = static function (array $cfg) use (
             </div>
         </div>
 
-        <button type="button" class="toto-fab" id="btn-toto-fab" aria-expanded="false" aria-controls="toto-panel-popover" title="Asistente TOTO">
+        <button type="button" class="toto-fab" id="btn-toto-fab" aria-expanded="false" aria-controls="toto-panel-popover" title="Clic para ayuda o arrastra para mover a TOTO">
             <img src="assets/img/ayuda-bot.png" alt="Abrir asistente TOTO">
         </button>
     </div>
@@ -1136,6 +1164,6 @@ $renderPrincipal = static function (array $cfg) use (
         window.HELPDESK_TICKETS = <?= json_encode($tickets ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="assets/js/theme.js?v=20261204b"></script>
-    <script src="assets/js/app.js?v=20261204e"></script>
+    <script src="assets/js/app.js?v=20261204f"></script>
 </body>
 </html>

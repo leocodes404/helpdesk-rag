@@ -577,7 +577,45 @@ button {
 }
 
 .tarjeta-interactiva {
-    cursor: pointer;
+    cursor: grab;
+    position: relative;
+}
+
+.tarjeta-interactiva:active,
+.is-draggable:active {
+    cursor: grabbing;
+}
+
+.is-draggable {
+    position: relative;
+}
+
+.drag-grip {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    font-size: 13px;
+    line-height: 1;
+    letter-spacing: 1px;
+    color: var(--panel-text-muted);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+.tarjeta:hover .drag-grip,
+.is-draggable:hover > .drag-grip {
+    opacity: 0.65;
+}
+
+.is-dragging {
+    opacity: 0.55;
+    transform: scale(0.98) !important;
+}
+
+.is-drop-target {
+    border-color: var(--panel-primary) !important;
+    box-shadow: var(--panel-ring), var(--panel-shadow-hover) !important;
 }
 
 .tarjeta-interactiva:hover,
@@ -1344,6 +1382,15 @@ button {
     flex-direction: column;
     align-items: flex-end;
     gap: 10px;
+    touch-action: none;
+}
+
+.toto-widget.align-left {
+    align-items: flex-start;
+}
+
+.toto-widget.is-moving {
+    user-select: none;
 }
 
 .toto-fab {
@@ -1357,7 +1404,13 @@ button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    cursor: grab;
     transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.toto-widget.is-moving .toto-fab {
+    cursor: grabbing;
+    transform: scale(1.08);
 }
 
 .toto-fab:hover {
@@ -1375,6 +1428,7 @@ button {
     height: 100%;
     object-fit: contain;
     display: block;
+    pointer-events: none;
     filter: drop-shadow(0 8px 14px rgba(12, 31, 74, 0.26));
     transition: filter 0.22s ease;
 }
@@ -1389,6 +1443,98 @@ button {
 
 [data-theme="dark"] .toto-fab:hover img {
     filter: drop-shadow(0 12px 24px rgba(96, 165, 250, 0.45));
+}
+
+.toto-fab.is-highlighted img {
+    animation: totoPulsoGlow 2s ease-in-out infinite;
+}
+
+@keyframes totoPulsoGlow {
+    0%, 100% { filter: drop-shadow(0 6px 14px rgba(36, 86, 184, 0.35)); }
+    50% { filter: drop-shadow(0 0 18px rgba(36, 86, 184, 0.78)); }
+}
+
+[data-theme="dark"] .toto-fab.is-highlighted img {
+    animation: totoPulsoGlowDark 2s ease-in-out infinite;
+}
+
+@keyframes totoPulsoGlowDark {
+    0%, 100% { filter: drop-shadow(0 6px 16px rgba(96, 165, 250, 0.4)); }
+    50% { filter: drop-shadow(0 0 22px rgba(96, 165, 250, 0.85)); }
+}
+
+/* Globo de sugerencia por inactividad de TOTO */
+.toto-speech-bubble {
+    position: relative;
+    width: min(290px, calc(100vw - 32px));
+    padding: 11px 30px 11px 13px;
+    border-radius: 14px;
+    background: var(--panel-surface);
+    border: 1.5px solid var(--panel-border-hover);
+    box-shadow: var(--panel-shadow-hover);
+    color: var(--panel-text);
+    font-size: 12.5px;
+    line-height: 1.45;
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.3s ease;
+}
+
+.toto-speech-bubble.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.toto-speech-bubble.oculto-colapsado {
+    display: none;
+}
+
+.toto-speech-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--panel-primary-soft);
+    color: var(--panel-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.toto-speech-text {
+    margin: 0;
+    flex: 1;
+    color: var(--panel-text-sec);
+}
+
+.toto-speech-close {
+    position: absolute;
+    top: 6px;
+    right: 7px;
+    width: 22px;
+    height: 22px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--panel-text-muted);
+    font-size: 16px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.toto-speech-close:hover {
+    background: var(--panel-surface-soft);
+    color: var(--panel-text);
 }
 
 .toto-popover {
