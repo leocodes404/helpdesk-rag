@@ -20,8 +20,8 @@ iniciarSesionSegura();
         })();
     </script>
 
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
-    <link rel="stylesheet" href="assets/css/estilos.css?v=20261204j">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261208g">
+    <link rel="stylesheet" href="assets/css/estilos.css?v=20261208j">
 </head>
 <body class="pagina-publica">
     <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -145,12 +145,17 @@ iniciarSesionSegura();
                 <form id="form-consulta-ticket" class="form-consulta-interna" novalidate>
                     <div id="seguimiento-error-banner" class="wizard-error-banner" role="alert" aria-live="polite"></div>
                     <div class="grupo-input">
-                        <label for="codigo">Número de Ticket</label>
+                        <label for="codigo">
+                            <span>Número de Ticket</span>
+                            <span class="ticket-format-hint">TCK-0011</span>
+                        </label>
                         <input type="text" id="codigo" name="codigo_ticket" placeholder="Ej: TCK-0011" required>
+                        <small class="field-error-text" id="error-codigo" aria-live="polite"></small>
                     </div>
                     <div class="grupo-input">
                         <label for="correo_solicitante">Correo con el que registró la incidencia</label>
                         <input type="email" id="correo_solicitante" name="correo" placeholder="Ej: carlos.mendoza@institucion.edu.pe" required>
+                        <small class="field-error-text" id="error-correo-seg" aria-live="polite"></small>
                     </div>
                     <button type="submit" id="btn-buscar-ticket" class="btn-google">Buscar Ticket</button>
                 </form>
@@ -220,10 +225,54 @@ iniciarSesionSegura();
             bannerErrorSeg.classList.toggle('is-visible', Boolean(mensaje));
         };
 
-        ['codigo', 'correo_solicitante'].forEach((id) => {
-            const el = document.getElementById(id);
-            if (el) el.addEventListener('input', () => mostrarErrorSeguimiento(''));
-        });
+        const setSegFieldError = (inputEl, errorId, message) => {
+            if (!inputEl) return;
+            const group = inputEl.closest('.grupo-input');
+            const errEl = document.getElementById(errorId);
+            const hasErr = Boolean(message);
+            inputEl.classList.toggle('is-invalid', hasErr);
+            if (group) group.classList.toggle('has-error', hasErr);
+            if (errEl) errEl.textContent = message || '';
+        };
+
+        const validarCodigoSeg = () => {
+            const el = document.getElementById('codigo');
+            if (!el) return true;
+            const val = el.value.trim();
+            if (!val) {
+                setSegFieldError(el, 'error-codigo', 'Ingresa el número de ticket (ej. TCK-0011).');
+                return false;
+            }
+            setSegFieldError(el, 'error-codigo', '');
+            return true;
+        };
+
+        const validarCorreoSeg = () => {
+            const el = document.getElementById('correo_solicitante');
+            if (!el) return true;
+            const val = el.value.trim();
+            if (!val) {
+                setSegFieldError(el, 'error-correo-seg', 'Ingresa el correo institucional con el que registraste el ticket.');
+                return false;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) {
+                setSegFieldError(el, 'error-correo-seg', 'Ingresa un correo electrónico con formato válido.');
+                return false;
+            }
+            setSegFieldError(el, 'error-correo-seg', '');
+            return true;
+        };
+
+        const inputCodigoSeg = document.getElementById('codigo');
+        const inputCorreoSeg = document.getElementById('correo_solicitante');
+        if (inputCodigoSeg) {
+            inputCodigoSeg.addEventListener('blur', validarCodigoSeg);
+            inputCodigoSeg.addEventListener('input', () => { setSegFieldError(inputCodigoSeg, 'error-codigo', ''); mostrarErrorSeguimiento(''); });
+        }
+        if (inputCorreoSeg) {
+            inputCorreoSeg.addEventListener('blur', validarCorreoSeg);
+            inputCorreoSeg.addEventListener('input', () => { setSegFieldError(inputCorreoSeg, 'error-correo-seg', ''); mostrarErrorSeguimiento(''); });
+        }
 
         formConsulta.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -244,6 +293,7 @@ iniciarSesionSegura();
             const textoOriginal = btnBuscarTicket ? btnBuscarTicket.textContent : 'Buscar Ticket';
             if (btnBuscarTicket) {
                 btnBuscarTicket.disabled = true;
+                btnBuscarTicket.classList.add('is-loading');
                 btnBuscarTicket.textContent = 'Buscando ticket...';
             }
 
@@ -305,6 +355,7 @@ iniciarSesionSegura();
             } finally {
                 if (btnBuscarTicket) {
                     btnBuscarTicket.disabled = false;
+                    btnBuscarTicket.classList.remove('is-loading');
                     btnBuscarTicket.textContent = textoOriginal;
                 }
             }

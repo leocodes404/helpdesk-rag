@@ -48,7 +48,9 @@ if ($esAdmin || $esSupervisor) {
         "SELECT t.id, t.codigo_ticket, t.titulo, t.descripcion, t.horaCreacion,
                 t.id_estado, t.id_prioridad, t.id_tecnico_asignado,
                 u.email AS email_solicitante, s.nombre AS servicio,
-                c.nombre AS categoria, p.nivel AS prioridad, e.nombre AS estado,
+                c.nombre AS categoria, p.nivel AS prioridad, p.color AS prioridad_color,
+                p.tiempoResolucionHoras AS sla_horas, e.nombre AS estado,
+                CONCAT(tec.nombre, ' ', tec.apellido) AS tecnico_nombre,
                 ds.diagnostico_tecnico, ds.solucionAplicada AS solucion_aplicada
          FROM Tickets t
          INNER JOIN Usuarios u ON t.id_Solicitante = u.id
@@ -56,6 +58,7 @@ if ($esAdmin || $esSupervisor) {
          INNER JOIN Categorias c ON t.id_categoria = c.id
          INNER JOIN Prioridades p ON t.id_prioridad = p.id
          INNER JOIN Estados e ON t.id_estado = e.id
+         LEFT JOIN Usuarios tec ON t.id_tecnico_asignado = tec.id
          LEFT JOIN DiagnosticoSoluciones ds ON ds.id_ticket = t.id
          ORDER BY t.horaCreacion DESC"
     )->fetchAll(PDO::FETCH_ASSOC);
@@ -100,7 +103,8 @@ if ($esAdmin || $esSupervisor) {
         "SELECT t.id, t.codigo_ticket, t.titulo, t.descripcion, t.horaCreacion,
                 t.id_estado, t.id_prioridad, t.id_tecnico_asignado,
                 u.email AS email_solicitante, s.nombre AS servicio,
-                c.nombre AS categoria, p.nivel AS prioridad, e.nombre AS estado,
+                c.nombre AS categoria, p.nivel AS prioridad, p.color AS prioridad_color,
+                p.tiempoResolucionHoras AS sla_horas, e.nombre AS estado,
                 ds.diagnostico_tecnico, ds.solucionAplicada AS solucion_aplicada
          FROM Tickets t
          INNER JOIN Usuarios u ON t.id_Solicitante = u.id
@@ -153,9 +157,11 @@ if (!empty($tickets)) {
 }
 
 // Calcular métricas reales de tickets
-$abiertos  = 0;
-$enProceso = 0;
-$resueltos = 0;
+$abiertos        = 0;
+$enProceso       = 0;
+$resueltos       = 0;
+$sinAsignarCount = 0;
+$conteoPrioridad = [];
 foreach ($tickets as $t) {
     $est = strtolower(trim((string)($t['estado'] ?? '')));
     if (in_array($est, ['registrado', 'abierto', 'pendiente'], true)) {
@@ -165,11 +171,31 @@ foreach ($tickets as $t) {
     } elseif (in_array($est, ['resuelto', 'cerrado'], true)) {
         $resueltos++;
     }
+    if (empty($t['id_tecnico_asignado']) && !in_array($est, ['resuelto', 'cerrado'], true)) {
+        $sinAsignarCount++;
+    }
+    $prioNom = trim((string)($t['prioridad'] ?? ''));
+    if ($prioNom !== '') {
+        $conteoPrioridad[$prioNom] = ($conteoPrioridad[$prioNom] ?? 0) + 1;
+    }
 }
 $totalTickets = $abiertos + $enProceso + $resueltos;
 $pctAbiertos  = $totalTickets > 0 ? round(($abiertos / $totalTickets) * 100) : 0;
 $pctProceso   = $totalTickets > 0 ? round(($enProceso / $totalTickets) * 100) : 0;
 $pctResueltos = $totalTickets > 0 ? max(0, 100 - $pctAbiertos - $pctProceso) : 0;
+$tasaResolucion = $totalTickets > 0 ? round(($resueltos / $totalTickets) * 100) : 0;
+$usuariosActivosCount = count(array_filter($usuarios, static fn($u) => ($u['estado'] ?? '') === 'Activo'));
+
+$clasePrioridadBadge = static function (string $prioridad): string {
+    $norm = mb_strtolower(trim($prioridad));
+    if (str_contains($norm, 'crít') || str_contains($norm, 'crit') || str_contains($norm, 'alta')) {
+        return 'badge-prio--alta';
+    }
+    if (str_contains($norm, 'media')) {
+        return 'badge-prio--media';
+    }
+    return 'badge-prio--baja';
+};
 
 $nombreUsuario = trim((string)($_SESSION['usuario_nombre'] ?? 'Usuario Conectado'));
 $partesNombre  = preg_split('/\s+/', $nombreUsuario) ?: ['U'];
@@ -222,12 +248,22 @@ $renderPrincipal = static function (array $cfg) use (
     $pctAbiertos,
     $pctProceso,
     $pctResueltos,
+    $tasaResolucion,
+    $sinAsignarCount,
+    $conteoPrioridad,
     $tickets,
+    $tecnicos,
+    $servicios,
+    $usuariosActivosCount,
+    $esAdmin,
+    $esSupervisor,
+    $esTecnico,
     $primerNombre,
     $moduloTicketsPrincipal,
-    $claseEstadoBadge
+    $claseEstadoBadge,
+    $clasePrioridadBadge
 ): void {
-    $recientes = array_slice($tickets ?? [], 0, 3);
+    $recientes = array_slice($tickets ?? [], 0, 4);
     ?>
     <section id="modulo-principal" class="vista-modulo">
         <div class="modulo-header-centrado">
@@ -300,47 +336,140 @@ $renderPrincipal = static function (array $cfg) use (
             <?php endif; ?>
         </div>
 
-        <div class="principal-resumen-card">
-            <div class="principal-resumen-top">
-                <h3>Actividad Reciente (<?= $totalTickets ?> total)</h3>
-                <button type="button" class="btn-secundario" data-goto-module="<?= e($moduloTicketsPrincipal) ?>">
-                    <?= e($cfg['cta_texto']) ?> →
-                </button>
-            </div>
+        <div class="principal-dashboard-grid">
+            <div class="principal-resumen-card">
+                <div class="principal-resumen-top">
+                    <div>
+                        <h3>Actividad Reciente (<?= $totalTickets ?> total)</h3>
+                        <p class="resumen-subtitulo">Distribución en vivo y últimos tickets registrados</p>
+                    </div>
+                    <button type="button" class="btn-secundario" data-goto-module="<?= e($moduloTicketsPrincipal) ?>">
+                        <?= e($cfg['cta_texto']) ?> →
+                    </button>
+                </div>
 
-            <div class="barra-distribucion" aria-label="Proporción de tickets por estado">
-                <?php if ($totalTickets > 0): ?>
-                    <div class="barra-seg barra-seg--abiertos" style="width: <?= $pctAbiertos ?>%;" title="Abiertos: <?= $pctAbiertos ?>%"></div>
-                    <div class="barra-seg barra-seg--proceso" style="width: <?= $pctProceso ?>%;" title="En Proceso: <?= $pctProceso ?>%"></div>
-                    <div class="barra-seg barra-seg--resueltos" style="width: <?= $pctResueltos ?>%;" title="Resueltos: <?= $pctResueltos ?>%"></div>
+                <div class="barra-distribucion" aria-label="Proporción de tickets por estado">
+                    <?php if ($totalTickets > 0): ?>
+                        <div class="barra-seg barra-seg--abiertos" style="width: <?= $pctAbiertos ?>%;" title="Abiertos: <?= $pctAbiertos ?>%"></div>
+                        <div class="barra-seg barra-seg--proceso" style="width: <?= $pctProceso ?>%;" title="En Proceso: <?= $pctProceso ?>%"></div>
+                        <div class="barra-seg barra-seg--resueltos" style="width: <?= $pctResueltos ?>%;" title="Resueltos: <?= $pctResueltos ?>%"></div>
+                    <?php else: ?>
+                        <div class="barra-seg barra-seg--proceso" style="width: 100%; opacity: 0.2;"></div>
+                    <?php endif; ?>
+                </div>
+
+                <div class="leyenda-distribucion">
+                    <span><i class="dot-leyenda dot-abiertos"></i>Abiertos: <strong><?= $abiertos ?></strong> (<?= $pctAbiertos ?>%)</span>
+                    <span><i class="dot-leyenda dot-proceso"></i>En Proceso: <strong><?= $enProceso ?></strong> (<?= $pctProceso ?>%)</span>
+                    <span><i class="dot-leyenda dot-resueltos"></i>Resueltos: <strong><?= $resueltos ?></strong> (<?= $pctResueltos ?>%)</span>
+                </div>
+
+                <?php if (!empty($recientes)): ?>
+                    <div class="lista-recientes">
+                        <?php foreach ($recientes as $t): ?>
+                            <?php
+                                $estadoTxt = (string)($t['estado'] ?? 'Registrado');
+                                $prioTxt = (string)($t['prioridad'] ?? '');
+                            ?>
+                            <div class="item-reciente" role="button" tabindex="0"
+                                 data-goto-module="<?= e($moduloTicketsPrincipal) ?>">
+                                <div class="item-reciente-info">
+                                    <div class="item-reciente-top-row">
+                                        <span class="item-reciente-codigo"><?= e($t['codigo_ticket'] ?? '') ?></span>
+                                        <?php if ($prioTxt !== ''): ?>
+                                            <span class="badge-prio <?= $clasePrioridadBadge($prioTxt) ?>"><?= e($prioTxt) ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <span class="item-reciente-titulo"><?= e($t['titulo'] ?? ($t['servicio'] ?? 'Incidencia')) ?></span>
+                                    <span class="item-reciente-sub"><?= e($t['servicio'] ?? '') ?> · <?= e($t['horaCreacion'] ?? '') ?></span>
+                                </div>
+                                <span class="badge-estado <?= $claseEstadoBadge($estadoTxt) ?>">
+                                    <?= e($estadoTxt) ?>
+                                </span>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
                 <?php else: ?>
-                    <div class="barra-seg barra-seg--proceso" style="width: 100%; opacity: 0.2;"></div>
+                    <div class="estado-vacio-recientes">
+                        <img src="assets/img/robot-cuerpo-completo.png" alt="TOTO esperando tickets" class="empty-mascot">
+                        No hay tickets registrados todavía para mostrar actividad reciente.
+                    </div>
                 <?php endif; ?>
             </div>
 
-            <?php if (!empty($recientes)): ?>
-                <div class="lista-recientes">
-                    <?php foreach ($recientes as $t): ?>
-                        <?php $estadoTxt = (string)($t['estado'] ?? 'Registrado'); ?>
-                        <div class="item-reciente" role="button" tabindex="0"
-                             data-goto-module="<?= e($moduloTicketsPrincipal) ?>">
-                            <div class="item-reciente-info">
-                                <span class="item-reciente-codigo"><?= e($t['codigo_ticket'] ?? '') ?></span>
-                                <span class="item-reciente-titulo"><?= e($t['titulo'] ?? ($t['servicio'] ?? 'Incidencia')) ?></span>
-                                <span class="item-reciente-sub"><?= e($t['servicio'] ?? '') ?> · <?= e($t['horaCreacion'] ?? '') ?></span>
-                            </div>
-                            <span class="badge-estado <?= $claseEstadoBadge($estadoTxt) ?>">
-                                <?= e($estadoTxt) ?>
-                            </span>
+            <aside class="principal-panel-lateral">
+                <div class="panel-lateral-card">
+                    <h3>Estado Operativo</h3>
+                    <div class="mini-kpi-grid">
+                        <div class="mini-kpi-item">
+                            <span class="mini-kpi-label">Tasa de resolución</span>
+                            <strong class="mini-kpi-val"><?= $tasaResolucion ?>%</strong>
                         </div>
-                    <?php endforeach; ?>
+                        <?php if ($esAdmin || $esSupervisor): ?>
+                            <div class="mini-kpi-item">
+                                <span class="mini-kpi-label">Sin asignar</span>
+                                <strong class="mini-kpi-val"><?= $sinAsignarCount ?></strong>
+                            </div>
+                            <div class="mini-kpi-item">
+                                <span class="mini-kpi-label">Técnicos activos</span>
+                                <strong class="mini-kpi-val"><?= count($tecnicos) ?></strong>
+                            </div>
+                            <div class="mini-kpi-item">
+                                <span class="mini-kpi-label"><?= $esAdmin ? 'Usuarios activos' : 'Servicios TI' ?></span>
+                                <strong class="mini-kpi-val"><?= $esAdmin ? $usuariosActivosCount : count($servicios) ?></strong>
+                            </div>
+                        <?php else: ?>
+                            <div class="mini-kpi-item">
+                                <span class="mini-kpi-label">Total asignados</span>
+                                <strong class="mini-kpi-val"><?= $totalTickets ?></strong>
+                            </div>
+                        <?php endif; ?>
+                    </div>
                 </div>
-            <?php else: ?>
-                <div class="estado-vacio-recientes">
-                    <img src="assets/img/robot-cuerpo-completo.png" alt="TOTO esperando tickets" class="empty-mascot">
-                    No hay tickets registrados todavía para mostrar actividad reciente.
+
+                <?php if (!empty($conteoPrioridad)): ?>
+                    <div class="panel-lateral-card">
+                        <h3>Tickets por Prioridad</h3>
+                        <div class="prio-barras-lista">
+                            <?php foreach ($conteoPrioridad as $pNombre => $pCant): ?>
+                                <?php $pPct = $totalTickets > 0 ? round(($pCant / $totalTickets) * 100) : 0; ?>
+                                <div class="prio-barra-item">
+                                    <div class="prio-barra-head">
+                                        <span class="badge-prio <?= $clasePrioridadBadge((string)$pNombre) ?>"><?= e((string)$pNombre) ?></span>
+                                        <span class="prio-barra-num"><?= (int)$pCant ?> (<?= $pPct ?>%)</span>
+                                    </div>
+                                    <div class="prio-barra-track">
+                                        <div class="prio-barra-fill <?= $clasePrioridadBadge((string)$pNombre) ?>" style="width: <?= $pPct ?>%;"></div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+
+                <div class="panel-lateral-card">
+                    <h3>Accesos Rápidos</h3>
+                    <div class="accesos-rapidos-grid">
+                        <?php if ($esAdmin): ?>
+                            <button type="button" class="btn-acceso-rapido" data-goto-module="modulo-supervisor">Asignar Tickets</button>
+                            <button type="button" class="btn-acceso-rapido" data-goto-module="modulo-tecnico">Atender Casos</button>
+                            <button type="button" class="btn-acceso-rapido" data-goto-module="modulo-usuarios">Usuarios y Roles</button>
+                            <button type="button" class="btn-acceso-rapido" data-goto-module="modulo-catalogos">Catálogos TI</button>
+                        <?php elseif ($esTecnico): ?>
+                            <button type="button" class="btn-acceso-rapido" data-goto-module="modulo-tecnico" data-filter-estado="abierto">Pendientes</button>
+                            <button type="button" class="btn-acceso-rapido" data-goto-module="modulo-tecnico" data-filter-estado="proceso">En Atención</button>
+                            <button type="button" class="btn-acceso-rapido" data-goto-module="modulo-conocimiento">Base Conocimiento</button>
+                            <a href="seguimiento.php" class="btn-acceso-rapido">Seguimiento Público</a>
+                        <?php elseif ($esSupervisor): ?>
+                            <button type="button" class="btn-acceso-rapido" data-goto-module="modulo-supervisor">Bandeja Global</button>
+                            <button type="button" class="btn-acceso-rapido" data-goto-module="modulo-historial">Historial Estados</button>
+                        <?php else: ?>
+                            <a href="ticket.php" class="btn-acceso-rapido">Nuevo Ticket</a>
+                            <a href="seguimiento.php" class="btn-acceso-rapido">Consultar Ticket</a>
+                        <?php endif; ?>
+                    </div>
                 </div>
-            <?php endif; ?>
+            </aside>
         </div>
 
         <div class="principal-footer-links">
@@ -358,7 +487,7 @@ $renderPrincipal = static function (array $cfg) use (
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e(obtenerTokenCsrf()) ?>">
     <title>Panel de Gestión - HelpDesk (v2.0.0)</title>
-    <link rel="icon" type="image/png" href="assets/img/logo-icono.png">
+    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
 
     <script>
         (function() {
@@ -368,8 +497,8 @@ $renderPrincipal = static function (array $cfg) use (
         })();
     </script>
 
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
-    <link rel="stylesheet" href="assets/css/panel.css?v=20261204h">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261208e">
+    <link rel="stylesheet" href="assets/css/panel.css?v=20261208e">
     <style>
         .badge-en-construccion {
             display: inline-flex;
@@ -441,27 +570,31 @@ $renderPrincipal = static function (array $cfg) use (
 
     <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 
-    <aside class="barra-lateral" id="barra-lateral">
+    <aside class="barra-lateral barra-rail" id="barra-lateral">
         <div class="logo-erp">
-            <a href="index.php" class="logo-erp-link" title="Ir al inicio">
-                <img src="assets/img/LogoTitulo.png" alt="HelpDesk" class="logo-light">
-                <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk" class="logo-dark">
+            <a href="index.php" class="logo-erp-link" title="HelpDesk RAG - Ir al inicio">
+                <img src="assets/img/LogoHelpDesk.png" alt="HelpDesk RAG" class="logo-rail-icon">
+                <span class="logo-rail-brand">
+                    <strong class="logo-rail-title">HelpDesk <span>RAG</span></strong>
+                    <span class="rol-badge" id="rol-actual"><?= e($rolNombre) ?></span>
+                </span>
             </a>
-            <span class="rol-badge" id="rol-actual"><?= e($rolNombre) ?></span>
         </div>
 
         <nav class="menu-navegacion" aria-label="Menú del panel">
             <ul>
+                <li class="nav-section-label">General</li>
                 <li>
-                    <a href="#modulo-principal" class="nav-link activo">
+                    <a href="#modulo-principal" class="nav-link activo" data-nav-title="Principal">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"></path><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"></path></svg>
                         <span>Principal</span>
                     </a>
                 </li>
 
                 <?php if ($esSolicitante): ?>
+                    <li class="nav-section-label">Solicitudes</li>
                     <li>
-                        <a href="#modulo-mis-tickets" class="nav-link">
+                        <a href="#modulo-mis-tickets" class="nav-link" data-nav-title="Mis Tickets">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
                             <span>Mis Tickets</span>
                             <span class="nav-count-pill"><?= count($tickets) ?></span>
@@ -470,37 +603,45 @@ $renderPrincipal = static function (array $cfg) use (
                 <?php endif; ?>
 
                 <?php if ($esSupervisor): ?>
+                    <li class="nav-section-label">Operación TI</li>
                     <li>
-                        <a href="#modulo-supervisor" class="nav-link">
+                        <a href="#modulo-supervisor" class="nav-link" data-nav-title="Bandeja y Asignación">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
                             <span>Bandeja y Asignación</span>
                             <span class="nav-count-pill"><?= count($tickets) ?></span>
                         </a>
                     </li>
                     <li>
-                        <a href="#modulo-conocimiento" class="nav-link">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-                            <span>Base de Conocimiento</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#modulo-historial" class="nav-link">
+                        <a href="#modulo-historial" class="nav-link" data-nav-title="Historial de Estados">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                             <span>Historial de Estados</span>
+                        </a>
+                    </li>
+                    <li class="nav-section-label">Conocimiento</li>
+                    <li>
+                        <a href="#modulo-conocimiento" class="nav-link" data-nav-title="Base de Conocimiento">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                            <span>Base de Conocimiento</span>
                         </a>
                     </li>
                 <?php endif; ?>
 
                 <?php if ($esTecnico): ?>
+                    <li class="nav-section-label">Soporte Técnico</li>
                     <li>
-                        <a href="#modulo-tecnico" class="nav-link">
+                        <a href="#modulo-tecnico" class="nav-link" data-nav-title="Mis Tickets y Atención">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
                             <span>Mis Tickets y Atención</span>
-                            <span class="nav-count-pill"><?= count($tickets) ?></span>
+                            <?php if (($abiertos ?? 0) > 0): ?>
+                                <span class="nav-count-pill nav-count-pill--warn" title="Pendientes"><?= (int)$abiertos ?></span>
+                            <?php else: ?>
+                                <span class="nav-count-pill"><?= count($tickets) ?></span>
+                            <?php endif; ?>
                         </a>
                     </li>
+                    <li class="nav-section-label">Conocimiento</li>
                     <li>
-                        <a href="#modulo-conocimiento" class="nav-link">
+                        <a href="#modulo-conocimiento" class="nav-link" data-nav-title="Base de Conocimiento">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
                             <span>Base de Conocimiento</span>
                         </a>
@@ -508,41 +649,50 @@ $renderPrincipal = static function (array $cfg) use (
                 <?php endif; ?>
 
                 <?php if ($esAdmin): ?>
+                    <li class="nav-section-label">Operación TI</li>
                     <li>
-                        <a href="#modulo-supervisor" class="nav-link">
+                        <a href="#modulo-supervisor" class="nav-link" data-nav-title="Bandeja y Asignación">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
                             <span>Bandeja y Asignación</span>
+                            <?php if (($sinAsignarCount ?? 0) > 0): ?>
+                                <span class="nav-count-pill nav-count-pill--warn" title="Sin asignar"><?= (int)$sinAsignarCount ?></span>
+                            <?php else: ?>
+                                <span class="nav-count-pill"><?= count($tickets) ?></span>
+                            <?php endif; ?>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#modulo-tecnico" class="nav-link" data-nav-title="Atención y Resolución">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+                            <span>Atención y Resolución</span>
                             <span class="nav-count-pill"><?= count($tickets) ?></span>
                         </a>
                     </li>
+                    <li class="nav-section-label">Administración</li>
                     <li>
-                        <a href="#modulo-tecnico" class="nav-link">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
-                            <span>Atención y Resolución</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#modulo-conocimiento" class="nav-link">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-                            <span>Base de Conocimiento</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#modulo-catalogos" class="nav-link">
+                        <a href="#modulo-catalogos" class="nav-link" data-nav-title="Servicios y Categorías">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
                             <span>Servicios y Categorías</span>
                         </a>
                     </li>
                     <li>
-                        <a href="#modulo-usuarios" class="nav-link">
+                        <a href="#modulo-usuarios" class="nav-link" data-nav-title="Usuarios y Roles">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                             <span>Usuarios y Roles</span>
+                            <span class="nav-count-pill"><?= count($usuarios) ?></span>
                         </a>
                     </li>
                     <li>
-                        <a href="#modulo-historial" class="nav-link">
+                        <a href="#modulo-historial" class="nav-link" data-nav-title="Historial de Estados">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                             <span>Historial de Estados</span>
+                        </a>
+                    </li>
+                    <li class="nav-section-label">Conocimiento</li>
+                    <li>
+                        <a href="#modulo-conocimiento" class="nav-link" data-nav-title="Base de Conocimiento">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+                            <span>Base de Conocimiento</span>
                         </a>
                     </li>
                 <?php endif; ?>
@@ -550,10 +700,16 @@ $renderPrincipal = static function (array $cfg) use (
         </nav>
 
         <div class="pie-barra">
-            <a href="index.php" class="btn-portal-secundario">Portal Público</a>
+            <a href="index.php" class="btn-portal-secundario" title="Portal Público">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                <span class="pie-btn-label">Portal Público</span>
+            </a>
             <form action="acciones/logout.php" method="POST">
                 <?= campoCsrf() ?>
-                <button type="submit" class="btn-salir">Cerrar Sesión</button>
+                <button type="submit" class="btn-salir" title="Cerrar Sesión">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                    <span class="pie-btn-label">Cerrar Sesión</span>
+                </button>
             </form>
         </div>
     </aside>
@@ -568,6 +724,12 @@ $renderPrincipal = static function (array $cfg) use (
                         <line x1="3" y1="18" x2="21" y2="18"></line>
                     </svg>
                 </button>
+
+                <div class="cabecera-contexto" aria-label="Ubicación actual">
+                    <span class="contexto-rol"><?= e($rolNombre) ?></span>
+                    <span class="contexto-sep" aria-hidden="true">/</span>
+                    <span class="contexto-modulo" id="cabecera-modulo-actual">Principal</span>
+                </div>
 
                 <div class="buscador-rapido">
                     <form onsubmit="return false;" id="form-buscador-rapido">
@@ -718,17 +880,23 @@ $renderPrincipal = static function (array $cfg) use (
                     </div>
 
                     <div id="supervisor-paso-lista" class="paso-vista">
-                        <?php $renderFiltroTabla('lista-tickets-pendientes', 'Buscar código, solicitante o servicio...'); ?>
+                        <div class="mini-stats-strip">
+                            <span class="mini-stat-pill">Total: <strong><?= $totalTickets ?></strong></span>
+                            <span class="mini-stat-pill mini-stat-pill--warn">Sin asignar: <strong><?= $sinAsignarCount ?></strong></span>
+                            <span class="mini-stat-pill mini-stat-pill--info">En atención: <strong><?= $enProceso ?></strong></span>
+                            <span class="mini-stat-pill mini-stat-pill--ok">Resueltos/Cerrados: <strong><?= $resueltos ?></strong></span>
+                        </div>
+
+                        <?php $renderFiltroTabla('lista-tickets-pendientes', 'Buscar código, asunto, solicitante o técnico...'); ?>
 
                         <div class="tabla-contenedor">
                             <table class="tabla-datos">
                                 <thead>
                                     <tr>
                                         <th>Código</th>
-                                        <th>Fecha</th>
+                                        <th>Asunto y Servicio</th>
                                         <th>Solicitante</th>
-                                        <th>Servicio Afectado</th>
-                                        <th>Categoría</th>
+                                        <th>Técnico Asignado</th>
                                         <th>Prioridad</th>
                                         <th>Estado</th>
                                         <th>Acción</th>
@@ -737,14 +905,34 @@ $renderPrincipal = static function (array $cfg) use (
                                 <tbody id="lista-tickets-pendientes">
                                     <?php if (!empty($tickets)): ?>
                                         <?php foreach ($tickets as $t): ?>
-                                            <?php $estadoTxt = (string)($t['estado'] ?? ''); ?>
+                                            <?php
+                                                $estadoTxt  = (string)($t['estado'] ?? '');
+                                                $prioTxt    = (string)($t['prioridad'] ?? '');
+                                                $tecNom     = trim((string)($t['tecnico_nombre'] ?? ''));
+                                                $slaHoras   = (int)($t['sla_horas'] ?? 0);
+                                            ?>
                                             <tr data-ticket-row data-estado="<?= e($estadoTxt) ?>">
-                                                <td><strong><?= e($t['codigo_ticket'] ?? '') ?></strong></td>
-                                                <td><?= e($t['horaCreacion'] ?? '') ?></td>
+                                                <td class="celda-nowrap">
+                                                    <strong><?= e($t['codigo_ticket'] ?? '') ?></strong>
+                                                    <div class="celda-subfecha"><?= e(substr((string)($t['horaCreacion'] ?? ''), 0, 16)) ?></div>
+                                                </td>
+                                                <td>
+                                                    <div class="celda-titulo"><?= e($t['titulo'] ?? ($t['servicio'] ?? '')) ?></div>
+                                                    <div class="celda-sub"><?= e($t['servicio'] ?? '') ?> · <?= e($t['categoria'] ?? '') ?></div>
+                                                </td>
                                                 <td><?= e($t['email_solicitante'] ?? '') ?></td>
-                                                <td><?= e($t['servicio'] ?? '') ?></td>
-                                                <td><?= e($t['categoria'] ?? '') ?></td>
-                                                <td><?= e($t['prioridad'] ?? '') ?></td>
+                                                <td>
+                                                    <?php if ($tecNom !== ''): ?>
+                                                        <span class="badge-tecnico"><?= e($tecNom) ?></span>
+                                                    <?php else: ?>
+                                                        <span class="badge-sin-asignar">Sin asignar</span>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td>
+                                                    <span class="badge-prio <?= $clasePrioridadBadge($prioTxt) ?>">
+                                                        <?= e($prioTxt) ?><?= $slaHoras > 0 ? ' · ' . $slaHoras . 'h' : '' ?>
+                                                    </span>
+                                                </td>
                                                 <td><span class="badge-estado <?= $claseEstadoBadge($estadoTxt) ?>"><?= e($estadoTxt) ?></span></td>
                                                 <td>
                                                     <?php $estadoIdRow = (int)($t['id_estado'] ?? 1); ?>
@@ -752,7 +940,7 @@ $renderPrincipal = static function (array $cfg) use (
                                                         <form action="acciones/cerrar_ticket.php" method="POST" style="display: inline;">
                                                             <?= campoCsrf() ?>
                                                             <input type="hidden" name="ticket_id" value="<?= (int)$t['id'] ?>">
-                                                            <button type="submit" class="btn-abrir-asignacion">Cerrar Ticket</button>
+                                                            <button type="submit" class="btn-abrir-asignacion btn-cerrar-caso">Cerrar Ticket</button>
                                                         </form>
                                                     <?php elseif ($estadoIdRow === 4): ?>
                                                         <span class="tarjeta-meta">Cerrado</span>
@@ -761,17 +949,22 @@ $renderPrincipal = static function (array $cfg) use (
                                                                 class="btn-abrir-asignacion"
                                                                 data-ticket-id="<?= (int)$t['id'] ?>"
                                                                 data-ticket-codigo="<?= e($t['codigo_ticket'] ?? '') ?>"
+                                                                data-ticket-titulo="<?= e($t['titulo'] ?? '') ?>"
                                                                 data-ticket-solicitante="<?= e($t['email_solicitante'] ?? '') ?>"
                                                                 data-ticket-servicio="<?= e($t['servicio'] ?? '') ?>"
+                                                                data-ticket-categoria="<?= e($t['categoria'] ?? '') ?>"
+                                                                data-ticket-descripcion="<?= e($t['descripcion'] ?? '') ?>"
+                                                                data-ticket-tecnico="<?= e($tecNom !== '' ? $tecNom : 'Sin asignar') ?>"
+                                                                data-ticket-tecnico-id="<?= (int)($t['id_tecnico_asignado'] ?? 0) ?>"
                                                                 data-ticket-prioridad-id="<?= (int)($t['id_prioridad'] ?? 2) ?>">
-                                                            Asignar →
+                                                            <?= $tecNom !== '' ? 'Reasignar →' : 'Asignar →' ?>
                                                         </button>
                                                     <?php endif; ?>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php else: ?>
-                                        <tr><td colspan="8">No hay tickets registrados todavía.</td></tr>
+                                        <tr><td colspan="7">No hay tickets registrados todavía.</td></tr>
                                     <?php endif; ?>
                                 </tbody>
                             </table>
@@ -785,9 +978,18 @@ $renderPrincipal = static function (array $cfg) use (
 
                         <div class="tarjeta-centrada-form">
                             <h3>Asignar Ticket <span id="sup-tck-codigo">TCK-0001</span></h3>
-                            <div class="caja-texto-lectura">
-                                <strong>Solicitante:</strong> <span id="sup-tck-solicitante">-</span><br>
-                                <strong>Servicio:</strong> <span id="sup-tck-servicio">-</span>
+                            <div class="caja-texto-lectura caja-resumen-asignacion">
+                                <div class="meta-asignacion-grid">
+                                    <div><strong>Asunto:</strong> <span id="sup-tck-titulo">-</span></div>
+                                    <div><strong>Solicitante:</strong> <span id="sup-tck-solicitante">-</span></div>
+                                    <div><strong>Servicio:</strong> <span id="sup-tck-servicio">-</span></div>
+                                    <div><strong>Categoría:</strong> <span id="sup-tck-categoria">-</span></div>
+                                    <div><strong>Técnico actual:</strong> <span id="sup-tck-tecnico">-</span></div>
+                                </div>
+                                <div class="desc-asignacion-wrap">
+                                    <strong>Descripción:</strong>
+                                    <p id="sup-tck-descripcion">-</p>
+                                </div>
                             </div>
 
                             <form action="acciones/asignar_ticket.php" method="POST">
@@ -821,6 +1023,125 @@ $renderPrincipal = static function (array $cfg) use (
                             </form>
                         </div>
                     </div>
+
+                    <div class="catalogos-existentes-wrap">
+                        <div class="catalogo-lista-card paso-vista" id="cat-list-servicio" data-catalogo-list="cat-servicio">
+                            <div class="catalogo-lista-head">
+                                <h3>Servicios TI Registrados</h3>
+                                <span class="mini-stat-pill"><?= count($servicios) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Servicio</th>
+                                            <th>Descripción</th>
+                                            <th>Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($servicios as $srv): ?>
+                                            <tr>
+                                                <td><?= (int)$srv['id'] ?></td>
+                                                <td><strong><?= e($srv['nombre']) ?></strong></td>
+                                                <td><?= e($srv['descripcion'] ?? '—') ?></td>
+                                                <td><span class="badge-estado <?= (($srv['estado'] ?? 'Activo') === 'Activo') ? 'badge-estado--resuelto' : 'badge-estado--abierto' ?>"><?= e($srv['estado'] ?? 'Activo') ?></span></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-categoria" data-catalogo-list="cat-categoria">
+                            <div class="catalogo-lista-head">
+                                <h3>Categorías Registradas</h3>
+                                <span class="mini-stat-pill"><?= count($categorias) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Categoría</th>
+                                            <th>Servicio Asociado</th>
+                                            <th>Descripción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($categorias as $cat): ?>
+                                            <tr>
+                                                <td><?= (int)$cat['id'] ?></td>
+                                                <td><strong><?= e($cat['nombre']) ?></strong></td>
+                                                <td><?= e($cat['servicio_nombre'] ?? '') ?></td>
+                                                <td><?= e($cat['descripcion'] ?? '—') ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-prioridad" data-catalogo-list="cat-prioridad">
+                            <div class="catalogo-lista-head">
+                                <h3>Niveles de Prioridad y SLA</h3>
+                                <span class="mini-stat-pill"><?= count($prioridades) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nivel</th>
+                                            <th>Tiempo SLA</th>
+                                            <th>Color</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($prioridades as $prio): ?>
+                                            <tr>
+                                                <td><?= (int)$prio['id'] ?></td>
+                                                <td><strong><?= e($prio['nivel']) ?></strong></td>
+                                                <td><?= (int)$prio['tiempoResolucionHoras'] ?> horas</td>
+                                                <td>
+                                                    <span class="color-swatch-pill">
+                                                        <span class="color-swatch-dot" style="background: <?= e($prio['color'] ?? '#2563EB') ?>;"></span>
+                                                        <code><?= e($prio['color'] ?? '') ?></code>
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-estado" data-catalogo-list="cat-estado">
+                            <div class="catalogo-lista-head">
+                                <h3>Estados del Ciclo de Ticket</h3>
+                                <span class="mini-stat-pill"><?= count($estados) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nombre del Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($estados as $est): ?>
+                                            <tr>
+                                                <td><?= (int)$est['id'] ?></td>
+                                                <td><span class="badge-estado <?= $claseEstadoBadge((string)$est['nombre']) ?>"><?= e($est['nombre']) ?></span></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </section>
             <?php endif; ?>
 
@@ -842,7 +1163,14 @@ $renderPrincipal = static function (array $cfg) use (
                     <!-- PANTALLA 1: LISTA DE TICKETS -->
                     <div id="tecnico-paso-lista" class="paso-vista">
                         <?php if (!empty($tickets)): ?>
-                            <?php $renderFiltroTabla('tabla-tickets-asignados', 'Filtrar ticket por código, solicitante o asunto...'); ?>
+                            <div class="mini-stats-strip">
+                                <span class="mini-stat-pill">Total: <strong><?= $totalTickets ?></strong></span>
+                                <span class="mini-stat-pill mini-stat-pill--warn">Pendientes: <strong><?= $abiertos ?></strong></span>
+                                <span class="mini-stat-pill mini-stat-pill--info">En atención: <strong><?= $enProceso ?></strong></span>
+                                <span class="mini-stat-pill mini-stat-pill--ok">Resueltos: <strong><?= $resueltos ?></strong></span>
+                            </div>
+
+                            <?php $renderFiltroTabla('tabla-tickets-asignados', 'Filtrar ticket por código, solicitante, asunto o prioridad...'); ?>
 
                             <div class="tabla-contenedor">
                                 <table class="tabla-datos">
@@ -850,33 +1178,55 @@ $renderPrincipal = static function (array $cfg) use (
                                         <tr>
                                             <th>Código</th>
                                             <th>Solicitante</th>
-                                            <th>Servicio</th>
+                                            <th>Servicio / Categoría</th>
                                             <th>Asunto</th>
+                                            <th>Prioridad</th>
                                             <th>Estado</th>
                                             <th>Acción</th>
                                         </tr>
                                     </thead>
                                     <tbody id="tabla-tickets-asignados">
                                         <?php foreach ($tickets as $t): ?>
-                                            <?php $estadoTxt = (string)($t['estado'] ?? ''); ?>
+                                            <?php
+                                                $estadoTxt = (string)($t['estado'] ?? '');
+                                                $prioTxt   = (string)($t['prioridad'] ?? '');
+                                                $slaHoras  = (int)($t['sla_horas'] ?? 0);
+                                            ?>
                                             <tr class="fila-ticket-seleccionable"
                                                 data-ticket-row
                                                 data-estado="<?= e($estadoTxt) ?>"
                                                 data-ticket-id="<?= (int)($t['id'] ?? 1) ?>"
                                                 data-ticket-codigo="<?= e($t['codigo_ticket'] ?? '') ?>"
+                                                data-ticket-titulo="<?= e($t['titulo'] ?? '') ?>"
                                                 data-ticket-solicitante="<?= e($t['email_solicitante'] ?? '') ?>"
                                                 data-ticket-servicio="<?= e($t['servicio'] ?? '') ?>"
+                                                data-ticket-categoria="<?= e($t['categoria'] ?? '') ?>"
+                                                data-ticket-prioridad="<?= e($prioTxt) ?>"
+                                                data-ticket-sla="<?= $slaHoras ?>"
+                                                data-ticket-fecha="<?= e($t['horaCreacion'] ?? '') ?>"
+                                                data-ticket-estado="<?= e($estadoTxt) ?>"
                                                 data-ticket-descripcion="<?= e($t['descripcion'] ?? ($t['titulo'] ?? '')) ?>"
                                                 data-ticket-diagnostico="<?= e($t['diagnostico_tecnico'] ?? '') ?>"
                                                 data-ticket-solucion="<?= e($t['solucion_aplicada'] ?? '') ?>"
                                                 data-ticket-estado-id="<?= (int)($t['id_estado'] ?? 2) ?>"
                                                 data-ticket-evidencias="<?= e(json_encode($t['evidencias'] ?? [], JSON_UNESCAPED_UNICODE)) ?>">
-                                                <td><strong><?= e($t['codigo_ticket'] ?? '') ?></strong></td>
+                                                <td class="celda-nowrap">
+                                                    <strong><?= e($t['codigo_ticket'] ?? '') ?></strong>
+                                                    <div class="celda-subfecha"><?= e(substr((string)($t['horaCreacion'] ?? ''), 0, 16)) ?></div>
+                                                </td>
                                                 <td><?= e($t['email_solicitante'] ?? '') ?></td>
-                                                <td><?= e($t['servicio'] ?? '') ?></td>
+                                                <td>
+                                                    <div class="celda-titulo"><?= e($t['servicio'] ?? '') ?></div>
+                                                    <div class="celda-sub"><?= e($t['categoria'] ?? '') ?></div>
+                                                </td>
                                                 <td><?= e($t['titulo'] ?? '') ?></td>
+                                                <td>
+                                                    <span class="badge-prio <?= $clasePrioridadBadge($prioTxt) ?>">
+                                                        <?= e($prioTxt) ?><?= $slaHoras > 0 ? ' · ' . $slaHoras . 'h' : '' ?>
+                                                    </span>
+                                                </td>
                                                 <td><span class="badge-estado <?= $claseEstadoBadge($estadoTxt) ?>"><?= e($estadoTxt) ?></span></td>
-                                                <td><button type="button" class="btn-ver-detalle-ticket">Ver detalle →</button></td>
+                                                <td><button type="button" class="btn-ver-detalle-ticket">Atender →</button></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     </tbody>
@@ -903,25 +1253,61 @@ $renderPrincipal = static function (array $cfg) use (
 
                                 <!-- Subpantalla 2A: Detalle de solo lectura -->
                                 <div id="tecnico-detalle-lectura" class="paso-vista">
-                                    <h3>Detalle del Ticket #<span id="tck-numero">0001</span></h3>
-                                    <p><strong>Solicitante:</strong> <span id="tck-solicitante">-</span></p>
-                                    <p><strong>Servicio:</strong> <span id="tck-servicio">-</span></p>
-                                    <p><strong>Descripción del problema:</strong></p>
+                                    <div class="ticket-detalle-cabecera">
+                                        <div>
+                                            <span class="ticket-codigo-pill" id="tck-numero">TCK-0001</span>
+                                            <h3 class="ticket-detalle-titulo" id="tck-titulo">Detalle del Ticket</h3>
+                                        </div>
+                                        <div class="ticket-detalle-badges">
+                                            <span class="badge-prio badge-prio--media" id="tck-prioridad-badge">Media</span>
+                                            <span class="badge-estado badge-estado--proceso" id="tck-estado-badge">En Atención</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="ticket-meta-grid">
+                                        <div class="ticket-meta-item">
+                                            <span class="meta-label">Solicitante</span>
+                                            <strong id="tck-solicitante">-</strong>
+                                        </div>
+                                        <div class="ticket-meta-item">
+                                            <span class="meta-label">Servicio</span>
+                                            <strong id="tck-servicio">-</strong>
+                                        </div>
+                                        <div class="ticket-meta-item">
+                                            <span class="meta-label">Categoría</span>
+                                            <strong id="tck-categoria">-</strong>
+                                        </div>
+                                        <div class="ticket-meta-item">
+                                            <span class="meta-label">Fecha de registro</span>
+                                            <strong id="tck-fecha">-</strong>
+                                        </div>
+                                    </div>
+
+                                    <p class="detalle-bloque-label">Descripción del problema</p>
                                     <div class="caja-texto-lectura" id="tck-descripcion">
                                         Selecciona un ticket de la lista para visualizar su descripción.
                                     </div>
 
-                                    <p><strong>Evidencias adjuntas:</strong> <span id="tck-evidencias-wrap">Sin evidencias adjuntas.</span></p>
+                                    <div id="tck-solucion-previa-wrap" class="caja-solucion-previa oculto">
+                                        <p class="detalle-bloque-label">Diagnóstico y solución registrada</p>
+                                        <div class="solucion-previa-grid">
+                                            <div><strong>Diagnóstico:</strong> <span id="tck-diagnostico-previo">-</span></div>
+                                            <div><strong>Solución aplicada:</strong> <span id="tck-solucion-previa">-</span></div>
+                                        </div>
+                                    </div>
+
+                                    <p class="detalle-bloque-label">Evidencias adjuntas</p>
+                                    <div class="tck-evidencias-box" id="tck-evidencias-wrap">Sin evidencias adjuntas.</div>
 
                                     <div class="detalle-acciones-cta">
-                                        <span class="tarjeta-meta">¿Listo para atender o actualizar el estado?</span>
+                                        <span class="tarjeta-meta" id="tck-cta-ayuda">¿Listo para atender o actualizar el estado?</span>
                                         <button type="button" class="btn-primario" id="btn-ir-modificar-ticket">Modificar / Registrar Solución</button>
                                     </div>
                                 </div>
 
                                 <!-- Subpantalla 3: Formulario de resolución directa (sin campos IA) -->
                                 <div id="tecnico-form-resolucion-wrap" class="paso-vista oculto">
-                                    <h3>Resolver Ticket #<span id="tck-numero-form">0001</span></h3>
+                                    <h3>Resolver Ticket <span id="tck-numero-form">TCK-0001</span></h3>
                                     <form action="acciones/resolver_ticket.php" method="POST" id="form-resolucion">
                                         <?= campoCsrf() ?>
                                         <input type="hidden" name="ticket_id" id="input-ticket-id" value="">
@@ -1001,6 +1387,125 @@ $renderPrincipal = static function (array $cfg) use (
                                         </div>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="catalogos-existentes-wrap">
+                        <div class="catalogo-lista-card paso-vista" id="cat-list-servicio" data-catalogo-list="cat-servicio">
+                            <div class="catalogo-lista-head">
+                                <h3>Servicios TI Registrados</h3>
+                                <span class="mini-stat-pill"><?= count($servicios) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Servicio</th>
+                                            <th>Descripción</th>
+                                            <th>Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($servicios as $srv): ?>
+                                            <tr>
+                                                <td><?= (int)$srv['id'] ?></td>
+                                                <td><strong><?= e($srv['nombre']) ?></strong></td>
+                                                <td><?= e($srv['descripcion'] ?? '—') ?></td>
+                                                <td><span class="badge-estado <?= (($srv['estado'] ?? 'Activo') === 'Activo') ? 'badge-estado--resuelto' : 'badge-estado--abierto' ?>"><?= e($srv['estado'] ?? 'Activo') ?></span></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-categoria" data-catalogo-list="cat-categoria">
+                            <div class="catalogo-lista-head">
+                                <h3>Categorías Registradas</h3>
+                                <span class="mini-stat-pill"><?= count($categorias) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Categoría</th>
+                                            <th>Servicio Asociado</th>
+                                            <th>Descripción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($categorias as $cat): ?>
+                                            <tr>
+                                                <td><?= (int)$cat['id'] ?></td>
+                                                <td><strong><?= e($cat['nombre']) ?></strong></td>
+                                                <td><?= e($cat['servicio_nombre'] ?? '') ?></td>
+                                                <td><?= e($cat['descripcion'] ?? '—') ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-prioridad" data-catalogo-list="cat-prioridad">
+                            <div class="catalogo-lista-head">
+                                <h3>Niveles de Prioridad y SLA</h3>
+                                <span class="mini-stat-pill"><?= count($prioridades) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nivel</th>
+                                            <th>Tiempo SLA</th>
+                                            <th>Color</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($prioridades as $prio): ?>
+                                            <tr>
+                                                <td><?= (int)$prio['id'] ?></td>
+                                                <td><strong><?= e($prio['nivel']) ?></strong></td>
+                                                <td><?= (int)$prio['tiempoResolucionHoras'] ?> horas</td>
+                                                <td>
+                                                    <span class="color-swatch-pill">
+                                                        <span class="color-swatch-dot" style="background: <?= e($prio['color'] ?? '#2563EB') ?>;"></span>
+                                                        <code><?= e($prio['color'] ?? '') ?></code>
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-estado" data-catalogo-list="cat-estado">
+                            <div class="catalogo-lista-head">
+                                <h3>Estados del Ciclo de Ticket</h3>
+                                <span class="mini-stat-pill"><?= count($estados) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nombre del Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($estados as $est): ?>
+                                            <tr>
+                                                <td><?= (int)$est['id'] ?></td>
+                                                <td><span class="badge-estado <?= $claseEstadoBadge((string)$est['nombre']) ?>"><?= e($est['nombre']) ?></span></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
@@ -1170,6 +1675,125 @@ $renderPrincipal = static function (array $cfg) use (
                             </form>
                         </div>
                     </div>
+
+                    <div class="catalogos-existentes-wrap">
+                        <div class="catalogo-lista-card paso-vista" id="cat-list-servicio" data-catalogo-list="cat-servicio">
+                            <div class="catalogo-lista-head">
+                                <h3>Servicios TI Registrados</h3>
+                                <span class="mini-stat-pill"><?= count($servicios) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Servicio</th>
+                                            <th>Descripción</th>
+                                            <th>Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($servicios as $srv): ?>
+                                            <tr>
+                                                <td><?= (int)$srv['id'] ?></td>
+                                                <td><strong><?= e($srv['nombre']) ?></strong></td>
+                                                <td><?= e($srv['descripcion'] ?? '—') ?></td>
+                                                <td><span class="badge-estado <?= (($srv['estado'] ?? 'Activo') === 'Activo') ? 'badge-estado--resuelto' : 'badge-estado--abierto' ?>"><?= e($srv['estado'] ?? 'Activo') ?></span></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-categoria" data-catalogo-list="cat-categoria">
+                            <div class="catalogo-lista-head">
+                                <h3>Categorías Registradas</h3>
+                                <span class="mini-stat-pill"><?= count($categorias) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Categoría</th>
+                                            <th>Servicio Asociado</th>
+                                            <th>Descripción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($categorias as $cat): ?>
+                                            <tr>
+                                                <td><?= (int)$cat['id'] ?></td>
+                                                <td><strong><?= e($cat['nombre']) ?></strong></td>
+                                                <td><?= e($cat['servicio_nombre'] ?? '') ?></td>
+                                                <td><?= e($cat['descripcion'] ?? '—') ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-prioridad" data-catalogo-list="cat-prioridad">
+                            <div class="catalogo-lista-head">
+                                <h3>Niveles de Prioridad y SLA</h3>
+                                <span class="mini-stat-pill"><?= count($prioridades) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nivel</th>
+                                            <th>Tiempo SLA</th>
+                                            <th>Color</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($prioridades as $prio): ?>
+                                            <tr>
+                                                <td><?= (int)$prio['id'] ?></td>
+                                                <td><strong><?= e($prio['nivel']) ?></strong></td>
+                                                <td><?= (int)$prio['tiempoResolucionHoras'] ?> horas</td>
+                                                <td>
+                                                    <span class="color-swatch-pill">
+                                                        <span class="color-swatch-dot" style="background: <?= e($prio['color'] ?? '#2563EB') ?>;"></span>
+                                                        <code><?= e($prio['color'] ?? '') ?></code>
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-estado" data-catalogo-list="cat-estado">
+                            <div class="catalogo-lista-head">
+                                <h3>Estados del Ciclo de Ticket</h3>
+                                <span class="mini-stat-pill"><?= count($estados) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nombre del Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($estados as $est): ?>
+                                            <tr>
+                                                <td><?= (int)$est['id'] ?></td>
+                                                <td><span class="badge-estado <?= $claseEstadoBadge((string)$est['nombre']) ?>"><?= e($est['nombre']) ?></span></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <section id="modulo-usuarios" class="vista-modulo vista-modulo--superficie oculto">
@@ -1180,8 +1804,25 @@ $renderPrincipal = static function (array $cfg) use (
 
                     <div id="usuarios-paso-lista" class="paso-vista">
                         <div class="paso-acciones-top">
-                            <span class="tarjeta-meta"><?= count($usuarios) ?> usuario(s) registrado(s)</span>
+                            <div class="mini-stats-strip" style="margin-bottom: 0;">
+                                <span class="mini-stat-pill">Total: <strong><?= count($usuarios) ?></strong></span>
+                                <span class="mini-stat-pill mini-stat-pill--ok">Activos: <strong><?= $usuariosActivosCount ?></strong></span>
+                                <span class="mini-stat-pill mini-stat-pill--warn">Inactivos: <strong><?= max(0, count($usuarios) - $usuariosActivosCount) ?></strong></span>
+                            </div>
                             <button type="button" class="btn-primario" id="btn-nuevo-usuario">+ Nuevo Usuario</button>
+                        </div>
+
+                        <div class="barra-filtros-tabla" id="barra-filtros-usuarios">
+                            <div class="chips-filtro" role="group" aria-label="Filtrar usuarios por rol">
+                                <button type="button" class="chip-filtro activo" data-rol-filtro="todos">Todos</button>
+                                <?php foreach ($roles as $rolItem): ?>
+                                    <button type="button" class="chip-filtro" data-rol-filtro="<?= e(mb_strtolower(trim((string)$rolItem['nombre']))) ?>"><?= e($rolItem['nombre']) ?></button>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="buscador-tabla-wrap">
+                                <input type="search" id="filtro-usuarios-input" class="input-filtro-tabla" placeholder="Buscar nombre o correo...">
+                                <span class="contador-filas" id="contador-usuarios"><?= count($usuarios) ?> de <?= count($usuarios) ?></span>
+                            </div>
                         </div>
 
                         <div class="tabla-contenedor">
@@ -1189,7 +1830,7 @@ $renderPrincipal = static function (array $cfg) use (
                                 <thead>
                                     <tr>
                                         <th>ID</th>
-                                        <th>Nombre</th>
+                                        <th>Usuario</th>
                                         <th>Correo</th>
                                         <th>Rol</th>
                                         <th>Estado</th>
@@ -1199,13 +1840,27 @@ $renderPrincipal = static function (array $cfg) use (
                                 <tbody id="tabla-personal">
                                     <?php if (!empty($usuarios)): ?>
                                         <?php foreach ($usuarios as $u): ?>
-                                            <tr>
+                                            <?php
+                                                $uNom = trim(($u['nombre'] ?? '') . ' ' . ($u['apellido'] ?? ''));
+                                                $uPartes = preg_split('/\s+/', $uNom) ?: ['U'];
+                                                $uIni = '';
+                                                foreach (array_slice($uPartes, 0, 2) as $p) {
+                                                    $uIni .= mb_strtoupper(mb_substr($p, 0, 1));
+                                                }
+                                                $uActivo = ($u['estado'] ?? '') === 'Activo';
+                                            ?>
+                                            <tr data-usuario-row data-rol-nombre="<?= e(mb_strtolower(trim((string)($u['rol'] ?? '')))) ?>">
                                                 <td><?= (int)$u['id'] ?></td>
-                                                <td><?= e(($u['nombre'] ?? '') . ' ' . ($u['apellido'] ?? '')) ?></td>
-                                                <td><?= e($u['email'] ?? '') ?></td>
-                                                <td><?= e($u['rol'] ?? '') ?></td>
                                                 <td>
-                                                    <span class="badge-estado <?= (($u['estado'] ?? '') === 'Activo') ? 'badge-estado--resuelto' : 'badge-estado--abierto' ?>">
+                                                    <div class="usuario-celda">
+                                                        <span class="usuario-avatar-mini" aria-hidden="true"><?= e($uIni !== '' ? $uIni : 'U') ?></span>
+                                                        <span><?= e($uNom) ?></span>
+                                                    </div>
+                                                </td>
+                                                <td><?= e($u['email'] ?? '') ?></td>
+                                                <td><span class="badge-rol-tabla"><?= e($u['rol'] ?? '') ?></span></td>
+                                                <td>
+                                                    <span class="badge-estado <?= $uActivo ? 'badge-estado--resuelto' : 'badge-estado--abierto' ?>">
                                                         <?= e($u['estado'] ?? '') ?>
                                                     </span>
                                                 </td>
@@ -1213,7 +1868,9 @@ $renderPrincipal = static function (array $cfg) use (
                                                     <form action="acciones/cambiar_estado_usuario.php" method="POST">
                                                         <?= campoCsrf() ?>
                                                         <input type="hidden" name="id_usuario" value="<?= (int)$u['id'] ?>">
-                                                        <button type="submit"><?= (($u['estado'] ?? '') === 'Activo') ? 'Desactivar' : 'Activar' ?></button>
+                                                        <button type="submit" class="<?= $uActivo ? 'btn-tabla-desactivar' : 'btn-tabla-activar' ?>">
+                                                            <?= $uActivo ? 'Desactivar' : 'Activar' ?>
+                                                        </button>
                                                     </form>
                                                 </td>
                                             </tr>
@@ -1263,6 +1920,125 @@ $renderPrincipal = static function (array $cfg) use (
                             </form>
                         </div>
                     </div>
+
+                    <div class="catalogos-existentes-wrap">
+                        <div class="catalogo-lista-card paso-vista" id="cat-list-servicio" data-catalogo-list="cat-servicio">
+                            <div class="catalogo-lista-head">
+                                <h3>Servicios TI Registrados</h3>
+                                <span class="mini-stat-pill"><?= count($servicios) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Servicio</th>
+                                            <th>Descripción</th>
+                                            <th>Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($servicios as $srv): ?>
+                                            <tr>
+                                                <td><?= (int)$srv['id'] ?></td>
+                                                <td><strong><?= e($srv['nombre']) ?></strong></td>
+                                                <td><?= e($srv['descripcion'] ?? '—') ?></td>
+                                                <td><span class="badge-estado <?= (($srv['estado'] ?? 'Activo') === 'Activo') ? 'badge-estado--resuelto' : 'badge-estado--abierto' ?>"><?= e($srv['estado'] ?? 'Activo') ?></span></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-categoria" data-catalogo-list="cat-categoria">
+                            <div class="catalogo-lista-head">
+                                <h3>Categorías Registradas</h3>
+                                <span class="mini-stat-pill"><?= count($categorias) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Categoría</th>
+                                            <th>Servicio Asociado</th>
+                                            <th>Descripción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($categorias as $cat): ?>
+                                            <tr>
+                                                <td><?= (int)$cat['id'] ?></td>
+                                                <td><strong><?= e($cat['nombre']) ?></strong></td>
+                                                <td><?= e($cat['servicio_nombre'] ?? '') ?></td>
+                                                <td><?= e($cat['descripcion'] ?? '—') ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-prioridad" data-catalogo-list="cat-prioridad">
+                            <div class="catalogo-lista-head">
+                                <h3>Niveles de Prioridad y SLA</h3>
+                                <span class="mini-stat-pill"><?= count($prioridades) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nivel</th>
+                                            <th>Tiempo SLA</th>
+                                            <th>Color</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($prioridades as $prio): ?>
+                                            <tr>
+                                                <td><?= (int)$prio['id'] ?></td>
+                                                <td><strong><?= e($prio['nivel']) ?></strong></td>
+                                                <td><?= (int)$prio['tiempoResolucionHoras'] ?> horas</td>
+                                                <td>
+                                                    <span class="color-swatch-pill">
+                                                        <span class="color-swatch-dot" style="background: <?= e($prio['color'] ?? '#2563EB') ?>;"></span>
+                                                        <code><?= e($prio['color'] ?? '') ?></code>
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="catalogo-lista-card paso-vista oculto" id="cat-list-estado" data-catalogo-list="cat-estado">
+                            <div class="catalogo-lista-head">
+                                <h3>Estados del Ciclo de Ticket</h3>
+                                <span class="mini-stat-pill"><?= count($estados) ?> registro(s)</span>
+                            </div>
+                            <div class="tabla-contenedor">
+                                <table class="tabla-datos">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nombre del Estado</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($estados as $est): ?>
+                                            <tr>
+                                                <td><?= (int)$est['id'] ?></td>
+                                                <td><span class="badge-estado <?= $claseEstadoBadge((string)$est['nombre']) ?>"><?= e($est['nombre']) ?></span></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
                 </section>
             <?php endif; ?>
 
@@ -1274,10 +2050,12 @@ $renderPrincipal = static function (array $cfg) use (
                     </div>
 
                     <div class="filtros-auditoria">
-                        <form id="form-filtros-auditoria" onsubmit="return false;" class="fila-campos">
+                        <form id="form-filtros-auditoria" onsubmit="return false;" class="filtros-auditoria-grid">
+                            <input type="search" id="auditoria-texto" placeholder="Buscar por código, usuario o acción..." aria-label="Buscar en historial">
                             <input type="date" id="auditoria-fecha-inicio" name="fecha_inicio" aria-label="Fecha inicio">
                             <input type="date" id="auditoria-fecha-fin" name="fecha_fin" aria-label="Fecha fin">
-                            <button type="submit">Filtrar Registros</button>
+                            <button type="submit">Filtrar</button>
+                            <button type="button" class="btn-secundario" id="btn-limpiar-auditoria">Limpiar</button>
                         </form>
                     </div>
 
@@ -1296,11 +2074,15 @@ $renderPrincipal = static function (array $cfg) use (
                                 <?php if (!empty($historial)): ?>
                                     <?php foreach ($historial as $h): ?>
                                         <tr>
-                                            <td><?= e($h['hora_creacion'] ?? '') ?></td>
+                                            <td class="celda-nowrap"><?= e($h['hora_creacion'] ?? '') ?></td>
                                             <td><?= e($h['usuario_nombre'] ?? '') ?></td>
-                                            <td><strong><?= e($h['codigo_ticket'] ?? '') ?></strong></td>
+                                            <td class="celda-nowrap"><strong><?= e($h['codigo_ticket'] ?? '') ?></strong></td>
                                             <td><?= e($h['comentario_cambio'] ?? '') ?></td>
-                                            <td><?= e(($h['estado_anterior'] ?? '') . ' → ' . ($h['estado_nuevo'] ?? '')) ?></td>
+                                            <td class="celda-nowrap">
+                                                <span class="badge-estado <?= $claseEstadoBadge((string)($h['estado_anterior'] ?? '')) ?>"><?= e($h['estado_anterior'] ?? '') ?></span>
+                                                <span aria-hidden="true"> → </span>
+                                                <span class="badge-estado <?= $claseEstadoBadge((string)($h['estado_nuevo'] ?? '')) ?>"><?= e($h['estado_nuevo'] ?? '') ?></span>
+                                            </td>
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php else: ?>
@@ -1374,6 +2156,6 @@ $renderPrincipal = static function (array $cfg) use (
         window.HELPDESK_TICKETS = <?= json_encode($tickets, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="assets/js/theme.js?v=20261204b"></script>
-    <script src="assets/js/app.js?v=20261208cs"></script>
+    <script src="assets/js/app.js?v=20261208e"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /**
- * HelpDesk RAG - Landing Page Interactions (V 3.3.0)
- * Crossfade simultáneo entre vistas, tintes dinámicos, inert y Mockup interactivo.
+ * HelpDesk RAG - Landing Page Interactions
+ * Crossfade simultáneo entre vistas, navegación por teclado, rueda con antirrebote (700ms) y accesibilidad.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -19,6 +19,8 @@ document.addEventListener('DOMContentLoaded', () => {
         let cleanupTimer = null;
         let enterRaf1 = null;
         let enterRaf2 = null;
+        let lastWheelTime = 0;
+        const WHEEL_DEBOUNCE_MS = 700;
 
         const cancelPendingFrames = () => {
             if (enterRaf1 !== null) {
@@ -45,6 +47,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const isCenter = idx === activeIdx;
                 b.setAttribute('aria-pressed', isCenter ? 'true' : 'false');
+                if (isCenter) {
+                    b.setAttribute('aria-current', 'true');
+                } else {
+                    b.removeAttribute('aria-current');
+                }
                 b.tabIndex = isCenter ? 0 : -1;
             });
         };
@@ -79,7 +86,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 cleanupTimer = null;
             }
 
-            // Limpia estados de transición previos en el resto de vistas
             slides.forEach((slide, idx) => {
                 if (idx !== prevIdx && idx !== nextIdx) {
                     slide.classList.remove(...TRANSITION_CLASSES);
@@ -154,7 +160,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Navegación por teclado (flechas izquierda / derecha)
+        // Navegación por teclado (flechas, Inicio y Fin)
         document.addEventListener('keydown', (e) => {
             const tag = (e.target && e.target.tagName) ? e.target.tagName : '';
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
@@ -163,8 +169,30 @@ document.addEventListener('DOMContentLoaded', () => {
                 goToSlide(activeIdx + 1, 'right');
             } else if (e.key === 'ArrowLeft') {
                 goToSlide(activeIdx - 1, 'left');
+            } else if (e.key === 'Home') {
+                goToSlide(0, 'left');
+            } else if (e.key === 'End') {
+                goToSlide(total - 1, 'right');
             }
         });
+
+        // Navegación por rueda del mouse con antirrebote de 700 ms
+        window.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || e.metaKey) return;
+            const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+            if (Math.abs(delta) < 12) return;
+
+            e.preventDefault();
+            const now = Date.now();
+            if (now - lastWheelTime < WHEEL_DEBOUNCE_MS) return;
+            lastWheelTime = now;
+
+            if (delta > 0) {
+                goToSlide(activeIdx + 1, 'right');
+            } else {
+                goToSlide(activeIdx - 1, 'left');
+            }
+        }, { passive: false });
 
         // Deslizamiento táctil horizontal en el escenario
         let touchStartX = null;
@@ -189,43 +217,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
         applyInitialState();
     }
-
-    // Selector de modo en el Mockup mejorado (Asistente en vivo vs Comparativa)
-    const ragModeButtons = document.querySelectorAll('.rs-mockup-mode-btn[data-rag-view]');
-    const ragViews = document.querySelectorAll('.rs-rag-view');
-
-    ragModeButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const viewKey = btn.getAttribute('data-rag-view');
-            ragModeButtons.forEach((b) => {
-                const active = b === btn;
-                b.classList.toggle('active', active);
-                b.setAttribute('aria-selected', active ? 'true' : 'false');
-            });
-            ragViews.forEach((v) => {
-                v.classList.toggle('active', v.id === `rag-view-${viewKey}`);
-            });
-        });
-    });
-
-    // Toast discreto para botones del Panel RAG (Aceptar / Modificar / Descartar)
-    const toastEl = document.getElementById('rs-toast');
-    let toastTimer = null;
-
-    const showToast = (msg) => {
-        if (!toastEl || !msg) return;
-        toastEl.textContent = msg;
-        toastEl.classList.add('is-visible');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-            toastEl.classList.remove('is-visible');
-            toastTimer = null;
-        }, 2600);
-    };
-
-    document.querySelectorAll('.rs-action-btn[data-demo-feedback]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            showToast(btn.getAttribute('data-demo-feedback') || '');
-        });
-    });
 });

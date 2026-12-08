@@ -25,8 +25,8 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
         })();
     </script>
 
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
-    <link rel="stylesheet" href="assets/css/estilos.css?v=20261204j">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261208g">
+    <link rel="stylesheet" href="assets/css/estilos.css?v=20261208j">
 </head>
 <body class="pagina-publica">
     <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -183,7 +183,7 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
                             <small class="field-error-text" id="error-servicio" aria-live="polite"></small>
                         </div>
 
-                        <button type="button" id="btn-wizard-next" class="btn-google">Siguiente &rarr;</button>
+                        <button type="button" id="btn-wizard-next" class="btn-google">Siguiente</button>
                     </div>
 
                     <!-- ETAPA 2 -->
@@ -291,7 +291,9 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 if (!inputEl) return;
                 const group = inputEl.closest('.grupo-input');
                 const errorEl = document.getElementById(errorId);
-                if (group) group.classList.toggle('has-error', Boolean(message));
+                const hasErr = Boolean(message);
+                inputEl.classList.toggle('is-invalid', hasErr);
+                if (group) group.classList.toggle('has-error', hasErr);
                 if (errorEl) errorEl.textContent = message || '';
             }
 
@@ -401,7 +403,23 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
             btnNext.addEventListener('click', () => { if (validateStep1()) goToStep(2); });
             btnPrev.addEventListener('click', () => goToStep(1));
 
+            const validarCampoIndividual = (field) => {
+                if (field === nombre) {
+                    setFieldError(nombre, 'error-nombre', nombre.value.trim() ? '' : 'Ingresa tu nombre completo.');
+                } else if (field === correo) {
+                    const val = correo.value.trim();
+                    if (!val) setFieldError(correo, 'error-correo', 'Ingresa tu correo electrónico institucional.');
+                    else if (!EMAIL_REGEX.test(val) || !correo.checkValidity()) setFieldError(correo, 'error-correo', 'Ingresa un correo electrónico válido (ej: usuario@institucion.edu.pe).');
+                    else setFieldError(correo, 'error-correo', '');
+                } else if (field === servicio) {
+                    setFieldError(servicio, 'error-servicio', servicio.value ? '' : 'Selecciona el servicio afectado.');
+                } else if (field === descripcion) {
+                    setFieldError(descripcion, 'error-descripcion', descripcion.value.trim() ? '' : 'Describe detalladamente el problema presentado.');
+                }
+            };
+
             [nombre, correo, servicio].forEach((field) => {
+                field.addEventListener('blur', () => validarCampoIndividual(field));
                 field.addEventListener('input', () => { setFieldError(field, 'error-' + field.id, ''); showBanner(bannerStep1, ''); });
                 field.addEventListener('change', () => { setFieldError(field, 'error-' + field.id, ''); showBanner(bannerStep1, ''); });
                 field.addEventListener('keydown', (e) => {
@@ -412,6 +430,7 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 });
             });
 
+            descripcion.addEventListener('blur', () => validarCampoIndividual(descripcion));
             descripcion.addEventListener('input', () => { setFieldError(descripcion, 'error-descripcion', ''); showBanner(bannerStep2, ''); });
             archivo.addEventListener('change', () => { validateArchivo(); showBanner(bannerStep2, ''); });
 
@@ -420,11 +439,11 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 if (!validateStep1()) { e.preventDefault(); goToStep(1); return; }
                 if (!validateStep2()) { e.preventDefault(); return; }
                 setRobotState('robot-estado-envio');
-                if (btnSubmit) { btnSubmit.disabled = true; btnSubmit.textContent = 'Enviando ticket...'; }
+                if (btnSubmit) { btnSubmit.disabled = true; btnSubmit.classList.add('is-loading'); btnSubmit.textContent = 'Enviando ticket...'; }
             });
 
             window.addEventListener('pageshow', () => {
-                if (btnSubmit) { btnSubmit.disabled = false; btnSubmit.textContent = 'Enviar ticket'; }
+                if (btnSubmit) { btnSubmit.disabled = false; btnSubmit.classList.remove('is-loading'); btnSubmit.textContent = 'Enviar ticket'; }
             });
         })();
     </script>

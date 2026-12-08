@@ -36,7 +36,7 @@ $errorMensaje  = (string)($flash['error'] ?? 'Ocurrió un error inesperado al pr
     </script>
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
-    <link rel="stylesheet" href="assets/css/estilos.css?v=20261204j">
+    <link rel="stylesheet" href="assets/css/estilos.css?v=20261208j">
 </head>
 <body class="pagina-publica">
     <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
