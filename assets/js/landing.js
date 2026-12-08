@@ -1,6 +1,6 @@
 /**
  * HelpDesk RAG - Landing Page Interactions
- * Crossfade simultáneo entre vistas, indicador de vista activa, inert y navegación accesible.
+ * Crossfade simultáneo entre vistas, navegación por teclado, rueda con antirrebote (700ms) y accesibilidad.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -9,8 +9,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const prevBtn = document.getElementById('rs-carousel-prev');
     const nextBtn = document.getElementById('rs-carousel-next');
     const viewport = document.getElementById('rs-slides-viewport');
-    const stepEl = document.getElementById('rs-carousel-step');
-    const labelEl = document.getElementById('rs-carousel-label');
 
     if (bubbleCarousel && viewport) {
         const bubbles = Array.from(bubbleCarousel.querySelectorAll('.rs-emoji-bubble'));
@@ -21,6 +19,8 @@ document.addEventListener('DOMContentLoaded', () => {
         let cleanupTimer = null;
         let enterRaf1 = null;
         let enterRaf2 = null;
+        let lastWheelTime = 0;
+        const WHEEL_DEBOUNCE_MS = 700;
 
         const cancelPendingFrames = () => {
             if (enterRaf1 !== null) {
@@ -30,20 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (enterRaf2 !== null) {
                 cancelAnimationFrame(enterRaf2);
                 enterRaf2 = null;
-            }
-        };
-
-        const syncCaption = () => {
-            if (stepEl) {
-                stepEl.textContent = `${activeIdx + 1} / ${total}`;
-            }
-            if (labelEl) {
-                const activeBubble = bubbles[activeIdx];
-                const activeSlide = slides[activeIdx];
-                const title = (activeBubble && activeBubble.getAttribute('aria-label'))
-                    || (activeSlide && activeSlide.getAttribute('aria-label'))
-                    || '';
-                labelEl.textContent = title;
             }
         };
 
@@ -61,9 +47,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const isCenter = idx === activeIdx;
                 b.setAttribute('aria-pressed', isCenter ? 'true' : 'false');
+                if (isCenter) {
+                    b.setAttribute('aria-current', 'true');
+                } else {
+                    b.removeAttribute('aria-current');
+                }
                 b.tabIndex = isCenter ? 0 : -1;
             });
-            syncCaption();
         };
 
         const applyInitialState = () => {
@@ -185,6 +175,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 goToSlide(total - 1, 'right');
             }
         });
+
+        // Navegación por rueda del mouse con antirrebote de 700 ms
+        window.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || e.metaKey) return;
+            const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+            if (Math.abs(delta) < 12) return;
+
+            e.preventDefault();
+            const now = Date.now();
+            if (now - lastWheelTime < WHEEL_DEBOUNCE_MS) return;
+            lastWheelTime = now;
+
+            if (delta > 0) {
+                goToSlide(activeIdx + 1, 'right');
+            } else {
+                goToSlide(activeIdx - 1, 'left');
+            }
+        }, { passive: false });
 
         // Deslizamiento táctil horizontal en el escenario
         let touchStartX = null;

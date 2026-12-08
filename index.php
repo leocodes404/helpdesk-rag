@@ -24,7 +24,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
 
     <!-- Sistema Global de Temas y Estilos de la Landing -->
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
-    <link rel="stylesheet" href="assets/css/landing.css?v=20261207a">
+    <link rel="stylesheet" href="assets/css/landing.css?v=20261207b">
 </head>
 <body class="landing-body landing-single-screen" id="top">
 
@@ -63,18 +63,10 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                     <?php if ($sesionActiva): ?>
                         <a href="panel.php" class="rs-btn rs-btn-primary rs-nav-login">
                             <span>Ir al Panel</span>
-                            <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <line x1="5" y1="12" x2="19" y2="12"></line>
-                                <polyline points="12 5 19 12 12 19"></polyline>
-                            </svg>
                         </a>
                     <?php else: ?>
                         <a href="login.php" class="rs-btn rs-btn-primary rs-nav-login">
-                            <span>Ingresar</span>
-                            <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <line x1="5" y1="12" x2="19" y2="12"></line>
-                                <polyline points="12 5 19 12 12 19"></polyline>
-                            </svg>
+                            <span>Acceder</span>
                         </a>
                     <?php endif; ?>
                 </div>
@@ -86,6 +78,13 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
     <main class="rs-hero-section rs-stage-fullscreen" id="rs-stage-root" data-active-slide="0">
         <div class="rs-hero-banner rs-hero-banner-full">
             <div class="rs-hero-banner-overlay" aria-hidden="true"></div>
+            <div class="rs-hero-banner-fade" aria-hidden="true"></div>
+
+            <!-- Robot persistente exclusivo del tema oscuro -->
+            <div class="rs-dark-robot-layer" aria-hidden="true">
+                <div class="rs-dark-robot-glow"></div>
+                <img src="assets/img/robot-completo.png" alt="" aria-hidden="true" class="rs-dark-robot-img">
+            </div>
 
             <div class="rs-container rs-hero-banner-inner rs-stage-inner">
                 <div class="rs-slides-viewport" id="rs-slides-viewport" aria-live="polite">
@@ -94,11 +93,6 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                     <section class="rs-hero-slide is-active" data-slide="0" aria-label="Inicio" aria-hidden="false">
                         <div class="rs-hero-steam-grid">
                             <div class="rs-hero-steam-left">
-                                <div class="rs-hero-status-pill">
-                                    <span class="live-dot" aria-hidden="true"></span>
-                                    <span>Soporte Técnico Institucional &middot; UNS - EPISI &middot; v2.0.0</span>
-                                </div>
-
                                 <div class="rs-hero-brand-row">
                                     <img src="assets/img/LogoHelpDesk.png" alt="Logo HelpDesk RAG" class="rs-hero-logo-img">
                                     <span class="rs-hero-brand-name">HelpDesk <span class="rs-brand-rag">RAG</span></span>
@@ -123,21 +117,6 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                                     <a href="seguimiento.php" class="rs-btn rs-btn-secondary rs-btn-lg">
                                         <span>Consultar Ticket</span>
                                     </a>
-                                </div>
-
-                                <div class="rs-hero-trust-row" aria-label="Ventajas del servicio">
-                                    <span class="rs-hero-trust-item">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                        Sin registro previo
-                                    </span>
-                                    <span class="rs-hero-trust-item">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                        Código único TCK-XXXX
-                                    </span>
-                                    <span class="rs-hero-trust-item">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                                        Evidencias adjuntas ≤ 5 MB
-                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -531,13 +510,8 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                     </section>
                 </div>
 
-                <!-- CARRUSEL DE ÍCONOS CON FLECHAS + INDICADOR DE VISTA -->
+                <!-- CARRUSEL DE ÍCONOS CON FLECHAS -->
                 <div class="rs-bubble-carousel-wrapper" id="rs-bubble-carousel-wrapper">
-                    <div class="rs-carousel-caption" aria-live="polite">
-                        <span class="rs-carousel-step" id="rs-carousel-step">1 / 8</span>
-                        <span class="rs-carousel-label" id="rs-carousel-label">Inicio</span>
-                        <span class="rs-carousel-kbd-hint">← →</span>
-                    </div>
                     <div class="rs-bubble-carousel-stage">
                         <button type="button" class="rs-carousel-arrow" id="rs-carousel-prev" aria-label="Vista anterior" title="Anterior">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -546,7 +520,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                         </button>
 
                         <div class="rs-bubble-carousel" id="rs-bubble-carousel" role="tablist" aria-label="Cambiar vista de la landing">
-                            <button type="button" class="rs-emoji-bubble" data-slide-index="0" aria-label="Inicio" title="Inicio" aria-pressed="true">
+                            <button type="button" class="rs-emoji-bubble" data-slide-index="0" aria-label="Inicio" title="Inicio" aria-pressed="true" aria-current="true">
                                 <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                                     <polyline points="9 22 9 12 15 12 15 22"></polyline>
@@ -623,6 +597,6 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
     <div class="rs-toast" id="rs-toast" role="status" aria-live="polite"></div>
 
     <script src="assets/js/theme.js?v=20261204c"></script>
-    <script src="assets/js/landing.js?v=20261207a"></script>
+    <script src="assets/js/landing.js?v=20261207b"></script>
 </body>
 </html>
