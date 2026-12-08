@@ -265,15 +265,16 @@ h4,
     z-index: 1000;
     width: 100%;
     padding: 8px clamp(16px, 2.5vw, 40px);
-    background: #2456B8;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-    box-shadow: 0 6px 20px -6px rgba(12, 31, 74, 0.25);
+    background: transparent;
+    border-bottom: none;
+    box-shadow: none;
+    color: #0C1F4A;
     transition: background-color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
 
 .rs-navbar-wrapper a:focus-visible,
 .rs-navbar-wrapper button:focus-visible {
-    outline-color: #FFFFFF;
+    outline-color: #2456B8;
 }
 
 [data-theme="dark"] .rs-navbar-wrapper {
@@ -282,6 +283,7 @@ h4,
     -webkit-backdrop-filter: none;
     border-bottom: none;
     box-shadow: none;
+    color: var(--rs-text-primary);
 }
 
 [data-theme="dark"] .rs-navbar-wrapper a:focus-visible,
@@ -290,7 +292,7 @@ h4,
 }
 
 .rs-navbar-wrapper.is-scrolled {
-    box-shadow: 0 10px 26px -6px rgba(12, 31, 74, 0.35);
+    box-shadow: none;
 }
 
 [data-theme="dark"] .rs-navbar-wrapper.is-scrolled {
@@ -332,15 +334,15 @@ h4,
     height: 40px;
     padding: 0;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(36, 86, 184, 0.25);
+    color: #0C1F4A;
 }
 
 .rs-navbar-actions .rs-theme-btn:hover {
-    background: rgba(255, 255, 255, 0.24);
-    border-color: rgba(255, 255, 255, 0.45);
-    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.92);
+    border-color: rgba(36, 86, 184, 0.45);
+    color: #2456B8;
     transform: translateY(-1px);
 }
 
@@ -357,12 +359,12 @@ h4,
 }
 
 .rs-navbar-actions .rs-btn-ghost {
-    color: #EBF3FD;
+    color: #0C1F4A;
 }
 
 .rs-navbar-actions .rs-btn-ghost:hover {
-    background: rgba(255, 255, 255, 0.14);
-    color: #FFFFFF;
+    background: rgba(36, 86, 184, 0.08);
+    color: #2456B8;
 }
 
 [data-theme="dark"] .rs-navbar-actions .rs-btn-ghost {
@@ -377,7 +379,7 @@ h4,
 .rs-nav-divider {
     width: 1px;
     height: 24px;
-    background: rgba(255, 255, 255, 0.24);
+    background: rgba(36, 86, 184, 0.22);
     margin: 0 4px;
     flex-shrink: 0;
 }
@@ -390,16 +392,16 @@ h4,
     padding: 10px 18px;
     min-height: 40px;
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.35);
-    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.7);
+    border-color: rgba(36, 86, 184, 0.25);
+    color: #0C1F4A;
     box-shadow: none;
 }
 
 .rs-navbar-actions .rs-nav-register:hover {
-    background: rgba(255, 255, 255, 0.24);
-    border-color: rgba(255, 255, 255, 0.55);
-    color: #FFFFFF;
+    background: rgba(255, 255, 255, 0.94);
+    border-color: rgba(36, 86, 184, 0.45);
+    color: #2456B8;
 }
 
 [data-theme="dark"] .rs-navbar-actions .rs-nav-register {
@@ -418,16 +420,16 @@ h4,
     padding: 10px 20px;
     min-height: 40px;
     border-radius: 10px;
-    background: #EBF3FD;
-    color: #142E63;
+    background: #2456B8;
+    color: #FFFFFF;
     font-weight: 700;
-    box-shadow: 0 4px 14px rgba(12, 31, 74, 0.22);
+    box-shadow: 0 4px 14px rgba(36, 86, 184, 0.25);
 }
 
 .rs-navbar-actions .rs-nav-login:hover {
-    background: #FFFFFF;
-    color: #0C1F4A;
-    box-shadow: 0 8px 20px rgba(12, 31, 74, 0.28);
+    background: #142E63;
+    color: #FFFFFF;
+    box-shadow: 0 8px 20px rgba(20, 46, 99, 0.3);
 }
 
 [data-theme="dark"] .rs-navbar-actions .rs-nav-login {
@@ -461,12 +463,20 @@ h4,
 }
 
 .rs-brand-titulo .logo-light {
-    display: none;
+    display: block;
 }
 
 .rs-brand-titulo .logo-dark {
-    display: block;
+    display: none;
     filter: drop-shadow(0 0 1px rgba(235, 243, 253, 0.35));
+}
+
+[data-theme="dark"] .rs-brand-titulo .logo-light {
+    display: none;
+}
+
+[data-theme="dark"] .rs-brand-titulo .logo-dark {
+    display: block;
 }
 
 /* ====================================================================
@@ -785,9 +795,20 @@ h4,
     overflow: hidden;
 }
 
+body.landing-body {
+    background-color: #D8E6F8;
+    background-image:
+        radial-gradient(circle at 8% 45%, rgba(36, 86, 184, 0.14), transparent 36%),
+        radial-gradient(circle at 92% 55%, rgba(36, 86, 184, 0.14), transparent 36%),
+        linear-gradient(rgba(36, 86, 184, 0.07) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(36, 86, 184, 0.07) 1px, transparent 1px),
+        linear-gradient(135deg, #EEF4FD, #D8E6F8);
+    background-size: 100% 100%, 100% 100%, 45px 45px, 45px 45px, 100% 100%;
+}
+
 [data-theme="dark"] body.landing-body {
-    background-color: #05081a;
-    background-image: url('../img/fondo-landing-noche.jpg');
+    background-color: #020a28;
+    background-image: url('../img/fondo-ciudad-noche.jpg');
     background-size: cover;
     background-position: center bottom;
     background-repeat: no-repeat;
@@ -797,10 +818,8 @@ h4,
     position: relative;
     width: 100%;
     padding: 30px 0 44px;
-    background-image: url('../img/LadingPortada.png');
-    background-size: cover;
-    background-position: center 72%;
-    background-repeat: no-repeat;
+    background-image: none;
+    background-color: transparent;
     overflow: hidden;
 }
 
@@ -810,16 +829,17 @@ h4,
 }
 
 .rs-hero-banner-overlay {
+    display: none;
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, rgba(216, 230, 248, 0.82) 0%, rgba(216, 230, 248, 0.54) 50%, rgba(216, 230, 248, 0.16) 100%);
     pointer-events: none;
     z-index: 1;
     transition: background 0.35s ease;
 }
 
 [data-theme="dark"] .rs-hero-banner-overlay {
-    background: linear-gradient(90deg, rgba(5, 8, 25, 0.55) 0%, transparent 100%);
+    display: block;
+    background: linear-gradient(90deg, rgba(2, 8, 32, 0.65) 0%, rgba(2, 8, 32, 0.25) 55%, transparent 100%);
 }
 
 .rs-hero-banner-fade {
@@ -836,7 +856,7 @@ h4,
 
 [data-theme="dark"] .rs-hero-banner-fade {
     display: block;
-    background: linear-gradient(180deg, transparent 0%, #05081a 100%);
+    background: linear-gradient(180deg, transparent 0%, #020a28 100%);
 }
 
 .rs-hero-banner-inner {
@@ -894,7 +914,7 @@ h4,
 
 .rs-hero-card-sub {
     font-size: clamp(1rem, 1.6vw, 1.125rem);
-    color: var(--rs-text-secondary);
+    color: #3b4f7d;
     max-width: 520px;
     margin: 0 0 18px;
     font-weight: 500;
@@ -908,9 +928,32 @@ h4,
     flex-wrap: wrap;
 }
 
-[data-theme="dark"] .rs-hero-title,
+.rs-hero-btn-primary {
+    padding: 14px 30px;
+    justify-content: center;
+}
+
+[data-theme="dark"] .rs-hero-title {
+    color: #FFFFFF;
+    text-shadow: 0 2px 12px rgba(2, 8, 32, 0.88);
+}
+
 [data-theme="dark"] .rs-hero-card-sub {
-    text-shadow: 0 1px 3px rgba(2, 6, 23, 0.5);
+    color: #F1F5F9;
+    text-shadow: 0 2px 10px rgba(2, 8, 32, 0.94), 0 1px 3px rgba(2, 8, 32, 0.96);
+}
+
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left {
+    position: relative;
+}
+
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::before {
+    content: '';
+    position: absolute;
+    inset: -48px -64px;
+    background: radial-gradient(ellipse at 42% 56%, rgba(2, 8, 32, 0.72) 0%, rgba(2, 8, 32, 0.42) 45%, transparent 68%);
+    pointer-events: none;
+    z-index: -1;
 }
 
 .rs-hero-mockup-container {
@@ -952,7 +995,7 @@ h4,
     line-height: 1.18;
     letter-spacing: -0.03em;
     margin-bottom: 14px;
-    color: var(--rs-text-primary);
+    color: #0C1F4A;
     text-shadow: none;
 }
 
@@ -2585,11 +2628,11 @@ h4,
     }
 
     .rs-hero-banner-overlay {
-        background: rgba(216, 230, 248, 0.78);
+        background: transparent;
     }
 
     [data-theme="dark"] .rs-hero-banner-overlay {
-        background: linear-gradient(90deg, rgba(5, 8, 25, 0.55) 0%, transparent 100%);
+        background: linear-gradient(90deg, rgba(2, 8, 32, 0.65) 0%, rgba(2, 8, 32, 0.25) 55%, transparent 100%);
     }
 
     .rs-hero-banner-fade {
@@ -3788,18 +3831,19 @@ html:has(body.landing-single-screen) {
     z-index: 3;
 }
 
-/* Slide 7 deja espacio inferior centrado para el robot en tema oscuro */
-[data-theme="dark"] .rs-hero-slide[data-slide="7"] {
+/* Slide 7 deja espacio inferior centrado para el robot en ambos temas */
+.rs-hero-slide[data-slide="7"] {
     align-items: flex-start;
     padding-top: clamp(10px, 3vh, 34px);
 }
 
-/* Robot persistente (SOLO tema oscuro; oculto en claro) */
-.rs-dark-robot-layer {
-    display: none;
+/* Clearance exacto encima del dock de iconos (altura del dock + padding inferior + 12px) */
+#rs-stage-root {
+    --rs-dock-clearance: calc(clamp(66px, 10.5vh, 92px) + clamp(10px, 1.6vh, 18px) + 12px);
 }
 
-[data-theme="dark"] .rs-dark-robot-layer {
+/* Robot persistente (visible en ambos temas, con resplandor adaptado) */
+.rs-dark-robot-layer {
     display: block;
     position: absolute;
     inset: 0;
@@ -3811,13 +3855,13 @@ html:has(body.landing-single-screen) {
 .rs-dark-robot-glow {
     position: absolute;
     left: 70%;
-    bottom: 6%;
-    width: clamp(260px, 34vw, 500px);
-    height: clamp(260px, 48vh, 500px);
+    bottom: calc(var(--rs-dock-clearance) + 2%);
+    width: clamp(240px, 32vw, 460px);
+    height: clamp(240px, 44vh, 460px);
     transform: translateX(-50%);
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.9) 0%, rgba(37, 99, 235, 0.52) 38%, transparent 72%);
-    opacity: 0.35;
+    background: radial-gradient(circle, rgba(36, 86, 184, 0.85) 0%, rgba(59, 130, 246, 0.45) 40%, transparent 72%);
+    opacity: 0.25;
     filter: blur(26px);
     pointer-events: none;
     transition:
@@ -3829,18 +3873,23 @@ html:has(body.landing-single-screen) {
         transform 0.7s cubic-bezier(0.6, 0.1, 0.2, 1);
 }
 
+[data-theme="dark"] .rs-dark-robot-glow {
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.9) 0%, rgba(37, 99, 235, 0.52) 38%, transparent 72%);
+    opacity: 0.35;
+}
+
 .rs-dark-robot-img {
     position: absolute;
     left: 70%;
-    bottom: 0;
-    height: 78%;
+    bottom: var(--rs-dock-clearance);
+    height: clamp(230px, 66%, 540px);
     width: auto;
     aspect-ratio: 3 / 4;
     object-fit: contain;
     transform: translateX(-50%);
     pointer-events: none;
     user-select: none;
-    filter: drop-shadow(0 16px 32px rgba(5, 8, 25, 0.65));
+    filter: drop-shadow(0 14px 26px rgba(12, 31, 74, 0.18));
     transition:
         left 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
         bottom 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
@@ -3849,13 +3898,17 @@ html:has(body.landing-single-screen) {
         transform 0.7s cubic-bezier(0.6, 0.1, 0.2, 1);
 }
 
+[data-theme="dark"] .rs-dark-robot-img {
+    filter: drop-shadow(0 16px 32px rgba(2, 8, 32, 0.65));
+}
+
 /* Posiciones del robot por vista (0: derecha grande, 1..6: alterna der/izq pequeño, 7: centrado) */
 #rs-stage-root[data-active-slide="1"] .rs-dark-robot-img,
 #rs-stage-root[data-active-slide="3"] .rs-dark-robot-img,
 #rs-stage-root[data-active-slide="5"] .rs-dark-robot-img {
     left: 91%;
-    bottom: 10px;
-    height: 34%;
+    bottom: var(--rs-dock-clearance);
+    height: clamp(130px, 31%, 250px);
     opacity: 0.92;
 }
 
@@ -3863,17 +3916,17 @@ html:has(body.landing-single-screen) {
 #rs-stage-root[data-active-slide="3"] .rs-dark-robot-glow,
 #rs-stage-root[data-active-slide="5"] .rs-dark-robot-glow {
     left: 91%;
-    bottom: 10px;
-    width: 220px;
-    height: 220px;
+    bottom: var(--rs-dock-clearance);
+    width: 210px;
+    height: 210px;
 }
 
 #rs-stage-root[data-active-slide="2"] .rs-dark-robot-img,
 #rs-stage-root[data-active-slide="4"] .rs-dark-robot-img,
 #rs-stage-root[data-active-slide="6"] .rs-dark-robot-img {
     left: 9%;
-    bottom: 10px;
-    height: 34%;
+    bottom: var(--rs-dock-clearance);
+    height: clamp(130px, 31%, 250px);
     opacity: 0.92;
 }
 
@@ -3881,23 +3934,23 @@ html:has(body.landing-single-screen) {
 #rs-stage-root[data-active-slide="4"] .rs-dark-robot-glow,
 #rs-stage-root[data-active-slide="6"] .rs-dark-robot-glow {
     left: 9%;
-    bottom: 10px;
-    width: 220px;
-    height: 220px;
+    bottom: var(--rs-dock-clearance);
+    width: 210px;
+    height: 210px;
 }
 
 #rs-stage-root[data-active-slide="7"] .rs-dark-robot-img {
     left: 50%;
-    bottom: 92px;
-    height: 28%;
+    bottom: var(--rs-dock-clearance);
+    height: clamp(130px, 27%, 220px);
     opacity: 0.96;
 }
 
 #rs-stage-root[data-active-slide="7"] .rs-dark-robot-glow {
     left: 50%;
-    bottom: 84px;
-    width: 230px;
-    height: 200px;
+    bottom: var(--rs-dock-clearance);
+    width: 220px;
+    height: 190px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4024,11 +4077,15 @@ html:has(body.landing-single-screen) {
         flex: 1 1 100%;
     }
 
-    /* Móvil (<= 820px): portada robot ~45% derecha; vistas siguientes ~22% sin tapar texto */
+    /* Móvil (<= 820px): portada robot ~45% derecha por encima del dock; vistas siguientes ~22% sin tapar texto */
+    #rs-stage-root {
+        --rs-dock-clearance: calc(clamp(66px, 10.5vh, 92px) + 20px);
+    }
+
     #rs-stage-root[data-active-slide="0"] .rs-dark-robot-img {
         left: auto;
         right: 2%;
-        bottom: 0;
+        bottom: var(--rs-dock-clearance);
         height: 45%;
         transform: none;
         opacity: 0.92;
@@ -4037,9 +4094,9 @@ html:has(body.landing-single-screen) {
     #rs-stage-root[data-active-slide="0"] .rs-dark-robot-glow {
         left: auto;
         right: 0;
-        bottom: 4%;
-        width: 220px;
-        height: 220px;
+        bottom: var(--rs-dock-clearance);
+        width: 200px;
+        height: 200px;
         transform: none;
     }
 
@@ -4048,7 +4105,7 @@ html:has(body.landing-single-screen) {
     #rs-stage-root[data-active-slide="5"] .rs-dark-robot-img {
         left: auto;
         right: 3%;
-        bottom: 70px;
+        bottom: var(--rs-dock-clearance);
         height: 22%;
         transform: none;
         opacity: 0.65;
@@ -4059,7 +4116,7 @@ html:has(body.landing-single-screen) {
     #rs-stage-root[data-active-slide="6"] .rs-dark-robot-img {
         left: 3%;
         right: auto;
-        bottom: 70px;
+        bottom: var(--rs-dock-clearance);
         height: 22%;
         transform: none;
         opacity: 0.65;
@@ -4067,7 +4124,7 @@ html:has(body.landing-single-screen) {
 
     #rs-stage-root[data-active-slide="7"] .rs-dark-robot-img {
         left: 50%;
-        bottom: 74px;
+        bottom: var(--rs-dock-clearance);
         height: 22%;
         transform: translateX(-50%);
         opacity: 0.88;
@@ -4076,6 +4133,6 @@ html:has(body.landing-single-screen) {
     #rs-stage-root:not([data-active-slide="0"]) .rs-dark-robot-glow {
         width: 140px;
         height: 140px;
-        bottom: 70px;
+        bottom: var(--rs-dock-clearance);
     }
 }

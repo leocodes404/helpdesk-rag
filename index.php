@@ -24,7 +24,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
 
     <!-- Sistema Global de Temas y Estilos de la Landing -->
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
-    <link rel="stylesheet" href="assets/css/landing.css?v=20261207b">
+    <link rel="stylesheet" href="assets/css/landing.css?v=20261207c">
 </head>
 <body class="landing-body landing-single-screen" id="top">
 
@@ -80,7 +80,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
             <div class="rs-hero-banner-overlay" aria-hidden="true"></div>
             <div class="rs-hero-banner-fade" aria-hidden="true"></div>
 
-            <!-- Robot persistente exclusivo del tema oscuro -->
+            <!-- Robot persistente en ambos temas -->
             <div class="rs-dark-robot-layer" aria-hidden="true">
                 <div class="rs-dark-robot-glow"></div>
                 <img src="assets/img/robot-completo.png" alt="" aria-hidden="true" class="rs-dark-robot-img">
@@ -107,12 +107,8 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                                 </p>
 
                                 <div class="rs-hero-cta-row">
-                                    <a href="ticket.php" class="rs-btn rs-btn-primary rs-btn-lg">
+                                    <a href="ticket.php" class="rs-btn rs-btn-primary rs-btn-lg rs-hero-btn-primary">
                                         <span>Registrar Ticket</span>
-                                        <svg class="btn-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                                            <polyline points="12 5 19 12 12 19"></polyline>
-                                        </svg>
                                     </a>
                                     <a href="seguimiento.php" class="rs-btn rs-btn-secondary rs-btn-lg">
                                         <span>Consultar Ticket</span>
