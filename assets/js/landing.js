@@ -1,6 +1,6 @@
 /**
- * HelpDesk RAG - Landing Page Interactions (V 3.3.0)
- * Crossfade simultáneo entre vistas, tintes dinámicos, inert y Mockup interactivo.
+ * HelpDesk RAG - Landing Page Interactions
+ * Crossfade simultáneo entre vistas, indicador de vista activa, inert y navegación accesible.
  */
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -9,6 +9,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const prevBtn = document.getElementById('rs-carousel-prev');
     const nextBtn = document.getElementById('rs-carousel-next');
     const viewport = document.getElementById('rs-slides-viewport');
+    const stepEl = document.getElementById('rs-carousel-step');
+    const labelEl = document.getElementById('rs-carousel-label');
 
     if (bubbleCarousel && viewport) {
         const bubbles = Array.from(bubbleCarousel.querySelectorAll('.rs-emoji-bubble'));
@@ -31,6 +33,20 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
+        const syncCaption = () => {
+            if (stepEl) {
+                stepEl.textContent = `${activeIdx + 1} / ${total}`;
+            }
+            if (labelEl) {
+                const activeBubble = bubbles[activeIdx];
+                const activeSlide = slides[activeIdx];
+                const title = (activeBubble && activeBubble.getAttribute('aria-label'))
+                    || (activeSlide && activeSlide.getAttribute('aria-label'))
+                    || '';
+                labelEl.textContent = title;
+            }
+        };
+
         const syncBubbles = () => {
             bubbles.forEach((b, idx) => {
                 let diff = idx - activeIdx;
@@ -47,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 b.setAttribute('aria-pressed', isCenter ? 'true' : 'false');
                 b.tabIndex = isCenter ? 0 : -1;
             });
+            syncCaption();
         };
 
         const applyInitialState = () => {
@@ -79,7 +96,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 cleanupTimer = null;
             }
 
-            // Limpia estados de transición previos en el resto de vistas
             slides.forEach((slide, idx) => {
                 if (idx !== prevIdx && idx !== nextIdx) {
                     slide.classList.remove(...TRANSITION_CLASSES);
@@ -154,7 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Navegación por teclado (flechas izquierda / derecha)
+        // Navegación por teclado (flechas, Inicio y Fin)
         document.addEventListener('keydown', (e) => {
             const tag = (e.target && e.target.tagName) ? e.target.tagName : '';
             if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
@@ -163,6 +179,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 goToSlide(activeIdx + 1, 'right');
             } else if (e.key === 'ArrowLeft') {
                 goToSlide(activeIdx - 1, 'left');
+            } else if (e.key === 'Home') {
+                goToSlide(0, 'left');
+            } else if (e.key === 'End') {
+                goToSlide(total - 1, 'right');
             }
         });
 
@@ -189,43 +209,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
         applyInitialState();
     }
-
-    // Selector de modo en el Mockup mejorado (Asistente en vivo vs Comparativa)
-    const ragModeButtons = document.querySelectorAll('.rs-mockup-mode-btn[data-rag-view]');
-    const ragViews = document.querySelectorAll('.rs-rag-view');
-
-    ragModeButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-            const viewKey = btn.getAttribute('data-rag-view');
-            ragModeButtons.forEach((b) => {
-                const active = b === btn;
-                b.classList.toggle('active', active);
-                b.setAttribute('aria-selected', active ? 'true' : 'false');
-            });
-            ragViews.forEach((v) => {
-                v.classList.toggle('active', v.id === `rag-view-${viewKey}`);
-            });
-        });
-    });
-
-    // Toast discreto para botones del Panel RAG (Aceptar / Modificar / Descartar)
-    const toastEl = document.getElementById('rs-toast');
-    let toastTimer = null;
-
-    const showToast = (msg) => {
-        if (!toastEl || !msg) return;
-        toastEl.textContent = msg;
-        toastEl.classList.add('is-visible');
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-            toastEl.classList.remove('is-visible');
-            toastTimer = null;
-        }, 2600);
-    };
-
-    document.querySelectorAll('.rs-action-btn[data-demo-feedback]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-            showToast(btn.getAttribute('data-demo-feedback') || '');
-        });
-    });
 });

@@ -121,9 +121,19 @@ document.addEventListener("DOMContentLoaded", () => {
             elemento.classList.toggle("oculto", elemento !== vista);
         });
 
+        let tituloActivo = "";
         enlaces.forEach((enlace) => {
-            enlace.classList.toggle("activo", enlace.getAttribute("href") === "#" + id);
+            const activo = enlace.getAttribute("href") === "#" + id;
+            enlace.classList.toggle("activo", activo);
+            if (activo) {
+                tituloActivo = enlace.getAttribute("data-nav-title") || enlace.textContent.trim();
+            }
         });
+
+        const moduloActualEl = document.getElementById("cabecera-modulo-actual");
+        if (moduloActualEl && tituloActivo) {
+            moduloActualEl.textContent = tituloActivo;
+        }
 
         if (filterEstado) {
             const chip = vista.querySelector(`.chip-filtro[data-estado="${filterEstado}"]`);
@@ -143,11 +153,31 @@ document.addEventListener("DOMContentLoaded", () => {
         cerrarDrawerMovil();
     };
 
+    const clasePrioridad = (prioRaw) => {
+        const p = normalizarTexto(prioRaw);
+        if (p.includes("crit") || p.includes("alta")) return "badge-prio--alta";
+        if (p.includes("media")) return "badge-prio--media";
+        return "badge-prio--baja";
+    };
+
+    const claseEstado = (estRaw) => {
+        const cat = clasificarEstado(estRaw);
+        if (cat === "abierto") return "badge-estado--abierto";
+        if (cat === "proceso") return "badge-estado--proceso";
+        return "badge-estado--resuelto";
+    };
+
     const cargarTicketEnDetalle = (fila) => {
         const id = fila.getAttribute("data-ticket-id");
         const codigo = fila.getAttribute("data-ticket-codigo");
+        const titulo = fila.getAttribute("data-ticket-titulo") || "Detalle del Ticket";
         const solicitante = fila.getAttribute("data-ticket-solicitante");
         const servicio = fila.getAttribute("data-ticket-servicio");
+        const categoria = fila.getAttribute("data-ticket-categoria") || "-";
+        const prioridad = fila.getAttribute("data-ticket-prioridad") || "Media";
+        const sla = fila.getAttribute("data-ticket-sla") || "";
+        const fecha = fila.getAttribute("data-ticket-fecha") || "-";
+        const estadoTxt = fila.getAttribute("data-ticket-estado") || "En Atención";
         const descripcion = fila.getAttribute("data-ticket-descripcion");
         const diagnosticoPrevio = fila.getAttribute("data-ticket-diagnostico") || "";
         const solucionPrevia = fila.getAttribute("data-ticket-solucion") || "";
@@ -157,10 +187,19 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!id) return;
 
         const tckNum = document.getElementById("tck-numero");
+        const tckTitulo = document.getElementById("tck-titulo");
         const tckNumForm = document.getElementById("tck-numero-form");
         const tckSol = document.getElementById("tck-solicitante");
         const tckSrv = document.getElementById("tck-servicio");
+        const tckCat = document.getElementById("tck-categoria");
+        const tckFecha = document.getElementById("tck-fecha");
+        const tckPrioBadge = document.getElementById("tck-prioridad-badge");
+        const tckEstBadge = document.getElementById("tck-estado-badge");
         const tckDesc = document.getElementById("tck-descripcion");
+        const solPreviaWrap = document.getElementById("tck-solucion-previa-wrap");
+        const diagPrevioEl = document.getElementById("tck-diagnostico-previo");
+        const solPreviaEl = document.getElementById("tck-solucion-previa");
+        const ctaAyudaEl = document.getElementById("tck-cta-ayuda");
         const inputId = document.getElementById("input-ticket-id");
         const inputDiag = document.getElementById("diagnostico");
         const inputSol = document.getElementById("solucion");
@@ -168,11 +207,46 @@ document.addEventListener("DOMContentLoaded", () => {
         const evidenciasWrap = document.getElementById("tck-evidencias-wrap");
 
         if (tckNum && codigo) tckNum.textContent = codigo;
+        if (tckTitulo) tckTitulo.textContent = titulo;
         if (tckNumForm && codigo) tckNumForm.textContent = codigo;
         if (tckSol && solicitante) tckSol.textContent = solicitante;
         if (tckSrv && servicio) tckSrv.textContent = servicio;
+        if (tckCat) tckCat.textContent = categoria;
+        if (tckFecha) tckFecha.textContent = fecha;
         if (tckDesc) tckDesc.textContent = descripcion || "Sin descripción adicional registrada.";
         if (inputId) inputId.value = id;
+
+        if (tckPrioBadge) {
+            tckPrioBadge.className = `badge-prio ${clasePrioridad(prioridad)}`;
+            tckPrioBadge.textContent = sla && Number(sla) > 0 ? `${prioridad} · ${sla}h` : prioridad;
+        }
+        if (tckEstBadge) {
+            tckEstBadge.className = `badge-estado ${claseEstado(estadoTxt)}`;
+            tckEstBadge.textContent = estadoTxt;
+        }
+
+        if (solPreviaWrap && diagPrevioEl && solPreviaEl) {
+            const tienePrevio = diagnosticoPrevio.trim() !== "" || solucionPrevia.trim() !== "";
+            solPreviaWrap.classList.toggle("oculto", !tienePrevio);
+            diagPrevioEl.textContent = diagnosticoPrevio || "—";
+            solPreviaEl.textContent = solucionPrevia || "—";
+        }
+
+        const rolActual = normalizarTexto(document.body.dataset.rol || "");
+        const esCerrado = estadoId === "4";
+        const esResueltoTecnico = estadoId === "3" && rolActual === "tecnico";
+        if (btnIrModificarTicket && ctaAyudaEl) {
+            if (esCerrado) {
+                btnIrModificarTicket.classList.add("oculto");
+                ctaAyudaEl.textContent = "Este ticket ya está Cerrado y no permite modificaciones.";
+            } else if (esResueltoTecnico) {
+                btnIrModificarTicket.classList.add("oculto");
+                ctaAyudaEl.textContent = "Ticket Resuelto. Pendiente de validación y cierre por Supervisión.";
+            } else {
+                btnIrModificarTicket.classList.remove("oculto");
+                ctaAyudaEl.textContent = "¿Listo para atender o actualizar el estado?";
+            }
+        }
 
         if (inputDiag) inputDiag.value = diagnosticoPrevio;
         if (inputSol) inputSol.value = solucionPrevia;
@@ -192,13 +266,14 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             if (evidencias.length === 0) {
-                evidenciasWrap.textContent = "Sin evidencias adjuntas.";
+                const vacio = document.createElement("span");
+                vacio.className = "tarjeta-meta";
+                vacio.textContent = "Sin evidencias adjuntas.";
+                evidenciasWrap.appendChild(vacio);
             } else {
-                evidencias.forEach((ev, idx) => {
-                    if (idx > 0) {
-                        evidenciasWrap.appendChild(document.createTextNode(" · "));
-                    }
+                evidencias.forEach((ev) => {
                     const link = document.createElement("a");
+                    link.className = "evidencia-pill-link";
                     link.href = `acciones/ver_evidencia.php?id=${encodeURIComponent(String(ev.id || ""))}`;
                     link.target = "_blank";
                     link.rel = "noopener noreferrer";
@@ -506,20 +581,38 @@ document.addEventListener("DOMContentLoaded", () => {
         if (btnAsignar) {
             const id = btnAsignar.getAttribute("data-ticket-id") || "";
             const codigo = btnAsignar.getAttribute("data-ticket-codigo") || "";
+            const titulo = btnAsignar.getAttribute("data-ticket-titulo") || "-";
             const solicitante = btnAsignar.getAttribute("data-ticket-solicitante") || "-";
             const servicio = btnAsignar.getAttribute("data-ticket-servicio") || "-";
+            const categoria = btnAsignar.getAttribute("data-ticket-categoria") || "-";
+            const descripcion = btnAsignar.getAttribute("data-ticket-descripcion") || "Sin descripción registrada.";
+            const tecnicoActual = btnAsignar.getAttribute("data-ticket-tecnico") || "Sin asignar";
+            const tecnicoId = btnAsignar.getAttribute("data-ticket-tecnico-id") || "";
             const prioridadId = btnAsignar.getAttribute("data-ticket-prioridad-id") || "";
 
             const supCodigo = document.getElementById("sup-tck-codigo");
+            const supTitulo = document.getElementById("sup-tck-titulo");
             const supSol = document.getElementById("sup-tck-solicitante");
             const supSrv = document.getElementById("sup-tck-servicio");
+            const supCat = document.getElementById("sup-tck-categoria");
+            const supDesc = document.getElementById("sup-tck-descripcion");
+            const supTecActual = document.getElementById("sup-tck-tecnico");
+            const supTecSelect = document.getElementById("sup-id-tecnico");
             const supInput = document.getElementById("sup-input-ticket-id");
             const supPrio = document.getElementById("sup-id-prioridad");
 
             if (supCodigo) supCodigo.textContent = codigo;
+            if (supTitulo) supTitulo.textContent = titulo;
             if (supSol) supSol.textContent = solicitante;
             if (supSrv) supSrv.textContent = servicio;
+            if (supCat) supCat.textContent = categoria;
+            if (supDesc) supDesc.textContent = descripcion;
+            if (supTecActual) supTecActual.textContent = tecnicoActual;
             if (supInput) supInput.value = id;
+            if (supTecSelect) {
+                const tecExiste = tecnicoId && Array.from(supTecSelect.options).some((opt) => opt.value === tecnicoId);
+                supTecSelect.value = tecExiste ? tecnicoId : "";
+            }
             if (supPrio && prioridadId) {
                 const existe = Array.from(supPrio.options).some((opt) => opt.value === prioridadId);
                 if (existe) supPrio.value = prioridadId;
@@ -542,6 +635,9 @@ document.addEventListener("DOMContentLoaded", () => {
             catTab.classList.add("activo");
             document.querySelectorAll(".catalogo-panel-centrado .caja-catalogo").forEach((panel) => {
                 panel.classList.toggle("oculto", panel.id !== targetId);
+            });
+            document.querySelectorAll(".catalogo-lista-card[data-catalogo-list]").forEach((lista) => {
+                lista.classList.toggle("oculto", lista.getAttribute("data-catalogo-list") !== targetId);
             });
 
             const totoCatTxt = document.getElementById("toto-catalogo-texto");
@@ -724,28 +820,91 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // Historial de Estados: filtrado en vivo por rango de fechas
+    // Filtros dinámicos en vivo para tabla de usuarios (Admin)
+    const barraUsuarios = document.getElementById("barra-filtros-usuarios");
+    const tbodyUsuarios = document.getElementById("tabla-personal");
+    if (barraUsuarios && tbodyUsuarios) {
+        const chipsRol = barraUsuarios.querySelectorAll("[data-rol-filtro]");
+        const inputUsuario = document.getElementById("filtro-usuarios-input");
+        const contadorUsuarios = document.getElementById("contador-usuarios");
+        let rolActivo = "todos";
+
+        const filtrarUsuarios = () => {
+            const texto = normalizarTexto(inputUsuario ? inputUsuario.value : "");
+            const filas = Array.from(tbodyUsuarios.querySelectorAll("tr[data-usuario-row]"));
+            let visibles = 0;
+
+            filas.forEach((fila) => {
+                const rolFila = normalizarTexto(fila.getAttribute("data-rol-nombre") || "");
+                const contenido = normalizarTexto(fila.textContent);
+                const coincideRol = rolActivo === "todos" || rolFila === normalizarTexto(rolActivo);
+                const coincideTexto = texto === "" || contenido.includes(texto);
+                const mostrar = coincideRol && coincideTexto;
+
+                fila.classList.toggle("oculto", !mostrar);
+                if (mostrar) visibles++;
+            });
+
+            if (contadorUsuarios) {
+                contadorUsuarios.textContent = `${visibles} de ${filas.length}`;
+            }
+        };
+
+        chipsRol.forEach((chip) => {
+            chip.addEventListener("click", () => {
+                chipsRol.forEach((c) => c.classList.remove("activo"));
+                chip.classList.add("activo");
+                rolActivo = chip.getAttribute("data-rol-filtro") || "todos";
+                filtrarUsuarios();
+            });
+        });
+
+        if (inputUsuario) inputUsuario.addEventListener("input", filtrarUsuarios);
+    }
+
+    // Historial de Estados: filtrado en vivo por texto y rango de fechas
     const formAuditoria = document.getElementById("form-filtros-auditoria");
     const tablaAuditoria = document.getElementById("tabla-auditoria");
     if (formAuditoria && tablaAuditoria) {
-        formAuditoria.addEventListener("submit", (evento) => {
-            evento.preventDefault();
-            const inicio = document.getElementById("auditoria-fecha-inicio")?.value || "";
-            const fin = document.getElementById("auditoria-fecha-fin")?.value || "";
+        const inputTextoAud = document.getElementById("auditoria-texto");
+        const inputInicioAud = document.getElementById("auditoria-fecha-inicio");
+        const inputFinAud = document.getElementById("auditoria-fecha-fin");
+        const btnLimpiarAud = document.getElementById("btn-limpiar-auditoria");
+
+        const filtrarAuditoria = () => {
+            const texto = normalizarTexto(inputTextoAud ? inputTextoAud.value : "");
+            const inicio = inputInicioAud?.value || "";
+            const fin = inputFinAud?.value || "";
 
             const filas = Array.from(tablaAuditoria.querySelectorAll("tr"));
             filas.forEach((fila) => {
                 const celdas = fila.querySelectorAll("td");
                 if (celdas.length < 2) return;
                 const fechaTexto = (celdas[0].textContent || "").trim().slice(0, 10);
+                const contenido = normalizarTexto(fila.textContent);
 
                 let visible = true;
+                if (texto && !contenido.includes(texto)) visible = false;
                 if (inicio && fechaTexto && fechaTexto < inicio) visible = false;
                 if (fin && fechaTexto && fechaTexto > fin) visible = false;
 
                 fila.classList.toggle("oculto", !visible);
             });
+        };
+
+        formAuditoria.addEventListener("submit", (evento) => {
+            evento.preventDefault();
+            filtrarAuditoria();
         });
+        if (inputTextoAud) inputTextoAud.addEventListener("input", filtrarAuditoria);
+        if (btnLimpiarAud) {
+            btnLimpiarAud.addEventListener("click", () => {
+                if (inputTextoAud) inputTextoAud.value = "";
+                if (inputInicioAud) inputInicioAud.value = "";
+                if (inputFinAud) inputFinAud.value = "";
+                filtrarAuditoria();
+            });
+        }
     }
 
     // Paneles y tarjetas movibles por arrastrar y soltar

@@ -3,6 +3,7 @@
 require_once __DIR__ . '/includes/seguridad.php';
 registrarManejadoresGlobales();
 iniciarSesionSegura();
+$sesionActiva = !empty($_SESSION['usuario_id']);
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -23,7 +24,7 @@ iniciarSesionSegura();
 
     <!-- Sistema Global de Temas y Estilos de la Landing -->
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
-    <link rel="stylesheet" href="assets/css/landing.css?v=20261204u">
+    <link rel="stylesheet" href="assets/css/landing.css?v=20261207a">
 </head>
 <body class="landing-body landing-single-screen" id="top">
 
@@ -59,13 +60,23 @@ iniciarSesionSegura();
                     <a href="seguimiento.php" class="rs-btn rs-btn-secondary rs-nav-register">Consultar Ticket</a>
                     <a href="ticket.php" class="rs-btn rs-btn-secondary rs-nav-register">Registrar Ticket</a>
                     <span class="rs-nav-divider" aria-hidden="true"></span>
-                    <a href="login.php" class="rs-btn rs-btn-primary rs-nav-login">
-                        <span>Ingresar</span>
-                        <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="5" y1="12" x2="19" y2="12"></line>
-                            <polyline points="12 5 19 12 12 19"></polyline>
-                        </svg>
-                    </a>
+                    <?php if ($sesionActiva): ?>
+                        <a href="panel.php" class="rs-btn rs-btn-primary rs-nav-login">
+                            <span>Ir al Panel</span>
+                            <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </a>
+                    <?php else: ?>
+                        <a href="login.php" class="rs-btn rs-btn-primary rs-nav-login">
+                            <span>Ingresar</span>
+                            <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </a>
+                    <?php endif; ?>
                 </div>
             </nav>
         </div>
@@ -83,6 +94,11 @@ iniciarSesionSegura();
                     <section class="rs-hero-slide is-active" data-slide="0" aria-label="Inicio" aria-hidden="false">
                         <div class="rs-hero-steam-grid">
                             <div class="rs-hero-steam-left">
+                                <div class="rs-hero-status-pill">
+                                    <span class="live-dot" aria-hidden="true"></span>
+                                    <span>Soporte Técnico Institucional &middot; UNS - EPISI &middot; v2.0.0</span>
+                                </div>
+
                                 <div class="rs-hero-brand-row">
                                     <img src="assets/img/LogoHelpDesk.png" alt="Logo HelpDesk RAG" class="rs-hero-logo-img">
                                     <span class="rs-hero-brand-name">HelpDesk <span class="rs-brand-rag">RAG</span></span>
@@ -107,6 +123,21 @@ iniciarSesionSegura();
                                     <a href="seguimiento.php" class="rs-btn rs-btn-secondary rs-btn-lg">
                                         <span>Consultar Ticket</span>
                                     </a>
+                                </div>
+
+                                <div class="rs-hero-trust-row" aria-label="Ventajas del servicio">
+                                    <span class="rs-hero-trust-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                        Sin registro previo
+                                    </span>
+                                    <span class="rs-hero-trust-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                        Código único TCK-XXXX
+                                    </span>
+                                    <span class="rs-hero-trust-item">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                        Evidencias adjuntas ≤ 5 MB
+                                    </span>
                                 </div>
                             </div>
                         </div>
@@ -136,6 +167,7 @@ iniciarSesionSegura();
                                     </div>
                                     <h3 class="rs-pillar-title">Reportas en segundos</h3>
                                     <p class="rs-pillar-desc">Escribes qué falla y adjuntas una captura o PDF, sin crear cuentas.</p>
+                                    <span class="rs-step-tag">Paso 01 &middot; Registro ágil</span>
                                 </div>
 
                                 <div class="rs-pillar-card rs-step-card">
@@ -149,6 +181,7 @@ iniciarSesionSegura();
                                     </div>
                                     <h3 class="rs-pillar-title">Triaje y asignación</h3>
                                     <p class="rs-pillar-desc">Supervisión clasifica tu prioridad y asigna el caso al técnico indicado.</p>
+                                    <span class="rs-step-tag">Paso 02 &middot; Control SLA</span>
                                 </div>
 
                                 <div class="rs-pillar-card rs-step-card">
@@ -163,6 +196,7 @@ iniciarSesionSegura();
                                     </div>
                                     <h3 class="rs-pillar-title">Solución documentada</h3>
                                     <p class="rs-pillar-desc">El técnico registra diagnóstico y solución aplicada con historial auditable.</p>
+                                    <span class="rs-step-tag">Paso 03 &middot; Trazabilidad</span>
                                 </div>
                             </div>
                         </div>
@@ -296,6 +330,12 @@ iniciarSesionSegura();
                             <div class="rs-roles-grid rs-slide-roles">
                                 <div class="rs-role-card rs-role-left">
                                     <div>
+                                        <div class="rs-role-head-row">
+                                            <span class="rs-role-icon-box" aria-hidden="true">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                                            </span>
+                                            <span class="rs-badge rs-badge-subtle rs-badge-sm">Portal Público</span>
+                                        </div>
                                         <h3 class="rs-role-name">Usuario Solicitante</h3>
                                         <p class="rs-role-desc">Para estudiantes, docentes y personal que necesitan ayuda rápida.</p>
                                         <ul class="rs-role-permissions">
@@ -310,6 +350,11 @@ iniciarSesionSegura();
                                 <div class="rs-role-card highlighted rs-role-center">
                                     <span class="rs-role-top-badge">Atención TI</span>
                                     <div>
+                                        <div class="rs-role-head-row">
+                                            <span class="rs-role-icon-box" aria-hidden="true">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
+                                            </span>
+                                        </div>
                                         <h3 class="rs-role-name">Técnico de Soporte</h3>
                                         <p class="rs-role-desc">Para especialistas que diagnostican y resuelven tickets asignados.</p>
                                         <ul class="rs-role-permissions">
@@ -318,20 +363,26 @@ iniciarSesionSegura();
                                             <li class="rs-perm-item"><span>Panel IA reservado (En construcción)</span></li>
                                         </ul>
                                     </div>
-                                    <a href="login.php" class="rs-btn rs-btn-primary">Acceso Técnico</a>
+                                    <a href="<?= $sesionActiva ? 'panel.php' : 'login.php' ?>" class="rs-btn rs-btn-primary">Acceso Técnico</a>
                                 </div>
 
                                 <div class="rs-role-card rs-role-right">
                                     <div>
-                                        <h3 class="rs-role-name">Supervisor de Soporte</h3>
-                                        <p class="rs-role-desc">Para coordinadores que asignan casos y validan el cierre del servicio.</p>
+                                        <div class="rs-role-head-row">
+                                            <span class="rs-role-icon-box" aria-hidden="true">
+                                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>
+                                            </span>
+                                            <span class="rs-badge rs-badge-subtle rs-badge-sm">Gestión Global</span>
+                                        </div>
+                                        <h3 class="rs-role-name">Supervisor y Admin</h3>
+                                        <p class="rs-role-desc">Control integral de asignación, catálogos, usuarios y auditoría.</p>
                                         <ul class="rs-role-permissions">
                                             <li class="rs-perm-item"><span>Prioriza y asigna tickets a técnicos activos</span></li>
-                                            <li class="rs-perm-item"><span>Valida y cierra tickets resueltos</span></li>
-                                            <li class="rs-perm-item"><span>Bitácora inmutable de transiciones de estado</span></li>
+                                            <li class="rs-perm-item"><span>Administra usuarios, roles y catálogos TI</span></li>
+                                            <li class="rs-perm-item"><span>Cierre formal y bitácora inmutable de estados</span></li>
                                         </ul>
                                     </div>
-                                    <a href="login.php" class="rs-btn rs-btn-secondary">Panel Supervisor</a>
+                                    <a href="<?= $sesionActiva ? 'panel.php' : 'login.php' ?>" class="rs-btn rs-btn-secondary">Panel Gestión</a>
                                 </div>
                             </div>
                         </div>
@@ -346,26 +397,51 @@ iniciarSesionSegura();
                                 <p>Construido con estándares limpios de arquitectura Cliente-Servidor para rapidez, seguridad e integridad.</p>
                             </div>
 
-                            <div class="rs-tech-chips-wrapper rs-slide-tech-grid">
-                                <div class="rs-tech-chip">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"></path></svg>
-                                    <span>PHP 8 + PDO</span>
+                            <div class="rs-tech-cards-grid">
+                                <div class="rs-tech-chip rs-tech-card">
+                                    <div class="rs-tech-card-icon" aria-hidden="true">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"></path></svg>
+                                    </div>
+                                    <div class="rs-tech-card-body">
+                                        <strong>PHP 8 + PDO</strong>
+                                        <span>Consultas preparadas y transacciones ACID</span>
+                                    </div>
                                 </div>
-                                <div class="rs-tech-chip">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-                                    <span>MySQL InnoDB (3FN)</span>
+                                <div class="rs-tech-chip rs-tech-card">
+                                    <div class="rs-tech-card-icon" aria-hidden="true">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+                                    </div>
+                                    <div class="rs-tech-card-body">
+                                        <strong>MySQL InnoDB (3FN)</strong>
+                                        <span>Integridad referencial y auditoría de estados</span>
+                                    </div>
                                 </div>
-                                <div class="rs-tech-chip">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
-                                    <span>Arquitectura Cliente-Servidor</span>
+                                <div class="rs-tech-chip rs-tech-card">
+                                    <div class="rs-tech-card-icon" aria-hidden="true">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="3" y1="9" x2="21" y2="9"></line><line x1="9" y1="21" x2="9" y2="9"></line></svg>
+                                    </div>
+                                    <div class="rs-tech-card-body">
+                                        <strong>Cliente-Servidor</strong>
+                                        <span>Procesamiento directo sin dependencias externas</span>
+                                    </div>
                                 </div>
-                                <div class="rs-tech-chip">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                                    <span>Seguridad OWASP (CSRF + RBAC)</span>
+                                <div class="rs-tech-chip rs-tech-card">
+                                    <div class="rs-tech-card-icon" aria-hidden="true">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                                    </div>
+                                    <div class="rs-tech-card-body">
+                                        <strong>Seguridad OWASP</strong>
+                                        <span>CSRF, RBAC estricto y escape seguro</span>
+                                    </div>
                                 </div>
-                                <div class="rs-tech-chip">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
-                                    <span>Módulo IA (Próximamente)</span>
+                                <div class="rs-tech-chip rs-tech-card">
+                                    <div class="rs-tech-card-icon" aria-hidden="true">
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                                    </div>
+                                    <div class="rs-tech-card-body">
+                                        <strong>Módulo IA (Próximamente)</strong>
+                                        <span>Arquitectura lista para la fase RAG</span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -445,8 +521,8 @@ iniciarSesionSegura();
                                     <a href="seguimiento.php" class="rs-btn rs-btn-secondary rs-btn-lg">
                                         <span>Consultar Estado</span>
                                     </a>
-                                    <a href="login.php" class="rs-btn rs-btn-ghost rs-btn-lg">
-                                        <span>Acceso Personal TI</span>
+                                    <a href="<?= $sesionActiva ? 'panel.php' : 'login.php' ?>" class="rs-btn rs-btn-ghost rs-btn-lg">
+                                        <span><?= $sesionActiva ? 'Ir al Panel TI' : 'Acceso Personal TI' ?></span>
                                     </a>
                                 </div>
                                 <p class="rs-slide-mini-foot">&copy; 2026 NexusDesk — Grupo 02 &middot; Universidad Nacional del Santa</p>
@@ -455,8 +531,13 @@ iniciarSesionSegura();
                     </section>
                 </div>
 
-                <!-- CARRUSEL DE ÍCONOS CON FLECHAS -->
+                <!-- CARRUSEL DE ÍCONOS CON FLECHAS + INDICADOR DE VISTA -->
                 <div class="rs-bubble-carousel-wrapper" id="rs-bubble-carousel-wrapper">
+                    <div class="rs-carousel-caption" aria-live="polite">
+                        <span class="rs-carousel-step" id="rs-carousel-step">1 / 8</span>
+                        <span class="rs-carousel-label" id="rs-carousel-label">Inicio</span>
+                        <span class="rs-carousel-kbd-hint">← →</span>
+                    </div>
                     <div class="rs-bubble-carousel-stage">
                         <button type="button" class="rs-carousel-arrow" id="rs-carousel-prev" aria-label="Vista anterior" title="Anterior">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -542,6 +623,6 @@ iniciarSesionSegura();
     <div class="rs-toast" id="rs-toast" role="status" aria-live="polite"></div>
 
     <script src="assets/js/theme.js?v=20261204c"></script>
-    <script src="assets/js/landing.js?v=20261204m"></script>
+    <script src="assets/js/landing.js?v=20261207a"></script>
 </body>
 </html>

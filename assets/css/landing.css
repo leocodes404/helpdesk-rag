@@ -3582,28 +3582,250 @@ body.landing-single-screen .rs-topbar-grid {
 }
 
 @media (max-height: 760px) {
-    .rs-slide-head p,
-    .rs-slide-roles .rs-role-desc,
-    .rs-slide-mini-foot {
-        display: none;
-    }
-
     .rs-slide-head {
         margin-bottom: 10px;
     }
 
     .rs-slide-panel {
         padding: 14px 20px;
+        overflow-y: auto;
+        scrollbar-width: thin;
     }
 
-    .rs-mockup-upgraded .rs-triaje-box,
-    .rs-mockup-upgraded .rs-rag-sources {
-        margin-bottom: 8px;
-        padding: 8px 10px;
+    .rs-hero-status-pill {
+        margin-bottom: 10px;
     }
 
-    .rs-mockup-upgraded .rs-rag-solution-box {
-        padding: 8px 10px;
+    .rs-hero-trust-row {
+        margin-top: 12px;
+    }
+
+    .rs-slide-mini-foot {
+        margin-top: 10px;
+    }
+}
+
+/* ====================================================================
+   MEJORAS VISUALES LANDING (STATUS PILL, TRUST ROW, TECH CARDS, INDICADOR)
+   ==================================================================== */
+.rs-hero-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    margin-bottom: 14px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(36, 86, 184, 0.22);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--rs-text-primary);
+    box-shadow: 0 4px 12px rgba(12, 31, 74, 0.08);
+}
+
+[data-theme="dark"] .rs-hero-status-pill {
+    background: rgba(15, 23, 42, 0.72);
+    border-color: rgba(96, 165, 250, 0.3);
+    color: #E2E8F0;
+}
+
+.rs-hero-status-pill .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    flex-shrink: 0;
+}
+
+.rs-hero-trust-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 18px;
+    margin-top: 16px;
+}
+
+.rs-hero-trust-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--rs-text-secondary);
+}
+
+.rs-hero-trust-item svg {
+    color: #059669;
+    flex-shrink: 0;
+}
+
+[data-theme="dark"] .rs-hero-trust-item svg {
+    color: #34D399;
+}
+
+.rs-step-tag {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 4px 10px;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.rs-step-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.rs-role-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.rs-role-icon-box {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.rs-tech-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    text-align: left;
+}
+
+.rs-tech-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid var(--inner-card-border);
+    background: var(--inner-card-bg);
+}
+
+.rs-tech-card-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.rs-tech-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.rs-tech-card-body strong {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--rs-text-primary);
+}
+
+.rs-tech-card-body span {
+    font-size: 0.79rem;
+    line-height: 1.4;
+    color: var(--rs-text-secondary);
+}
+
+/* Indicador de vista activa sobre el carrusel */
+.rs-carousel-caption {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 14px;
+    border-radius: 9999px;
+    background: rgba(235, 243, 253, 0.84);
+    border: 1px solid var(--rs-border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 4px 14px rgba(12, 31, 74, 0.08);
+    font-size: 0.8rem;
+}
+
+[data-theme="dark"] .rs-carousel-caption {
+    background: rgba(15, 23, 42, 0.78);
+    border-color: var(--rs-border);
+    box-shadow: 0 4px 14px rgba(2, 6, 23, 0.4);
+}
+
+.rs-carousel-step {
+    font-weight: 800;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+}
+
+.rs-carousel-label {
+    font-weight: 700;
+    color: var(--rs-text-primary);
+}
+
+.rs-carousel-kbd-hint {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--rs-text-tertiary);
+    padding-left: 8px;
+    border-left: 1px solid var(--rs-border);
+}
+
+/* Tooltip sutil al pasar sobre las burbujas del carrusel */
+.rs-emoji-bubble[data-pos]:not([data-pos="hidden"]):hover::before {
+    content: attr(aria-label);
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--rs-text-primary);
+    color: #FFFFFF;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 6px 14px rgba(12, 31, 74, 0.22);
+    z-index: 20;
+}
+
+[data-theme="dark"] .rs-emoji-bubble[data-pos]:not([data-pos="hidden"]):hover::before {
+    background: #F8FAFC;
+    color: #0F172A;
+}
+
+@media (max-width: 768px) {
+    .rs-hero-trust-row {
+        justify-content: center;
+    }
+
+    .rs-carousel-kbd-hint {
+        display: none;
     }
 }
 
