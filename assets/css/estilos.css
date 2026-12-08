@@ -3253,3 +3253,616 @@ html[data-theme="dark"],
 [data-theme="dark"] .confirmacion-detalle {
     color: #E2E8F0;
 }
+
+
+/* ==========================================================================
+   HelpDeskRAG — Design System para Formularios Públicos (v6)
+   Aplica a: Registro de Ticket (ticket.php) y Consultar Estado (seguimiento.php)
+   Identidad: Azul marca (#3B5BDB) + Acentos Cian (#06B6D4 / #22D3EE)
+   NOTA: No modifica el robot, su posición, tamaño ni sus animaciones.
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+    --bg: #EEF4FD;
+    --surface: #FFFFFF;
+    --surface-panel: #F4F8FF;
+    --surface-input: #F8FAFC;
+    --text-primary: #1E293B;
+    --text-secondary: #475569;
+    --primary: #3B5BDB;                  /* Contraste con #FFFFFF = 5.67:1 (WCAG AA) */
+    --primary-hover: #2B4ACB;            /* Contraste con #FFFFFF = 7.15:1 (WCAG AAA) */
+    --accent-cyan: #06B6D4;
+    --border: #CBD5E1;
+    --border-subtle: #E2E8F0;
+    --placeholder: #6B7280;              /* Contraste WCAG AA sobre #F8FAFC */
+
+    --header-bg: #FFFFFF;
+    --header-border: #E2E8F0;
+    --btn-sec-bg: #F8FAFC;
+    --btn-sec-hover: #EFF6FF;
+    --btn-sec-text: #1E293B;
+
+    --progress-track: rgba(59, 91, 219, 0.22);
+    --error-border: #F87171;
+    --error-bg: rgba(239, 68, 68, 0.06);
+    --error-text: #DC2626;
+    --hint-bg: rgba(59, 91, 219, 0.10);
+    --hint-text: #3B5BDB;
+    --card-shadow: 0 18px 44px -16px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="dark"] {
+    --bg: #070E1D;
+    --surface: #0D1526;                  /* Tarjeta del formulario */
+    --surface-panel: #0B1324;
+    --surface-input: #111C33;            /* Inputs diferenciados de la tarjeta */
+    --text-primary: #F8FAFC;
+    --text-secondary: rgba(255, 255, 255, 0.78);
+    --primary: #3B5BDB;
+    --primary-hover: #4C6EF5;
+    --accent-cyan: #22D3EE;
+    --border: #334155;                   /* Borde visible en Dark Mode */
+    --border-subtle: rgba(148, 163, 184, 0.20);
+    --placeholder: #94A3B8;              /* Contraste suficiente sobre #111C33 */
+
+    --header-bg: #0A1120;
+    --header-border: rgba(148, 163, 184, 0.18);
+    --btn-sec-bg: rgba(17, 28, 51, 0.85);
+    --btn-sec-hover: rgba(30, 41, 59, 0.95);
+    --btn-sec-text: rgba(255, 255, 255, 0.85); /* Blanco al 85% de opacidad */
+
+    --progress-track: rgba(148, 163, 184, 0.24); /* Mínimo 20% de visibilidad */
+    --error-border: rgba(248, 113, 113, 0.78);
+    --error-bg: rgba(239, 68, 68, 0.10);
+    --error-text: #FCA5A5;
+    --hint-bg: rgba(34, 211, 238, 0.12);
+    --hint-text: #22D3EE;
+    --card-shadow: 0 24px 56px -18px rgba(2, 6, 23, 0.72);
+}
+
+/* --------------------------------------------------------------------------
+   Header compartido (64px, blanco con borde #E2E8F0 en Light Mode)
+   -------------------------------------------------------------------------- */
+.seguimiento-topbar {
+    height: 64px;
+    min-height: 64px;
+    margin: 0 !important;
+    padding: 0 clamp(16px, 3vw, 32px) !important;
+    background: var(--header-bg) !important;
+    background-image: none !important;
+    border-bottom: 1px solid var(--header-border) !important;
+    box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.08) !important;
+    display: flex;
+    align-items: center;
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+[data-theme="dark"] .seguimiento-topbar {
+    box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.45) !important;
+}
+
+.seguimiento-topbar-inner {
+    width: min(100%, 1280px);
+    height: 100%;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.seguimiento-topbar .topbar-brand-lg img {
+    height: 44px;
+    width: auto;
+}
+
+/* Logo correcto según tema sobre el nuevo header blanco en Light y oscuro en Dark */
+.seguimiento-topbar .logo-light {
+    display: block;
+}
+
+.seguimiento-topbar .logo-dark {
+    display: none;
+}
+
+[data-theme="dark"] .seguimiento-topbar .logo-light {
+    display: none;
+}
+
+[data-theme="dark"] .seguimiento-topbar .logo-dark {
+    display: block;
+}
+
+/* Toggle de tema estandarizado con rotación de ícono Sol/Luna */
+.seguimiento-topbar .theme-toggle-btn.theme-pill-switch,
+[data-theme="dark"] .seguimiento-topbar .theme-toggle-btn.theme-pill-switch {
+    height: 36px;
+    min-width: 124px;
+    padding: 3px;
+    border-radius: 9999px;
+    background: var(--surface-input);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    box-shadow: none;
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+.seguimiento-topbar .theme-toggle-btn.theme-pill-switch:hover,
+[data-theme="dark"] .seguimiento-topbar .theme-toggle-btn.theme-pill-switch:hover {
+    background: var(--surface-input);
+    border-color: var(--primary);
+    color: var(--text-primary);
+}
+
+.seguimiento-topbar .theme-pill-switch .theme-switch-thumb {
+    top: 3px;
+    left: 3px;
+    width: 28px;
+    height: 28px;
+    background: var(--surface);
+    color: var(--primary);
+    border: 1px solid var(--border-subtle);
+    transition:
+        left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.25s ease,
+        color 0.25s ease;
+}
+
+.seguimiento-topbar .theme-pill-switch .theme-icon-sun,
+.seguimiento-topbar .theme-pill-switch .theme-icon-moon {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-theme="light"] .seguimiento-topbar .theme-pill-switch .theme-icon-sun {
+    color: var(--primary);
+    transform: rotate(0deg);
+}
+
+[data-theme="dark"] .seguimiento-topbar .theme-pill-switch .theme-switch-thumb {
+    left: calc(100% - 31px);
+    background: #111C33;
+    color: var(--accent-cyan);
+    transform: rotate(360deg);
+}
+
+[data-theme="dark"] .seguimiento-topbar .theme-pill-switch .theme-icon-moon {
+    color: var(--accent-cyan);
+    transform: rotate(-18deg);
+}
+
+/* --------------------------------------------------------------------------
+   Contenedor principal sin scroll (100vh - 64px, centrado con flex)
+   -------------------------------------------------------------------------- */
+.pagina-publica .contenedor-publico.contenedor-seguimiento {
+    min-height: calc(100vh - 64px);
+    margin: 0 auto !important;
+    padding: 12px clamp(14px, 3vw, 24px) !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.seguimiento-card {
+    background: var(--surface-panel);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--card-shadow);
+}
+
+.seguimiento-form-panel,
+[data-theme="dark"] .seguimiento-form-panel {
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    padding: clamp(18px, 2.2vw, 26px) clamp(20px, 2.5vw, 30px);
+    transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+.seguimiento-card-title {
+    color: var(--text-primary);
+}
+
+.ticket-card-subtitle {
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+}
+
+.card-back-arrow,
+[data-theme="dark"] .card-back-arrow {
+    background: var(--surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+}
+
+.card-back-arrow:hover,
+[data-theme="dark"] .card-back-arrow:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* --------------------------------------------------------------------------
+   Campos, labels, placeholders, validación en vivo y focus visible
+   -------------------------------------------------------------------------- */
+.form-ticket-interna .grupo-input,
+.form-consulta-interna .grupo-input {
+    margin-bottom: 16px;
+}
+
+.form-ticket-interna .grupo-input label,
+.form-consulta-interna .grupo-input label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+/* Badge de formato en Consultar Estado ("TCK-0011") */
+.ticket-format-hint {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: var(--hint-bg);
+    color: var(--hint-text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.form-ticket-interna .grupo-input input,
+.form-ticket-interna .grupo-input select,
+.form-ticket-interna .grupo-input textarea,
+.form-consulta-interna .grupo-input input,
+.form-consulta-interna .grupo-input select,
+[data-theme="dark"] .form-ticket-interna .grupo-input input,
+[data-theme="dark"] .form-ticket-interna .grupo-input select,
+[data-theme="dark"] .form-ticket-interna .grupo-input textarea,
+[data-theme="dark"] .form-consulta-interna .grupo-input input {
+    background: var(--surface-input);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-ticket-interna .grupo-input input::placeholder,
+.form-ticket-interna .grupo-input textarea::placeholder,
+.form-consulta-interna .grupo-input input::placeholder,
+[data-theme="dark"] .form-ticket-interna .grupo-input input::placeholder,
+[data-theme="dark"] .form-ticket-interna .grupo-input textarea::placeholder,
+[data-theme="dark"] .form-consulta-interna .grupo-input input::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
+}
+
+.form-ticket-interna .grupo-input input:hover,
+.form-ticket-interna .grupo-input select:hover,
+.form-ticket-interna .grupo-input textarea:hover,
+.form-consulta-interna .grupo-input input:hover {
+    border-color: var(--primary);
+}
+
+/* Focus visible accesible en ambos temas */
+.pagina-publica input:focus-visible,
+.pagina-publica select:focus-visible,
+.pagina-publica textarea:focus-visible,
+.pagina-publica .btn-google:focus-visible,
+.pagina-publica .btn-blanco-secundario:focus-visible,
+.pagina-publica .btn-wizard-prev:focus-visible,
+.pagina-publica .card-back-arrow:focus-visible,
+.pagina-publica .theme-toggle-btn:focus-visible {
+    outline: 2px solid #60A5FA !important;
+    outline-offset: 2px !important;
+}
+
+/* Validación en vivo al perder foco */
+.grupo-input.has-error input,
+.grupo-input.has-error select,
+.grupo-input.has-error textarea,
+.grupo-input input.is-invalid,
+.grupo-input select.is-invalid,
+.grupo-input textarea.is-invalid {
+    border-color: var(--error-border) !important;
+    background-color: var(--error-bg) !important;
+}
+
+.field-error-text,
+[data-theme="dark"] .field-error-text {
+    color: var(--error-text);
+    font-size: 0.78rem;
+    font-weight: 500;
+    margin-top: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Botones primarios (#3B5BDB sólido + spinner loading) y secundarios (40px)
+   -------------------------------------------------------------------------- */
+.pagina-publica .btn-google,
+[data-theme="dark"] .pagina-publica .btn-google {
+    position: relative;
+    background: var(--primary) !important;
+    background-image: none !important;
+    color: #FFFFFF !important;
+    border: 1px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    box-shadow: 0 4px 14px rgba(59, 91, 219, 0.28);
+    transition: background-color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+}
+
+.pagina-publica .btn-google:hover:not(:disabled),
+[data-theme="dark"] .pagina-publica .btn-google:hover:not(:disabled) {
+    background: var(--primary-hover) !important;
+    background-image: none !important;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(59, 91, 219, 0.36);
+}
+
+.pagina-publica .btn-google:disabled,
+.pagina-publica .btn-google.is-loading {
+    opacity: 0.78;
+    cursor: not-allowed;
+    transform: none;
+    pointer-events: none;
+}
+
+.pagina-publica .btn-google.is-loading::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #FFFFFF;
+    animation: helpdeskBtnSpin 0.7s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes helpdeskBtnSpin {
+    to { transform: rotate(360deg); }
+}
+
+.seguimiento-acciones-secundarias {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.pagina-publica .btn-blanco-secundario,
+.pagina-publica .btn-wizard-prev,
+[data-theme="dark"] .pagina-publica .btn-blanco-secundario,
+[data-theme="dark"] .pagina-publica .btn-wizard-prev {
+    height: 40px;
+    min-height: 40px;
+    padding-top: 0;
+    padding-bottom: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--btn-sec-bg);
+    border: 1px solid var(--border);
+    color: var(--btn-sec-text);
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.pagina-publica .btn-blanco-secundario:hover,
+.pagina-publica .btn-wizard-prev:hover,
+[data-theme="dark"] .pagina-publica .btn-blanco-secundario:hover,
+[data-theme="dark"] .pagina-publica .btn-wizard-prev:hover {
+    background: var(--btn-sec-hover);
+    border-color: var(--primary);
+    color: var(--text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   Barra de progreso (Registro de Ticket — parte pendiente >= 20% visible)
+   -------------------------------------------------------------------------- */
+.ticket-progress {
+    margin-bottom: 14px;
+}
+
+.ticket-progress-bar,
+[data-theme="dark"] .ticket-progress-bar {
+    background: var(--progress-track);
+}
+
+.ticket-progress-fill,
+[data-theme="dark"] .ticket-progress-fill {
+    background: linear-gradient(90deg, var(--primary) 0%, var(--accent-cyan) 100%);
+}
+
+
+/* ==========================================================================
+   v7: Cero Scroll en Formularios + Logo Superior del Mismo Tamaño que Landing
+   ========================================================================== */
+
+/* Header con altura exacta para alojar el logo de 70px (igual que en landing.css) */
+.seguimiento-topbar {
+    height: 76px !important;
+    min-height: 76px !important;
+    flex-shrink: 0;
+}
+
+.seguimiento-topbar .topbar-brand-lg img {
+    height: 70px !important;
+    width: auto;
+    object-fit: contain;
+}
+
+.seguimiento-topbar .topbar-brand-lg img.logo-light {
+    display: block !important;
+}
+
+.seguimiento-topbar .topbar-brand-lg img.logo-dark {
+    display: none !important;
+}
+
+[data-theme="dark"] .seguimiento-topbar .topbar-brand-lg img.logo-light {
+    display: none !important;
+}
+
+[data-theme="dark"] .seguimiento-topbar .topbar-brand-lg img.logo-dark {
+    display: block !important;
+}
+
+/* Eliminar el padding inferior de 56px de body.pagina-publica que forzaba el scroll */
+body.pagina-publica {
+    padding: 0 !important;
+}
+
+@media (min-width: 861px) {
+    html:has(body.pagina-publica),
+    body.pagina-publica {
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+    }
+
+    /* Permitir scroll únicamente si en seguimiento.php aparece la tarjeta de resultados */
+    html:has(body.pagina-publica #resultado-seguimiento:not(.oculto)),
+    body.pagina-publica:has(#resultado-seguimiento:not(.oculto)) {
+        height: auto;
+        max-height: none;
+        overflow-y: auto;
+        padding-bottom: 32px !important;
+    }
+
+    .pagina-publica .contenedor-publico.contenedor-seguimiento {
+        min-height: calc(100dvh - 76px) !important;
+        height: calc(100dvh - 76px);
+        padding: 10px 20px !important;
+        justify-content: center;
+    }
+
+    body.pagina-publica:has(#resultado-seguimiento:not(.oculto)) .contenedor-publico.contenedor-seguimiento {
+        height: auto;
+        min-height: calc(100dvh - 76px) !important;
+        padding: 18px 20px !important;
+    }
+
+    /* Compactar espaciado vertical del contenedor/formulario para entrar holgado en 1366x768 sin tocar el robot */
+    .seguimiento-card,
+    .ticket-card-layout {
+        min-height: 0 !important;
+        padding: 16px 20px !important;
+        gap: 20px;
+    }
+
+    .seguimiento-form-panel,
+    [data-theme="dark"] .seguimiento-form-panel,
+    .ticket-card-layout .seguimiento-form-panel {
+        padding: 18px 26px !important;
+    }
+
+    .seguimiento-card-title,
+    .ticket-card-layout .seguimiento-card-title {
+        font-size: clamp(22px, 2.3vw, 27px);
+        margin: 0 0 6px !important;
+    }
+
+    .ticket-card-subtitle {
+        margin: 0 0 10px !important;
+        font-size: 0.875rem;
+    }
+
+    .ticket-progress {
+        margin-bottom: 10px !important;
+    }
+
+    .form-ticket-interna .grupo-input,
+    .form-consulta-interna .grupo-input {
+        margin-bottom: 12px !important;
+    }
+
+    .form-ticket-interna .grupo-input label,
+    .form-consulta-interna .grupo-input label {
+        margin-bottom: 4px !important;
+        font-size: 0.85rem;
+    }
+
+    .form-ticket-interna .grupo-input input,
+    .form-ticket-interna .grupo-input select,
+    .form-consulta-interna .grupo-input input {
+        min-height: 40px;
+        padding: 8px 13px;
+    }
+
+    .form-ticket-interna .grupo-input textarea {
+        min-height: 92px;
+        max-height: 120px;
+    }
+
+    .field-error-text:empty {
+        display: none;
+        margin-top: 0;
+    }
+
+    .pagina-publica .btn-google {
+        height: 42px;
+    }
+
+    .seguimiento-acciones-secundarias {
+        margin-top: 12px !important;
+        padding-top: 12px !important;
+    }
+}
+
+@media (max-width: 860px) {
+    .seguimiento-topbar {
+        height: 66px !important;
+        min-height: 66px !important;
+    }
+
+    .seguimiento-topbar .topbar-brand-lg img {
+        height: 56px !important;
+    }
+}
+
+
+/* ==========================================================================
+   v10: Fondo de ciudad nocturna 4K en formularios públicos (Light & Dark Mode)
+   ========================================================================== */
+body.pagina-publica {
+    background-color: #D8E6F8;
+    background-image:
+        linear-gradient(135deg, rgba(238, 244, 253, 0.72) 0%, rgba(216, 230, 248, 0.56) 55%, rgba(238, 244, 253, 0.62) 100%),
+        url('../img/fondo-ciudad-noche.jpg?v=20261208i') !important;
+    background-size: cover !important;
+    background-position: center bottom !important;
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
+}
+
+[data-theme="dark"] body.pagina-publica {
+    background-color: #070E1D;
+    background-image:
+        linear-gradient(135deg, rgba(7, 14, 29, 0.72) 0%, rgba(11, 19, 36, 0.54) 55%, rgba(7, 14, 29, 0.68) 100%),
+        url('../img/fondo-ciudad-noche.jpg?v=20261208i') !important;
+    background-size: cover !important;
+    background-position: center bottom !important;
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
+}
+
+/* Mantener las curvas SVG muy sutiles sobre el fondo fotográfico */
+body.pagina-publica .public-bg-curves {
+    opacity: 0.35;
+}
+
+/* Efecto vidrio sutil en el contenedor exterior para integrar el fondo con los formularios */
+body.pagina-publica .seguimiento-card {
+    background: rgba(244, 248, 255, 0.84) !important;
+    backdrop-filter: blur(14px) saturate(130%);
+    -webkit-backdrop-filter: blur(14px) saturate(130%);
+}
+
+[data-theme="dark"] body.pagina-publica .seguimiento-card {
+    background: rgba(11, 19, 36, 0.80) !important;
+    backdrop-filter: blur(16px) saturate(130%);
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
+}

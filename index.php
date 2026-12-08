@@ -23,8 +23,8 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
     </script>
 
     <!-- Sistema Global de Temas y Estilos de la Landing -->
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
-    <link rel="stylesheet" href="assets/css/landing.css?v=20261207c">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261208d">
+    <link rel="stylesheet" href="assets/css/landing.css?v=20261208i">
 </head>
 <body class="landing-body landing-single-screen" id="top">
 
@@ -80,10 +80,12 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
             <div class="rs-hero-banner-overlay" aria-hidden="true"></div>
             <div class="rs-hero-banner-fade" aria-hidden="true"></div>
 
-            <!-- Robot persistente en ambos temas -->
+            <!-- Robot persistente en ambos temas (direccional por slide) -->
             <div class="rs-dark-robot-layer" aria-hidden="true">
                 <div class="rs-dark-robot-glow"></div>
-                <img src="assets/img/robot-completo.png" alt="" aria-hidden="true" class="rs-dark-robot-img">
+                <img src="assets/img/robot-completo.png" alt="" aria-hidden="true" class="rs-dark-robot-img rs-robot-pose--front">
+                <img src="assets/img/robot-izquierda.png" alt="" aria-hidden="true" class="rs-dark-robot-img rs-robot-pose--left">
+                <img src="assets/img/robot-derecha.png" alt="" aria-hidden="true" class="rs-dark-robot-img rs-robot-pose--right">
             </div>
 
             <div class="rs-container rs-hero-banner-inner rs-stage-inner">
@@ -516,14 +518,14 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                         </button>
 
                         <div class="rs-bubble-carousel" id="rs-bubble-carousel" role="tablist" aria-label="Cambiar vista de la landing">
-                            <button type="button" class="rs-emoji-bubble" data-slide-index="0" aria-label="Inicio" title="Inicio" aria-pressed="true" aria-current="true">
+                            <button type="button" class="rs-emoji-bubble" data-slide-index="0" aria-label="Inicio" aria-pressed="true" aria-current="true">
                                 <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                                     <polyline points="9 22 9 12 15 12 15 22"></polyline>
                                 </svg>
                             </button>
 
-                            <button type="button" class="rs-emoji-bubble" data-slide-index="1" aria-label="Cómo te ayudamos" title="Cómo te ayudamos" aria-pressed="false">
+                            <button type="button" class="rs-emoji-bubble" data-slide-index="1" aria-label="Cómo te ayudamos" aria-pressed="false">
                                 <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                                     <polyline points="14 2 14 8 20 8"></polyline>
@@ -532,13 +534,13 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                                 </svg>
                             </button>
 
-                            <button type="button" class="rs-emoji-bubble" data-slide-index="2" aria-label="Atención sin demoras" title="Atención sin demoras" aria-pressed="false">
+                            <button type="button" class="rs-emoji-bubble" data-slide-index="2" aria-label="Atención sin demoras" aria-pressed="false">
                                 <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
                                 </svg>
                             </button>
 
-                            <button type="button" class="rs-emoji-bubble" data-slide-index="3" aria-label="Asistente IA (Próximamente)" title="Asistente IA (Próximamente)" aria-pressed="false">
+                            <button type="button" class="rs-emoji-bubble" data-slide-index="3" aria-label="Asistente IA (Próximamente)" aria-pressed="false">
                                 <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M12 8V4H8"></path>
                                     <rect x="4" y="8" width="16" height="12" rx="3"></rect>
@@ -547,14 +549,14 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                                 </svg>
                             </button>
 
-                            <button type="button" class="rs-emoji-bubble" data-slide-index="4" aria-label="Un espacio por perfil" title="Un espacio por perfil" aria-pressed="false">
+                            <button type="button" class="rs-emoji-bubble" data-slide-index="4" aria-label="Un espacio por perfil" aria-pressed="false">
                                 <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                                     <path d="m9 12 2 2 4-4"></path>
                                 </svg>
                             </button>
 
-                            <button type="button" class="rs-emoji-bubble" data-slide-index="5" aria-label="Respaldo tecnológico" title="Respaldo tecnológico" aria-pressed="false">
+                            <button type="button" class="rs-emoji-bubble" data-slide-index="5" aria-label="Respaldo tecnológico" aria-pressed="false">
                                 <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <rect x="7" y="7" width="10" height="10" rx="2"></rect>
                                     <rect x="10" y="10" width="4" height="4" rx="0.5"></rect>
@@ -562,7 +564,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                                 </svg>
                             </button>
 
-                            <button type="button" class="rs-emoji-bubble" data-slide-index="6" aria-label="Equipo NexusDesk" title="Equipo NexusDesk" aria-pressed="false">
+                            <button type="button" class="rs-emoji-bubble" data-slide-index="6" aria-label="Equipo NexusDesk" aria-pressed="false">
                                 <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
                                     <circle cx="9" cy="7" r="4"></circle>
@@ -571,7 +573,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                                 </svg>
                             </button>
 
-                            <button type="button" class="rs-emoji-bubble" data-slide-index="7" aria-label="¿Listo para empezar?" title="¿Listo para empezar?" aria-pressed="false">
+                            <button type="button" class="rs-emoji-bubble" data-slide-index="7" aria-label="¿Listo para empezar?" aria-pressed="false">
                                 <svg class="rs-bubble-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                     <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path>
                                     <path d="M13 5v2M13 17v2M13 11v2"></path>

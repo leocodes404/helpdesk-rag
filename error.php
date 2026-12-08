@@ -51,7 +51,7 @@ $textoAccion   = !empty($_SESSION['usuario_id']) ? 'Volver al panel' : 'Volver a
     </script>
 
     <link rel="stylesheet" href="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>assets/css/theme.css?v=20261204b">
-    <link rel="stylesheet" href="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>assets/css/estilos.css?v=20261204j">
+    <link rel="stylesheet" href="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>assets/css/estilos.css?v=20261208j">
     <style>
         .error-page-card {
             max-width: 620px;

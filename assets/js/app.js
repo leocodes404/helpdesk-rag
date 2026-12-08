@@ -40,7 +40,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const cerrarDrawerMovil = () => {
         if (barraLateral) barraLateral.classList.remove("abierta");
         if (backdrop) backdrop.classList.remove("visible");
+        document.body.classList.remove("sidebar-abierta");
     };
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && barraLateral && barraLateral.classList.contains("abierta")) {
+            cerrarDrawerMovil();
+        }
+    });
 
     const toggleSubVista = (mostrarId, ocultarId) => {
         const mostrarEl = document.getElementById(mostrarId);
@@ -301,6 +308,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnMenuMovil.addEventListener("click", () => {
             const abierto = barraLateral.classList.toggle("abierta");
             backdrop.classList.toggle("visible", abierto);
+            document.body.classList.toggle("sidebar-abierta", abierto);
         });
         backdrop.addEventListener("click", cerrarDrawerMovil);
     }

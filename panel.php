@@ -487,7 +487,7 @@ $renderPrincipal = static function (array $cfg) use (
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e(obtenerTokenCsrf()) ?>">
     <title>Panel de Gestión - HelpDesk (v2.0.0)</title>
-    <link rel="icon" type="image/png" href="assets/img/logo-icono.png">
+    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
 
     <script>
         (function() {
@@ -497,8 +497,8 @@ $renderPrincipal = static function (array $cfg) use (
         })();
     </script>
 
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261204c">
-    <link rel="stylesheet" href="assets/css/panel.css?v=20261207a">
+    <link rel="stylesheet" href="assets/css/theme.css?v=20261208e">
+    <link rel="stylesheet" href="assets/css/panel.css?v=20261208e">
     <style>
         .badge-en-construccion {
             display: inline-flex;
@@ -570,13 +570,15 @@ $renderPrincipal = static function (array $cfg) use (
 
     <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
 
-    <aside class="barra-lateral" id="barra-lateral">
+    <aside class="barra-lateral barra-rail" id="barra-lateral">
         <div class="logo-erp">
-            <a href="index.php" class="logo-erp-link" title="Ir al inicio">
-                <img src="assets/img/LogoTitulo.png" alt="HelpDesk" class="logo-light">
-                <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk" class="logo-dark">
+            <a href="index.php" class="logo-erp-link" title="HelpDesk RAG - Ir al inicio">
+                <img src="assets/img/LogoHelpDesk.png" alt="HelpDesk RAG" class="logo-rail-icon">
+                <span class="logo-rail-brand">
+                    <strong class="logo-rail-title">HelpDesk <span>RAG</span></strong>
+                    <span class="rol-badge" id="rol-actual"><?= e($rolNombre) ?></span>
+                </span>
             </a>
-            <span class="rol-badge" id="rol-actual"><?= e($rolNombre) ?></span>
         </div>
 
         <nav class="menu-navegacion" aria-label="Menú del panel">
@@ -630,7 +632,11 @@ $renderPrincipal = static function (array $cfg) use (
                         <a href="#modulo-tecnico" class="nav-link" data-nav-title="Mis Tickets y Atención">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path></svg>
                             <span>Mis Tickets y Atención</span>
-                            <span class="nav-count-pill"><?= count($tickets) ?></span>
+                            <?php if (($abiertos ?? 0) > 0): ?>
+                                <span class="nav-count-pill nav-count-pill--warn" title="Pendientes"><?= (int)$abiertos ?></span>
+                            <?php else: ?>
+                                <span class="nav-count-pill"><?= count($tickets) ?></span>
+                            <?php endif; ?>
                         </a>
                     </li>
                     <li class="nav-section-label">Conocimiento</li>
@@ -648,7 +654,11 @@ $renderPrincipal = static function (array $cfg) use (
                         <a href="#modulo-supervisor" class="nav-link" data-nav-title="Bandeja y Asignación">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg>
                             <span>Bandeja y Asignación</span>
-                            <span class="nav-count-pill"><?= count($tickets) ?></span>
+                            <?php if (($sinAsignarCount ?? 0) > 0): ?>
+                                <span class="nav-count-pill nav-count-pill--warn" title="Sin asignar"><?= (int)$sinAsignarCount ?></span>
+                            <?php else: ?>
+                                <span class="nav-count-pill"><?= count($tickets) ?></span>
+                            <?php endif; ?>
                         </a>
                     </li>
                     <li>
@@ -690,10 +700,16 @@ $renderPrincipal = static function (array $cfg) use (
         </nav>
 
         <div class="pie-barra">
-            <a href="index.php" class="btn-portal-secundario">Portal Público</a>
+            <a href="index.php" class="btn-portal-secundario" title="Portal Público">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                <span class="pie-btn-label">Portal Público</span>
+            </a>
             <form action="acciones/logout.php" method="POST">
                 <?= campoCsrf() ?>
-                <button type="submit" class="btn-salir">Cerrar Sesión</button>
+                <button type="submit" class="btn-salir" title="Cerrar Sesión">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                    <span class="pie-btn-label">Cerrar Sesión</span>
+                </button>
             </form>
         </div>
     </aside>
@@ -2140,6 +2156,6 @@ $renderPrincipal = static function (array $cfg) use (
         window.HELPDESK_TICKETS = <?= json_encode($tickets, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="assets/js/theme.js?v=20261204b"></script>
-    <script src="assets/js/app.js?v=20261207a"></script>
+    <script src="assets/js/app.js?v=20261208e"></script>
 </body>
 </html>

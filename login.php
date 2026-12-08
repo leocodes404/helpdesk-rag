@@ -24,7 +24,7 @@ unset($_SESSION['auth_error'], $_SESSION['auth_exito'], $_SESSION['auth_tab'], $
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Acceso al Sistema - HelpDesk</title>
-    <link rel="icon" type="image/png" href="assets/img/logo-icono.png">
+    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
 
     <script>
         (function() {

@@ -4,21 +4,21 @@
    ==================================================================== */
 
 :root {
-    --bg-main: #F8FAFC;
-    --bg-alt: #F1F5F9;
-    --bg-card: #FFFFFF;
-    --bg-glass: rgba(255, 255, 255, 0.84);
+    --bg-main: #F5F1E8;
+    --bg-alt: #EAE3D5;
+    --bg-card: #EFE9DC;
+    --bg-glass: rgba(245, 241, 232, 0.86);
     
-    --text-primary: #0F172A;
-    --text-secondary: #475569;
-    --text-muted: #94A3B8;
+    --text-primary: #0C1F4A;
+    --text-secondary: #1E293B;
+    --text-muted: #475569;
     
-    --border-subtle: #E2E8F0;
-    --border-hover: #CBD5E1;
-    --border-active: #93C5FD;
+    --border-subtle: #D8CEBC;
+    --border-hover: #C4B7A0;
+    --border-active: #2456B8;
     
-    --brand-primary: #2563EB;
-    --brand-hover: #1D4ED8;
+    --brand-primary: #2456B8;
+    --brand-hover: #1D4696;
     --brand-indigo: #4F46E5;
     --accent-ai: #06B6D4;
     --accent-success: #10B981;
@@ -34,7 +34,7 @@
     --shadow-nav: 0 8px 24px -6px rgba(15, 23, 42, 0.06);
     --shadow-mockup: 0 25px 60px -15px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(226, 232, 240, 0.85);
     
-    --dot-grid-color: #CBD5E1;
+    --dot-grid-color: #D2C7B4;
     --theme-transition: background-color 0.55s cubic-bezier(0.22, 1, 0.36, 1), color 0.45s ease, border-color 0.45s ease, box-shadow 0.55s ease;
 }
 
@@ -154,7 +154,7 @@ html.theme-transitioning .login-card {
     height: 38px;
     padding: 4px;
     border-radius: 9999px;
-    background: #F1F5F9;
+    background: #EAE3D5;
     border: 1px solid var(--border-subtle);
     color: var(--text-primary);
     display: inline-flex;
@@ -184,7 +184,7 @@ html.theme-transitioning .login-card {
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: #FFFFFF;
+    background: #F5F1E8;
     color: #F59E0B;
     display: inline-flex;
     align-items: center;
