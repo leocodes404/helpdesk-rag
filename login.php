@@ -1,15 +1,31 @@
 <?php
-// views/erp/login.php - Acceso y Registro de Personal TI (Glassmorphism sobre IA.png con Modo Claro/Oscuro)
+// login.php - Inicio de sesión y registro público de Solicitantes (Cliente-Servidor)
+require_once __DIR__ . '/includes/seguridad.php';
+registrarManejadoresGlobales();
+iniciarSesionSegura();
+
+if (!empty($_SESSION['usuario_id'])) {
+    header('Location: panel.php');
+    exit;
+}
+
+obtenerTokenCsrf();
+
+$authError = $_SESSION['auth_error'] ?? null;
+$authExito = $_SESSION['auth_exito'] ?? null;
+$authTab   = $_SESSION['auth_tab'] ?? 'login';
+$authEmail = $_SESSION['auth_email'] ?? '';
+
+unset($_SESSION['auth_error'], $_SESSION['auth_exito'], $_SESSION['auth_tab'], $_SESSION['auth_email']);
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acceso al Sistema - HelpDesk RAG</title>
+    <title>Acceso al Sistema - HelpDesk</title>
     <link rel="icon" type="image/png" href="assets/img/logo-icono.png">
 
-    <!-- Script Anti-FOUC para prevenir parpadeo de tema -->
     <script>
         (function() {
             const saved = localStorage.getItem('helpdesk-theme');
@@ -18,13 +34,11 @@
         })();
     </script>
 
-    <!-- Estilos del Sistema de Temas y Pantalla de Autenticación -->
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
     <link rel="stylesheet" href="assets/css/auth.css?v=20261204g">
 </head>
 <body class="auth-page">
 
-    <!-- Fondo animado a pantalla completa -->
     <div class="bg-stage" aria-hidden="true">
         <div class="bg-parallax" id="bgParallax">
             <img src="assets/img/IA.png" alt="Robot de soporte técnico con ticket" class="bg-img" id="artImg" />
@@ -34,10 +48,9 @@
         <canvas id="bg-canvas"></canvas>
     </div>
 
-    <!-- Capa superior de UI -->
     <main class="ui-layer">
         <header class="topbar">
-            <a href="index.php?ruta=inicio" class="glass-pill">
+            <a href="index.php" class="glass-pill">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="19" y1="12" x2="5" y2="12"></line>
                     <polyline points="12 19 5 12 12 5"></polyline>
@@ -71,32 +84,30 @@
                 <h1 class="login-title" id="auth-card-title">Acceso al Sistema</h1>
                 <p class="login-subtitle" id="auth-card-subtitle">Ingresa con tu cuenta de soporte TI.</p>
 
-                <!-- Selector Iniciar Sesión / Crear Cuenta -->
-                <div class="auth-segmented-control" data-active="<?= htmlspecialchars($authTab ?? 'login', ENT_QUOTES, 'UTF-8') ?>" role="tablist">
+                <div class="auth-segmented-control" data-active="<?= e($authTab) ?>" role="tablist">
                     <div class="auth-tab-slider"></div>
-                    <button type="button" class="auth-tab-btn <?= ($authTab ?? 'login') === 'login' ? 'active' : '' ?>" data-tab="login" role="tab">Iniciar Sesión</button>
-                    <button type="button" class="auth-tab-btn <?= ($authTab ?? 'login') === 'registro' ? 'active' : '' ?>" data-tab="registro" role="tab">Crear Cuenta</button>
+                    <button type="button" class="auth-tab-btn <?= $authTab === 'login' ? 'active' : '' ?>" data-tab="login" role="tab">Iniciar Sesión</button>
+                    <button type="button" class="auth-tab-btn <?= $authTab === 'registro' ? 'active' : '' ?>" data-tab="registro" role="tab">Crear Cuenta</button>
                 </div>
 
-                <!-- Alertas Flash -->
                 <?php if (!empty($authError)): ?>
                     <div class="auth-alert auth-alert-error" role="alert">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                        <span><?= htmlspecialchars($authError, ENT_QUOTES, 'UTF-8') ?></span>
+                        <span><?= e($authError) ?></span>
                     </div>
                 <?php endif; ?>
 
                 <?php if (!empty($authExito)): ?>
                     <div class="auth-alert auth-alert-success" role="status">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                        <span><?= htmlspecialchars($authExito, ENT_QUOTES, 'UTF-8') ?></span>
+                        <span><?= e($authExito) ?></span>
                     </div>
                 <?php endif; ?>
 
                 <!-- PESTAÑA 1: INICIAR SESIÓN -->
-                <div class="auth-tab-content <?= ($authTab ?? 'login') === 'login' ? 'active' : '' ?>" id="tab-login">
-                    <form action="index.php?ruta=autenticar" method="POST" class="auth-form">
-                        <?= SecurityHelper::campoCsrf() ?>
+                <div class="auth-tab-content <?= $authTab === 'login' ? 'active' : '' ?>" id="tab-login">
+                    <form action="acciones/autenticar.php" method="POST" class="auth-form">
+                        <?= campoCsrf() ?>
                         <div class="auth-form-group">
                             <label for="login_correo" class="auth-label">Correo institucional</label>
                             <div class="auth-input-wrapper">
@@ -106,7 +117,7 @@
                                         <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
                                     </svg>
                                 </span>
-                                <input type="email" id="login_correo" name="correo" class="auth-input" placeholder="Ej: usuario@uns.edu.pe" value="<?= htmlspecialchars($authEmail ?? '', ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email">
+                                <input type="email" id="login_correo" name="correo" class="auth-input" placeholder="Ej: tecnico@institucion.edu.pe" value="<?= e($authEmail) ?>" required autocomplete="email">
                             </div>
                         </div>
 
@@ -140,11 +151,10 @@
                     </form>
                 </div>
 
-                <!-- PESTAÑA 2: CREAR CUENTA EN 2 PASOS DINÁMICOS -->
-                <div class="auth-tab-content <?= ($authTab ?? 'login') === 'registro' ? 'active' : '' ?>" id="tab-registro">
-                    <form id="form-registro" action="index.php?ruta=registrar-usuario" method="POST" class="auth-form" novalidate>
-                        <?= SecurityHelper::campoCsrf() ?>
-                        <!-- Barra de progreso compacta -->
+                <!-- PESTAÑA 2: CREAR CUENTA (SOLO SOLICITANTE) -->
+                <div class="auth-tab-content <?= $authTab === 'registro' ? 'active' : '' ?>" id="tab-registro">
+                    <form id="form-registro" action="acciones/registrar_usuario.php" method="POST" class="auth-form" novalidate>
+                        <?= campoCsrf() ?>
                         <div class="auth-progress" aria-label="Progreso de registro">
                             <div class="auth-progress-header">
                                 <span id="reg-step-label">Paso 1 de 2</span>
@@ -157,7 +167,6 @@
 
                         <div class="auth-step-error" id="reg-step-error" role="alert" aria-live="polite"></div>
 
-                        <!-- PASO 1: DATOS DEL PERSONAL -->
                         <div class="auth-step is-active" id="reg-step-1" aria-hidden="false">
                             <div class="auth-form-row">
                                 <div class="auth-form-group">
@@ -186,7 +195,7 @@
                                     <span class="auth-input-icon">
                                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
                                     </span>
-                                    <input type="email" id="reg_email" name="email" class="auth-input" placeholder="Ej: cgomez@uns.edu.pe" required autocomplete="email">
+                                    <input type="email" id="reg_email" name="email" class="auth-input" placeholder="Ej: cgomez@institucion.edu.pe" required autocomplete="email">
                                 </div>
                             </div>
 
@@ -217,7 +226,6 @@
                             </button>
                         </div>
 
-                        <!-- PASO 2: SEGURIDAD DE ACCESO -->
                         <div class="auth-step" id="reg-step-2" aria-hidden="true">
                             <div class="auth-form-group">
                                 <label for="reg_password" class="auth-label">Contraseña</label>
@@ -232,13 +240,8 @@
                                     </button>
                                 </div>
                                 <div class="auth-strength-meter">
-                                    <div class="auth-strength-bar">
-                                        <div class="auth-strength-fill" id="strength-fill"></div>
-                                    </div>
-                                    <div class="auth-strength-label">
-                                        <span>Seguridad:</span>
-                                        <span id="strength-text">Mínimo 8 caracteres</span>
-                                    </div>
+                                    <div class="auth-strength-bar"><div class="auth-strength-fill" id="strength-fill"></div></div>
+                                    <div class="auth-strength-label"><span>Seguridad:</span><span id="strength-text">Mínimo 8 caracteres</span></div>
                                 </div>
                             </div>
 
@@ -271,22 +274,20 @@
                     </form>
                 </div>
 
-                <!-- Footer de Autoservicio Público compacto -->
                 <footer class="card-footer">
                     <div class="card-footer-links">
                         <span>¿Sin cuenta?</span>
-                        <a href="index.php?ruta=ticket">Crear Ticket</a>
+                        <a href="ticket.php">Crear Ticket</a>
                         <span>·</span>
-                        <a href="index.php?ruta=seguimiento">Consultar</a>
+                        <a href="seguimiento.php">Consultar</a>
                         <span>·</span>
-                        <a href="index.php?ruta=inicio">Inicio</a>
+                        <a href="index.php">Inicio</a>
                     </div>
                 </footer>
             </div>
         </section>
     </main>
 
-    <!-- Scripts de Tema, Fondo Animado e Interacciones de Autenticación -->
     <script src="assets/js/theme.js?v=20261204b"></script>
     <script src="assets/js/login-bg.js?v=20261204c"></script>
     <script src="assets/js/auth.js?v=20261204b"></script>

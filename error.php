@@ -1,10 +1,37 @@
 <?php
-// views/publico/error.php - Vista reutilizable de errores HTTP (400, 403, 404, 405, 500, 503)
+// error.php - Página reutilizable de errores HTTP (400, 401, 403, 404, 405, 500, 503)
+
+if (empty($renderizadoDesdeHandler)) {
+    require_once __DIR__ . '/includes/seguridad.php';
+    registrarManejadoresGlobales();
+    iniciarSesionSegura();
+
+    $codigoPermitidos = [400, 401, 403, 404, 405, 500, 503];
+    $codigoParam = isset($_GET['codigo']) ? (int)$_GET['codigo'] : 404;
+    $codigoHttp  = in_array($codigoParam, $codigoPermitidos, true) ? $codigoParam : 404;
+
+    $catalogo = [
+        400 => ['Solicitud inválida', 'Solicitud inválida', 'Los datos enviados no son válidos o están incompletos.'],
+        401 => ['Sesión requerida', 'Sesión expirada o no autenticada', 'Tu sesión expiró o debes iniciar sesión para continuar.'],
+        403 => ['Acceso denegado', 'No tienes permisos para esta acción', 'Tu cuenta no cuenta con los permisos necesarios para acceder a este recurso.'],
+        404 => ['Recurso no encontrado', 'Página o recurso no encontrado', 'La página o el recurso que buscas no existe o ya no se encuentra disponible.'],
+        405 => ['Método no permitido', 'Método HTTP no permitido', 'Esta acción solo puede ejecutarse mediante el formulario seguro correspondiente (POST).'],
+        500 => ['Error interno', 'Error interno del servidor', 'Ocurrió un inconveniente al procesar tu solicitud. Intenta nuevamente en unos minutos.'],
+        503 => ['Servicio no disponible', 'Servicio temporalmente no disponible', 'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.'],
+    ];
+    [$etiquetaError, $tituloError, $mensajeError] = $catalogo[$codigoHttp];
+    $baseRelativa = '';
+    if (!headers_sent()) {
+        http_response_code($codigoHttp);
+    }
+}
+
 $codigoHttp    = isset($codigoHttp) ? (int)$codigoHttp : 500;
 $tituloError   = $tituloError ?? 'Ocurrió un inconveniente';
 $mensajeError  = $mensajeError ?? 'No pudimos completar tu solicitud en este momento. Intenta nuevamente en unos instantes.';
 $etiquetaError = $etiquetaError ?? 'Error del sistema';
-$rutaAccion    = !empty($_SESSION['usuario_id']) ? 'index.php?ruta=panel' : 'index.php?ruta=inicio';
+$baseRelativa  = $baseRelativa ?? '';
+$rutaAccion    = !empty($_SESSION['usuario_id']) ? $baseRelativa . 'panel.php' : $baseRelativa . 'index.php';
 $textoAccion   = !empty($_SESSION['usuario_id']) ? 'Volver al panel' : 'Volver al inicio';
 ?>
 <!DOCTYPE html>
@@ -12,10 +39,9 @@ $textoAccion   = !empty($_SESSION['usuario_id']) ? 'Volver al panel' : 'Volver a
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Error <?= $codigoHttp ?> - HelpDesk RAG</title>
-    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
+    <title>Error <?= $codigoHttp ?> - HelpDesk</title>
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>assets/img/LogoHelpDesk.png">
 
-    <!-- Script Anti-FOUC para prevenir parpadeo de tema -->
     <script>
         (function() {
             const saved = localStorage.getItem('helpdesk-theme');
@@ -24,8 +50,8 @@ $textoAccion   = !empty($_SESSION['usuario_id']) ? 'Volver al panel' : 'Volver a
         })();
     </script>
 
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
-    <link rel="stylesheet" href="assets/css/estilos.css?v=20261204j">
+    <link rel="stylesheet" href="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>assets/css/theme.css?v=20261204b">
+    <link rel="stylesheet" href="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>assets/css/estilos.css?v=20261204j">
     <style>
         .error-page-card {
             max-width: 620px;
@@ -102,9 +128,9 @@ $textoAccion   = !empty($_SESSION['usuario_id']) ? 'Volver al panel' : 'Volver a
 
     <header class="seguimiento-topbar">
         <div class="seguimiento-topbar-inner">
-            <a href="index.php?ruta=inicio" class="topbar-brand topbar-brand-lg" title="HelpDesk RAG">
-                <img src="assets/img/LogoTitulo.png" alt="HelpDesk RAG" class="logo-light">
-                <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk RAG" class="logo-dark">
+            <a href="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>index.php" class="topbar-brand topbar-brand-lg" title="HelpDesk">
+                <img src="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>assets/img/LogoTitulo.png" alt="HelpDesk" class="logo-light">
+                <img src="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>assets/img/LogoTitulo-dark.png" alt="HelpDesk" class="logo-dark">
             </a>
 
             <button type="button" class="theme-toggle-btn theme-pill-switch" aria-label="Cambiar tema claro u oscuro" aria-pressed="false" title="Cambiar tema">
@@ -139,13 +165,13 @@ $textoAccion   = !empty($_SESSION['usuario_id']) ? 'Volver al panel' : 'Volver a
             <div class="error-page-actions">
                 <a href="<?= htmlspecialchars($rutaAccion, ENT_QUOTES, 'UTF-8') ?>" class="btn-google"><?= htmlspecialchars($textoAccion, ENT_QUOTES, 'UTF-8') ?></a>
                 <button type="button" class="btn-blanco-secundario" onclick="window.location.reload();">Reintentar</button>
-                <?php if ($rutaAccion !== 'index.php?ruta=inicio'): ?>
-                    <a href="index.php?ruta=inicio" class="btn-blanco-secundario">Ir al inicio</a>
+                <?php if ($rutaAccion !== $baseRelativa . 'index.php'): ?>
+                    <a href="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>index.php" class="btn-blanco-secundario">Ir al inicio</a>
                 <?php endif; ?>
             </div>
         </section>
     </main>
 
-    <script src="assets/js/theme.js?v=20261204b"></script>
+    <script src="<?= htmlspecialchars($baseRelativa, ENT_QUOTES, 'UTF-8') ?>assets/js/theme.js?v=20261204b"></script>
 </body>
 </html>

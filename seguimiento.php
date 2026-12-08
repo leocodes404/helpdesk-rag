@@ -1,15 +1,17 @@
 <?php
-// views/publico/seguimiento.php - Consulta pública y seguimiento de ticket
+// seguimiento.php - Consulta pública y seguimiento en vivo de ticket (Cliente-Servidor)
+require_once __DIR__ . '/includes/seguridad.php';
+registrarManejadoresGlobales();
+iniciarSesionSegura();
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Seguimiento de Ticket - HelpDesk RAG</title>
+    <title>Seguimiento de Ticket - HelpDesk</title>
     <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
 
-    <!-- Script Anti-FOUC para prevenir parpadeo de tema -->
     <script>
         (function() {
             const saved = localStorage.getItem('helpdesk-theme');
@@ -35,9 +37,9 @@
 
     <header class="seguimiento-topbar">
         <div class="seguimiento-topbar-inner">
-            <a href="index.php?ruta=inicio" class="topbar-brand topbar-brand-lg" title="HelpDesk RAG">
-                <img src="assets/img/LogoTitulo.png" alt="HelpDesk RAG" class="logo-light">
-                <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk RAG" class="logo-dark">
+            <a href="index.php" class="topbar-brand topbar-brand-lg" title="HelpDesk">
+                <img src="assets/img/LogoTitulo.png" alt="HelpDesk" class="logo-light">
+                <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk" class="logo-dark">
             </a>
 
             <button type="button" class="theme-toggle-btn theme-pill-switch" aria-label="Cambiar tema claro u oscuro" aria-pressed="false" title="Cambiar tema">
@@ -64,7 +66,7 @@
 
     <main class="contenedor-publico contenedor-seguimiento">
         <div class="seguimiento-card">
-            <a href="index.php?ruta=inicio" class="card-back-arrow" aria-label="Volver al inicio" title="Volver al inicio">
+            <a href="index.php" class="card-back-arrow" aria-label="Volver al inicio" title="Volver al inicio">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="19" y1="12" x2="5" y2="12"></line>
                     <polyline points="12 19 5 12 12 5"></polyline>
@@ -87,166 +89,52 @@
 
                 <svg class="robot-svg" viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Robot pensando">
                     <defs>
-                        <!-- Sombra suave interior de la cabeza -->
-                        <clipPath id="clip-cabeza">
-                            <rect x="118" y="126" width="124" height="118" rx="38" />
-                        </clipPath>
-                        <!-- Sombra suave interior del cuerpo -->
-                        <clipPath id="clip-cuerpo">
-                            <path d="M 126 266 Q 180 262 234 266 C 238 320 228 412 180 412 C 132 412 122 320 126 266 Z" />
-                        </clipPath>
+                        <clipPath id="clip-cabeza"><rect x="118" y="126" width="124" height="118" rx="38" /></clipPath>
+                        <clipPath id="clip-cuerpo"><path d="M 126 266 Q 180 262 234 266 C 238 320 228 412 180 412 C 132 412 122 320 126 266 Z" /></clipPath>
                     </defs>
-
-                    <!-- Sombra del piso -->
                     <g class="robot-sombra">
                         <ellipse cx="180" cy="446" rx="64" ry="9" fill="rgba(30, 90, 156, 0.14)" />
                         <ellipse cx="180" cy="446" rx="34" ry="5" fill="rgba(30, 90, 156, 0.22)" />
                     </g>
-
-                    <!-- Grupo principal que flota -->
                     <g class="robot-flotando">
-
-                        <!-- Signo de interrogación -->
                         <g class="signo-pregunta">
-                            <path
-                                d="M 192 44 C 195 25 227 24 229 44 C 230 58 212 62 208 72 L 207 79"
-                                fill="none"
-                                stroke="#2864e8"
-                                stroke-width="11"
-                                stroke-linecap="round"
-                            />
+                            <path d="M 192 44 C 195 25 227 24 229 44 C 230 58 212 62 208 72 L 207 79" fill="none" stroke="#2864e8" stroke-width="11" stroke-linecap="round" />
                             <circle cx="206" cy="96" r="6.5" fill="#2864e8" />
                         </g>
-
-                        <!-- Brazo izquierdo -->
                         <g class="brazo-izq">
-                            <path
-                                d="M 114 280 C 98 298 87 346 92 388 C 103 364 114 326 117 289 Z"
-                                fill="#ffffff"
-                                stroke="#b8cae6"
-                                stroke-width="3"
-                                stroke-linejoin="round"
-                            />
-                            <path
-                                d="M 103 310 Q 95 344 95 374"
-                                fill="none"
-                                stroke="#4682eb"
-                                stroke-width="4"
-                                stroke-linecap="round"
-                            />
+                            <path d="M 114 280 C 98 298 87 346 92 388 C 103 364 114 326 117 289 Z" fill="#ffffff" stroke="#b8cae6" stroke-width="3" stroke-linejoin="round" />
+                            <path d="M 103 310 Q 95 344 95 374" fill="none" stroke="#4682eb" stroke-width="4" stroke-linecap="round" />
                         </g>
-
-                        <!-- Brazo derecho -->
                         <g class="brazo-der">
-                            <path
-                                d="M 248 280 C 272 290 298 328 312 365 C 292 348 265 318 245 292 Z"
-                                fill="#ffffff"
-                                stroke="#b8cae6"
-                                stroke-width="3"
-                                stroke-linejoin="round"
-                            />
-                            <path
-                                d="M 264 304 Q 286 326 303 354"
-                                fill="none"
-                                stroke="#4682eb"
-                                stroke-width="4"
-                                stroke-linecap="round"
-                            />
+                            <path d="M 248 280 C 272 290 298 328 312 365 C 292 348 265 318 245 292 Z" fill="#ffffff" stroke="#b8cae6" stroke-width="3" stroke-linejoin="round" />
+                            <path d="M 264 304 Q 286 326 303 354" fill="none" stroke="#4682eb" stroke-width="4" stroke-linecap="round" />
                         </g>
-
-                        <!-- Cuerpo -->
                         <g class="robot-cuerpo">
-                            <path
-                                d="M 126 266 Q 180 262 234 266 C 238 320 228 412 180 412 C 132 412 122 320 126 266 Z"
-                                fill="#ffffff"
-                                stroke="#b8cae6"
-                                stroke-width="3"
-                            />
-                            <!-- Volumen inferior sutil -->
-                            <path
-                                d="M 225 270 C 230 330 218 400 175 404 C 215 416 244 355 242 268 Z"
-                                fill="#dbe6f7"
-                                opacity="0.7"
-                                clip-path="url(#clip-cuerpo)"
-                            />
-
-                            <!-- Ícono de ticket en el pecho -->
-                            <path
-                                d="M 164 313 H 196 A 6 6 0 0 1 202 319 V 322 A 4 4 0 0 0 202 330 V 333 A 6 6 0 0 1 196 339 H 164 A 6 6 0 0 1 158 333 V 330 A 4 4 0 0 0 158 322 V 319 A 6 6 0 0 1 164 313 Z"
-                                fill="#0d1015"
-                            />
+                            <path d="M 126 266 Q 180 262 234 266 C 238 320 228 412 180 412 C 132 412 122 320 126 266 Z" fill="#ffffff" stroke="#b8cae6" stroke-width="3" />
+                            <path d="M 225 270 C 230 330 218 400 175 404 C 215 416 244 355 242 268 Z" fill="#dbe6f7" opacity="0.7" clip-path="url(#clip-cuerpo)" />
+                            <path d="M 164 313 H 196 A 6 6 0 0 1 202 319 V 322 A 4 4 0 0 0 202 330 V 333 A 6 6 0 0 1 196 339 H 164 A 6 6 0 0 1 158 333 V 330 A 4 4 0 0 0 158 322 V 319 A 6 6 0 0 1 164 313 Z" fill="#0d1015" />
                             <rect x="168" y="320" width="24" height="4.5" rx="2.25" fill="#6aa2f8" />
                             <rect x="168" y="328" width="16" height="4.5" rx="2.25" fill="#6aa2f8" />
                         </g>
-
-                        <!-- Cabeza + Audífonos -->
                         <g class="robot-cabeza">
-                            <!-- Base blanca de la cabeza -->
-                            <rect
-                                x="118"
-                                y="126"
-                                width="124"
-                                height="118"
-                                rx="38"
-                                fill="#ffffff"
-                                stroke="#b8cae6"
-                                stroke-width="3"
-                            />
-                            <!-- Volumen interior suave -->
-                            <path
-                                d="M 232 135 C 238 195 224 234 150 238 L 245 248 L 245 130 Z"
-                                fill="#dbe6f7"
-                                opacity="0.65"
-                                clip-path="url(#clip-cabeza)"
-                            />
-
-                            <!-- Pantalla negra de la cara -->
+                            <rect x="118" y="126" width="124" height="118" rx="38" fill="#ffffff" stroke="#b8cae6" stroke-width="3" />
+                            <path d="M 232 135 C 238 195 224 234 150 238 L 245 248 L 245 130 Z" fill="#dbe6f7" opacity="0.65" clip-path="url(#clip-cabeza)" />
                             <rect x="136" y="156" width="88" height="58" rx="26" fill="#0d1015" />
-
-                            <!-- Ojos -->
                             <g class="robot-ojos-mirada">
                                 <g class="robot-ojos-parpadeo">
                                     <ellipse cx="162" cy="183" rx="9" ry="12" fill="#9bc3ff" />
                                     <ellipse cx="159" cy="178" rx="3" ry="4" fill="#ffffff" />
-
                                     <ellipse cx="198" cy="182" rx="9" ry="12" fill="#9bc3ff" />
                                     <ellipse cx="195" cy="177" rx="3" ry="4" fill="#ffffff" />
                                 </g>
                             </g>
-
-                            <!-- Sonrisa -->
-                            <path
-                                d="M 173 196 Q 180 203 187 196"
-                                fill="none"
-                                stroke="#6aa2f8"
-                                stroke-width="3.5"
-                                stroke-linecap="round"
-                            />
-
-                            <!-- Diadema de audífonos -->
-                            <path
-                                d="M 104 176 C 102 92 258 92 256 176"
-                                fill="none"
-                                stroke="#4682eb"
-                                stroke-width="8"
-                                stroke-linecap="round"
-                            />
-
-                            <!-- Orejera izquierda y derecha -->
+                            <path d="M 173 196 Q 180 203 187 196" fill="none" stroke="#6aa2f8" stroke-width="3.5" stroke-linecap="round" />
+                            <path d="M 104 176 C 102 92 258 92 256 176" fill="none" stroke="#4682eb" stroke-width="8" stroke-linecap="round" />
                             <rect x="92" y="160" width="20" height="52" rx="10" fill="#4682eb" transform="rotate(-4 102 186)" />
                             <rect x="248" y="160" width="20" height="52" rx="10" fill="#4682eb" transform="rotate(4 258 186)" />
-
-                            <!-- Micrófono -->
-                            <path
-                                d="M 102 208 C 106 244 134 250 156 246"
-                                fill="none"
-                                stroke="#4682eb"
-                                stroke-width="5.5"
-                                stroke-linecap="round"
-                            />
+                            <path d="M 102 208 C 106 244 134 250 156 246" fill="none" stroke="#4682eb" stroke-width="5.5" stroke-linecap="round" />
                             <rect x="148" y="239" width="24" height="12" rx="6" fill="#4682eb" transform="rotate(-4 160 245)" />
                         </g>
-
                     </g>
                 </svg>
             </div>
@@ -258,18 +146,18 @@
                     <div id="seguimiento-error-banner" class="wizard-error-banner" role="alert" aria-live="polite"></div>
                     <div class="grupo-input">
                         <label for="codigo">Número de Ticket</label>
-                        <input type="text" id="codigo" name="codigo_ticket" placeholder="Ej: TCK-0001" required>
+                        <input type="text" id="codigo" name="codigo_ticket" placeholder="Ej: TCK-0011" required>
                     </div>
                     <div class="grupo-input">
                         <label for="correo_solicitante">Correo con el que registró la incidencia</label>
-                        <input type="email" id="correo_solicitante" name="correo" placeholder="Ej: usuario@uns.edu.pe" required>
+                        <input type="email" id="correo_solicitante" name="correo" placeholder="Ej: carlos.mendoza@institucion.edu.pe" required>
                     </div>
                     <button type="submit" id="btn-buscar-ticket" class="btn-google">Buscar Ticket</button>
                 </form>
 
                 <div class="seguimiento-acciones-secundarias">
-                    <a href="index.php?ruta=ticket" class="btn-blanco-secundario">Registrar nueva incidencia</a>
-                    <a href="index.php?ruta=login" class="btn-blanco-secundario">Acceso personal TI</a>
+                    <a href="ticket.php" class="btn-blanco-secundario">Registrar nueva incidencia</a>
+                    <a href="login.php" class="btn-blanco-secundario">Acceso personal TI</a>
                 </div>
             </div>
         </div>
@@ -299,6 +187,10 @@
                 <div class="resultado-meta-item">
                     <span class="resultado-meta-label">Prioridad</span>
                     <strong id="seg-prioridad" class="resultado-meta-val"></strong>
+                </div>
+                <div class="resultado-meta-item">
+                    <span class="resultado-meta-label">Técnico asignado</span>
+                    <strong id="seg-tecnico" class="resultado-meta-val"></strong>
                 </div>
             </div>
 
@@ -357,7 +249,7 @@
 
             try {
                 const res = await fetch(
-                    `index.php?ruta=api-consultar-ticket&codigo_ticket=${encodeURIComponent(codigo)}&correo=${encodeURIComponent(correo)}`,
+                    `api/consultar_ticket.php?codigo_ticket=${encodeURIComponent(codigo)}&correo=${encodeURIComponent(correo)}`,
                     {
                         headers: {
                             'Accept': 'application/json',
@@ -389,12 +281,13 @@
                 document.getElementById('seg-fecha').textContent = t.created_at;
                 document.getElementById('seg-solicitante').textContent = t.nombre_solicitante;
                 document.getElementById('seg-servicio').textContent = t.servicio_afectado;
-                if (document.getElementById('seg-prioridad')) {
-                    document.getElementById('seg-prioridad').textContent = t.prioridad || 'Media';
+                if (document.getElementById('seg-prioridad')) document.getElementById('seg-prioridad').textContent = t.prioridad || 'Media';
+                const segTecnico = document.getElementById('seg-tecnico');
+                if (segTecnico) {
+                    const tecnicoVal = (t.tecnico_asignado || '').toString().trim();
+                    segTecnico.textContent = tecnicoVal !== '' ? tecnicoVal : 'Sin asignar';
                 }
-                if (document.getElementById('seg-descripcion')) {
-                    document.getElementById('seg-descripcion').textContent = t.descripcion || '';
-                }
+                if (document.getElementById('seg-descripcion')) document.getElementById('seg-descripcion').textContent = t.descripcion || '';
                 document.getElementById('seg-estado').textContent = t.estado;
                 document.getElementById('seg-comentario').textContent = t.solucion_aplicada || 'El ticket se encuentra registrado y pendiente de atención técnica.';
                 if (resultadoBoxSeg) {
@@ -417,7 +310,6 @@
             }
         });
 
-        // Carga automática si vienen parámetros en la URL
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('codigo') && urlParams.get('correo')) {
             document.getElementById('codigo').value = urlParams.get('codigo');
@@ -426,18 +318,17 @@
         }
     </script>
 
-    <!-- Botón flotante de ayuda en esquina inferior derecha -->
     <div class="ayuda-flotante-wrapper">
         <div id="popover-ayuda-seguimiento" class="popover-ayuda oculto" role="dialog" aria-label="Ayuda para consultar ticket">
             <div class="popover-ayuda-header">
                 <strong>¿Cómo consultar tu ticket?</strong>
                 <button type="button" id="btn-cerrar-ayuda" class="popover-ayuda-cerrar" aria-label="Cerrar ayuda">&times;</button>
             </div>
-            <p>Ingresa el código correlativo asignado al registrar tu incidencia (ejemplo: <strong>TCK-0001</strong>).</p>
+            <p>Ingresa el código correlativo asignado al registrar tu incidencia (ejemplo: <strong>TCK-0011</strong>).</p>
             <p>Usa el mismo <strong>correo institucional</strong> con el que enviaste el reporte para verificar su estado en vivo.</p>
         </div>
         <button type="button" id="btn-ayuda-seguimiento" class="btn-ayuda-flotante" aria-label="Ayuda sobre consulta de ticket" aria-expanded="false" title="¿Necesitas ayuda?">
-            <img src="assets/img/ayuda-bot.png" alt="Ayuda HelpDesk RAG">
+            <img src="assets/img/ayuda-bot.png" alt="Ayuda HelpDesk">
         </button>
     </div>
 
@@ -447,18 +338,14 @@
             const popoverAyuda = document.getElementById('popover-ayuda-seguimiento');
             const btnCerrar = document.getElementById('btn-cerrar-ayuda');
             if (!btnAyuda || !popoverAyuda) return;
-
             const toggleAyuda = (forceClose) => {
                 const isHidden = forceClose ? true : !popoverAyuda.classList.contains('oculto');
                 popoverAyuda.classList.toggle('oculto', isHidden);
                 btnAyuda.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
             };
-
             btnAyuda.addEventListener('click', () => toggleAyuda(false));
             if (btnCerrar) btnCerrar.addEventListener('click', () => toggleAyuda(true));
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') toggleAyuda(true);
-            });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleAyuda(true); });
         })();
     </script>
     <script src="assets/js/robot-hint.js?v=20261204a"></script>

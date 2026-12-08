@@ -1,4 +1,4 @@
-# HelpDesk RAG - Apache Configuration
+# HelpDesk RAG v2.0.0 - Apache Configuration (Cliente-Servidor)
 DirectoryIndex index.php
 Options -Indexes
 
@@ -8,7 +8,7 @@ Options -Indexes
     Header set X-Frame-Options "SAMEORIGIN"
 </IfModule>
 
-# Bloquear archivos ocultos (.env, .htaccess, .gitignore) y sensibles (.sql, .md)
+# Bloquear archivos ocultos (.env, .htaccess, .gitignore) y sensibles (.sql, .md, .log)
 <FilesMatch "(^\.|\.(sql|md|log|bak|ini)$)">
     <IfModule mod_authz_core.c>
         Require all denied
@@ -19,8 +19,8 @@ Options -Indexes
     </IfModule>
 </FilesMatch>
 
-# Bloquear acceso directo por navegador a carpetas internas (PHP sigue accediendo vía require_once)
+# Bloquear acceso directo por navegador a carpetas internas (PHP accede vía require_once)
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(app|config|database|views)(/.*)?$ - [F,L,NC]
+    RewriteRule ^(config|database|includes)(/.*)?$ - [F,L,NC]
 </IfModule>

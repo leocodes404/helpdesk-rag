@@ -1,5 +1,5 @@
 <?php
-// config/conexion.php - Conexión centralizada a base de datos MySQL (PDO)
+// config/conexion.php - Conexión centralizada a MySQL (PDO) para Arquitectura Cliente-Servidor
 
 require_once __DIR__ . '/env.php';
 
@@ -24,27 +24,20 @@ try {
         PDO::ATTR_TIMEOUT            => 5,
     ]);
 } catch (PDOException $e) {
-    error_log('[HelpDesk RAG][DB] Error de conexión MySQL: ' . $e->getMessage());
+    error_log('[HelpDesk CS][DB] Error de conexión MySQL: ' . $e->getMessage());
     $errorConexionBD = 'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.';
     $pdo = null;
 }
 
-if (!class_exists('Conexion')) {
-    class Conexion {
-        private static ?PDO $instancia = null;
-
-        public static function getConexion(): PDO {
-            global $pdo, $errorConexionBD;
-            if ($pdo === null) {
-                throw new DatabaseConnectionException(
-                    $errorConexionBD ?? 'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.'
-                );
-            }
-            if (self::$instancia === null) {
-                self::$instancia = $pdo;
-            }
-            return self::$instancia;
+if (!function_exists('obtenerConexion')) {
+    function obtenerConexion(): PDO {
+        global $pdo, $errorConexionBD;
+        if ($pdo === null) {
+            throw new DatabaseConnectionException(
+                $errorConexionBD ?? 'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.'
+            );
         }
+        return $pdo;
     }
 }
 

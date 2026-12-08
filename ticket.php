@@ -1,16 +1,22 @@
 <?php
-// views/publico/ticket.php - Formulario público para registro de ticket
-$servicios = $servicios ?? [];
+// ticket.php - Formulario público de registro de incidencias (Cliente-Servidor)
+require_once __DIR__ . '/includes/seguridad.php';
+registrarManejadoresGlobales();
+iniciarSesionSegura();
+require_once __DIR__ . '/config/conexion.php';
+
+$pdo = obtenerConexion();
+$stmt = $pdo->query("SELECT id, nombre, descripcion FROM Servicios WHERE estado = 'Activo' ORDER BY id ASC");
+$servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro de Ticket - HelpDesk RAG</title>
+    <title>Registro de Ticket - HelpDesk</title>
     <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
 
-    <!-- Script Anti-FOUC para prevenir parpadeo de tema -->
     <script>
         (function() {
             const saved = localStorage.getItem('helpdesk-theme');
@@ -36,9 +42,9 @@ $servicios = $servicios ?? [];
 
     <header class="seguimiento-topbar">
         <div class="seguimiento-topbar-inner">
-            <a href="index.php?ruta=inicio" class="topbar-brand topbar-brand-lg" title="HelpDesk RAG">
-                <img src="assets/img/LogoTitulo.png" alt="HelpDesk RAG" class="logo-light">
-                <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk RAG" class="logo-dark">
+            <a href="index.php" class="topbar-brand topbar-brand-lg" title="HelpDesk">
+                <img src="assets/img/LogoTitulo.png" alt="HelpDesk" class="logo-light">
+                <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk" class="logo-dark">
             </a>
 
             <button type="button" class="theme-toggle-btn theme-pill-switch" aria-label="Cambiar tema claro u oscuro" aria-pressed="false" title="Cambiar tema">
@@ -65,7 +71,7 @@ $servicios = $servicios ?? [];
 
     <main class="contenedor-publico contenedor-seguimiento">
         <div class="seguimiento-card ticket-card-layout">
-            <a href="index.php?ruta=inicio" class="card-back-arrow" aria-label="Volver al inicio" title="Volver al inicio">
+            <a href="index.php" class="card-back-arrow" aria-label="Volver al inicio" title="Volver al inicio">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="19" y1="12" x2="5" y2="12"></line>
                     <polyline points="12 19 5 12 12 5"></polyline>
@@ -86,32 +92,24 @@ $servicios = $servicios ?? [];
                     <button type="button" id="btn-cerrar-robot-hint-ticket" class="robot-speech-close" aria-label="Cerrar aviso">&times;</button>
                 </div>
 
-                <svg id="robotRegistro" class="robot-svg robot-exito robot-estado-bienvenida" viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Asistente HelpDesk RAG para registro de ticket">
+                <svg id="robotRegistro" class="robot-svg robot-exito robot-estado-bienvenida" viewBox="0 0 360 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Asistente HelpDesk para registro de ticket">
                     <defs>
-                        <clipPath id="clip-cabeza-reg">
-                            <rect x="118" y="136" width="124" height="118" rx="38" />
-                        </clipPath>
-                        <clipPath id="clip-cuerpo-reg">
-                            <path d="M 126 276 Q 180 272 234 276 C 238 330 228 422 180 422 C 132 422 122 330 126 276 Z" />
-                        </clipPath>
+                        <clipPath id="clip-cabeza-reg"><rect x="118" y="136" width="124" height="118" rx="38" /></clipPath>
+                        <clipPath id="clip-cuerpo-reg"><path d="M 126 276 Q 180 272 234 276 C 238 330 228 422 180 422 C 132 422 122 330 126 276 Z" /></clipPath>
                     </defs>
-
                     <g class="robot-sombra">
                         <ellipse cx="180" cy="450" rx="64" ry="9" fill="rgba(30, 90, 156, 0.14)" />
                         <ellipse cx="180" cy="450" rx="34" ry="5" fill="rgba(30, 90, 156, 0.22)" />
                     </g>
-
                     <g class="robot-cuerpo-total">
                         <g class="brazo-izq">
                             <path d="M 112 284 C 96 304 88 352 94 396 C 106 372 115 332 116 293 Z" fill="#ffffff" stroke="#b8cae6" stroke-width="3" stroke-linejoin="round" />
                             <path d="M 102 316 Q 95 350 97 380" fill="none" stroke="#4682eb" stroke-width="4" stroke-linecap="round" />
                         </g>
-
                         <g class="brazo-der">
                             <path d="M 248 284 C 264 304 272 352 266 396 C 254 372 245 332 244 293 Z" fill="#ffffff" stroke="#b8cae6" stroke-width="3" stroke-linejoin="round" />
                             <path d="M 258 316 Q 265 350 263 380" fill="none" stroke="#4682eb" stroke-width="4" stroke-linecap="round" />
                         </g>
-
                         <g class="robot-cuerpo">
                             <path d="M 126 276 Q 180 272 234 276 C 238 330 228 422 180 422 C 132 422 122 330 126 276 Z" fill="#ffffff" stroke="#b8cae6" stroke-width="3" />
                             <path d="M 225 280 C 230 340 218 410 175 414 C 215 426 244 365 242 278 Z" fill="#dbe6f7" opacity="0.7" clip-path="url(#clip-cuerpo-reg)" />
@@ -119,19 +117,16 @@ $servicios = $servicios ?? [];
                             <rect x="168" y="330" width="24" height="4.5" rx="2.25" fill="#6aa2f8" />
                             <rect x="168" y="338" width="16" height="4.5" rx="2.25" fill="#6aa2f8" />
                         </g>
-
                         <g class="robot-cabeza">
                             <rect x="118" y="136" width="124" height="118" rx="38" fill="#ffffff" stroke="#b8cae6" stroke-width="3" />
                             <path d="M 232 145 C 238 205 224 244 150 248 L 245 258 L 245 140 Z" fill="#dbe6f7" opacity="0.65" clip-path="url(#clip-cabeza-reg)" />
                             <rect x="136" y="166" width="88" height="58" rx="26" fill="#0d1015" />
-
                             <g class="ojos-normal">
                                 <ellipse cx="162" cy="193" rx="9" ry="12" fill="#9bc3ff" />
                                 <ellipse cx="159" cy="188" rx="3" ry="4" fill="#ffffff" />
                                 <ellipse cx="198" cy="192" rx="9" ry="12" fill="#9bc3ff" />
                                 <ellipse cx="195" cy="187" rx="3" ry="4" fill="#ffffff" />
                             </g>
-
                             <path d="M 173 206 Q 180 213 187 206" fill="none" stroke="#6aa2f8" stroke-width="3.5" stroke-linecap="round" />
                             <path d="M 104 186 C 102 102 258 102 256 186" fill="none" stroke="#4682eb" stroke-width="8" stroke-linecap="round" />
                             <rect x="92" y="170" width="20" height="52" rx="10" fill="#4682eb" transform="rotate(-4 102 196)" />
@@ -157,21 +152,21 @@ $servicios = $servicios ?? [];
                     </div>
                 </div>
 
-                <form id="form-registro-ticket" action="index.php?ruta=guardar-ticket" method="POST" enctype="multipart/form-data" class="form-ticket-interna formulario-ticket" novalidate>
-                    <?= SecurityHelper::campoCsrf() ?>
-                    <!-- ETAPA 1: Información del usuario -->
+                <form id="form-registro-ticket" action="acciones/guardar_ticket.php" method="POST" enctype="multipart/form-data" class="form-ticket-interna formulario-ticket" novalidate>
+                    <?= campoCsrf() ?>
+                    <!-- ETAPA 1 -->
                     <div id="ticket-step-1" class="ticket-step is-active" data-step="1">
                         <div id="wizard-error-step1" class="wizard-error-banner" role="alert" aria-live="polite"></div>
 
                         <div class="grupo-input" data-field="nombre">
                             <label for="nombre">Nombre Completo</label>
-                            <input type="text" id="nombre" name="nombre" placeholder="Ej: Anthony Carranza" required>
+                            <input type="text" id="nombre" name="nombre" placeholder="Ej: Carlos Mendoza" required>
                             <small class="field-error-text" id="error-nombre" aria-live="polite"></small>
                         </div>
 
                         <div class="grupo-input" data-field="correo">
                             <label for="correo">Correo Electrónico Institucional</label>
-                            <input type="email" id="correo" name="correo" placeholder="Ej: usuario@uns.edu.pe" required>
+                            <input type="email" id="correo" name="correo" placeholder="Ej: usuario@institucion.edu.pe" required>
                             <small class="field-error-text" id="error-correo" aria-live="polite"></small>
                         </div>
 
@@ -181,7 +176,7 @@ $servicios = $servicios ?? [];
                                 <option value="" disabled selected>Seleccione un servicio</option>
                                 <?php foreach ($servicios as $srv): ?>
                                     <option value="<?= (int)$srv['id'] ?>">
-                                        <?= htmlspecialchars($srv['nombre'], ENT_QUOTES, 'UTF-8') ?>
+                                        <?= e($srv['nombre']) ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
@@ -191,7 +186,7 @@ $servicios = $servicios ?? [];
                         <button type="button" id="btn-wizard-next" class="btn-google">Siguiente &rarr;</button>
                     </div>
 
-                    <!-- ETAPA 2: Detalles de la incidencia -->
+                    <!-- ETAPA 2 -->
                     <div id="ticket-step-2" class="ticket-step" data-step="2" aria-hidden="true">
                         <div id="wizard-error-step2" class="wizard-error-banner" role="alert" aria-live="polite"></div>
 
@@ -215,8 +210,8 @@ $servicios = $servicios ?? [];
                 </form>
 
                 <div class="seguimiento-acciones-secundarias">
-                    <a href="index.php?ruta=seguimiento" class="btn-blanco-secundario">Consultar estado de mi ticket</a>
-                    <a href="index.php?ruta=login" class="btn-blanco-secundario">Acceso personal TI</a>
+                    <a href="seguimiento.php" class="btn-blanco-secundario">Consultar estado de mi ticket</a>
+                    <a href="login.php" class="btn-blanco-secundario">Acceso personal TI</a>
                 </div>
             </div>
         </div>
@@ -224,18 +219,17 @@ $servicios = $servicios ?? [];
 
     <script src="assets/js/theme.js?v=20261204b"></script>
 
-    <!-- Botón flotante de ayuda en esquina inferior derecha -->
     <div class="ayuda-flotante-wrapper">
         <div id="popover-ayuda-ticket" class="popover-ayuda oculto" role="dialog" aria-label="Ayuda para registrar ticket">
             <div class="popover-ayuda-header">
                 <strong>¿Cómo registrar tu ticket?</strong>
                 <button type="button" id="btn-cerrar-ayuda-ticket" class="popover-ayuda-cerrar" aria-label="Cerrar ayuda">&times;</button>
             </div>
-            <p>Ingresa tu <strong>correo institucional</strong> vigente para recibir notificaciones y poder consultar el avance.</p>
+            <p>Ingresa tu <strong>correo institucional</strong> vigente para poder consultar el avance de tu ticket.</p>
             <p>Describe el problema con claridad y, si lo deseas, adjunta una captura o PDF (máximo <strong>5 MB</strong>).</p>
         </div>
         <button type="button" id="btn-ayuda-ticket" class="btn-ayuda-flotante" aria-label="Ayuda sobre registro de ticket" aria-expanded="false" title="¿Necesitas ayuda?">
-            <img src="assets/img/ayuda-bot.png" alt="Ayuda HelpDesk RAG">
+            <img src="assets/img/ayuda-bot.png" alt="Ayuda HelpDesk">
         </button>
     </div>
 
@@ -254,9 +248,7 @@ $servicios = $servicios ?? [];
 
             btnAyuda.addEventListener('click', () => toggleAyuda(false));
             if (btnCerrar) btnCerrar.addEventListener('click', () => toggleAyuda(true));
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') toggleAyuda(true);
-            });
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleAyuda(true); });
         })();
 
         (function() {
@@ -266,15 +258,12 @@ $servicios = $servicios ?? [];
             const btnNext = document.getElementById('btn-wizard-next');
             const btnPrev = document.getElementById('btn-wizard-prev');
             const btnSubmit = document.getElementById('btn-wizard-submit');
-
             const stepLabel = document.getElementById('wizard-step-label');
             const stepName = document.getElementById('wizard-step-name');
             const progressBar = document.getElementById('wizard-progressbar');
             const progressFill = document.getElementById('wizard-progress-fill');
-
             const bannerStep1 = document.getElementById('wizard-error-step1');
             const bannerStep2 = document.getElementById('wizard-error-step2');
-
             const nombre = document.getElementById('nombre');
             const correo = document.getElementById('correo');
             const servicio = document.getElementById('servicio');
@@ -288,37 +277,22 @@ $servicios = $servicios ?? [];
             const EXT_PERMITIDAS = ['jpg', 'jpeg', 'png', 'webp', 'pdf'];
             const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
             const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
             let robotTransitionTimer = null;
             let currentStep = 1;
 
             function setRobotState(stateClass) {
                 if (!robot) return;
-                if (robotTransitionTimer) {
-                    clearTimeout(robotTransitionTimer);
-                    robotTransitionTimer = null;
-                }
-                robot.classList.remove(
-                    'robot-estado-bienvenida',
-                    'robot-estado-transicion',
-                    'robot-estado-escucha',
-                    'robot-estado-envio'
-                );
-                if (stateClass) {
-                    robot.classList.add(stateClass);
-                }
+                if (robotTransitionTimer) { clearTimeout(robotTransitionTimer); robotTransitionTimer = null; }
+                robot.classList.remove('robot-estado-bienvenida', 'robot-estado-transicion', 'robot-estado-escucha', 'robot-estado-envio');
+                if (stateClass) robot.classList.add(stateClass);
             }
 
             function setFieldError(inputEl, errorId, message) {
                 if (!inputEl) return;
                 const group = inputEl.closest('.grupo-input');
                 const errorEl = document.getElementById(errorId);
-                if (group) {
-                    group.classList.toggle('has-error', Boolean(message));
-                }
-                if (errorEl) {
-                    errorEl.textContent = message || '';
-                }
+                if (group) group.classList.toggle('has-error', Boolean(message));
+                if (errorEl) errorEl.textContent = message || '';
             }
 
             function showBanner(banner, message) {
@@ -330,61 +304,43 @@ $servicios = $servicios ?? [];
             function validateStep1() {
                 let firstInvalid = null;
                 let valid = true;
-
-                const nombreVal = nombre.value.trim();
-                if (!nombreVal) {
+                if (!nombre.value.trim()) {
                     setFieldError(nombre, 'error-nombre', 'Ingresa tu nombre completo.');
-                    firstInvalid = firstInvalid || nombre;
-                    valid = false;
-                } else {
-                    setFieldError(nombre, 'error-nombre', '');
-                }
+                    firstInvalid = firstInvalid || nombre; valid = false;
+                } else { setFieldError(nombre, 'error-nombre', ''); }
 
                 const correoVal = correo.value.trim();
                 if (!correoVal) {
                     setFieldError(correo, 'error-correo', 'Ingresa tu correo electrónico institucional.');
-                    firstInvalid = firstInvalid || correo;
-                    valid = false;
+                    firstInvalid = firstInvalid || correo; valid = false;
                 } else if (!EMAIL_REGEX.test(correoVal) || !correo.checkValidity()) {
-                    setFieldError(correo, 'error-correo', 'Ingresa un correo electrónico válido (ej: usuario@uns.edu.pe).');
-                    firstInvalid = firstInvalid || correo;
-                    valid = false;
-                } else {
-                    setFieldError(correo, 'error-correo', '');
-                }
+                    setFieldError(correo, 'error-correo', 'Ingresa un correo electrónico válido (ej: usuario@institucion.edu.pe).');
+                    firstInvalid = firstInvalid || correo; valid = false;
+                } else { setFieldError(correo, 'error-correo', ''); }
 
                 if (!servicio.value) {
                     setFieldError(servicio, 'error-servicio', 'Selecciona el servicio afectado.');
-                    firstInvalid = firstInvalid || servicio;
-                    valid = false;
-                } else {
-                    setFieldError(servicio, 'error-servicio', '');
-                }
+                    firstInvalid = firstInvalid || servicio; valid = false;
+                } else { setFieldError(servicio, 'error-servicio', ''); }
 
                 if (!valid) {
                     showBanner(bannerStep1, 'Completa correctamente los tres campos obligatorios antes de continuar.');
                     if (firstInvalid) firstInvalid.focus();
-                } else {
-                    showBanner(bannerStep1, '');
-                }
-
+                } else { showBanner(bannerStep1, ''); }
                 return valid;
             }
 
             function validateArchivo() {
                 if (!archivo || !archivo.files || archivo.files.length === 0) {
-                    setFieldError(archivo, 'error-archivo', '');
-                    return true;
+                    setFieldError(archivo, 'error-archivo', ''); return true;
                 }
                 const file = archivo.files[0];
                 const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
                 if (!EXT_PERMITIDAS.includes(ext)) {
-                    setFieldError(archivo, 'error-archivo', 'Formato no permitido. Usa JPG, PNG, WEBP o PDF.');
-                    return false;
+                    setFieldError(archivo, 'error-archivo', 'Formato no permitido. Usa JPG, PNG, WEBP o PDF.'); return false;
                 }
                 if (file.size > MAX_BYTES) {
-                    setFieldError(archivo, 'error-archivo', 'El archivo supera el límite máximo de 5 MB.');
-                    return false;
+                    setFieldError(archivo, 'error-archivo', 'El archivo supera el límite máximo de 5 MB.'); return false;
                 }
                 setFieldError(archivo, 'error-archivo', '');
                 return true;
@@ -393,35 +349,23 @@ $servicios = $servicios ?? [];
             function validateStep2() {
                 let firstInvalid = null;
                 let valid = true;
-
-                const descVal = descripcion.value.trim();
-                if (!descVal) {
+                if (!descripcion.value.trim()) {
                     setFieldError(descripcion, 'error-descripcion', 'Describe detalladamente el problema presentado.');
-                    firstInvalid = firstInvalid || descripcion;
-                    valid = false;
-                } else {
-                    setFieldError(descripcion, 'error-descripcion', '');
-                }
+                    firstInvalid = firstInvalid || descripcion; valid = false;
+                } else { setFieldError(descripcion, 'error-descripcion', ''); }
 
-                if (!validateArchivo()) {
-                    firstInvalid = firstInvalid || archivo;
-                    valid = false;
-                }
+                if (!validateArchivo()) { firstInvalid = firstInvalid || archivo; valid = false; }
 
                 if (!valid) {
                     showBanner(bannerStep2, 'Revisa los datos de la incidencia antes de enviar el ticket.');
                     if (firstInvalid) firstInvalid.focus();
-                } else {
-                    showBanner(bannerStep2, '');
-                }
-
+                } else { showBanner(bannerStep2, ''); }
                 return valid;
             }
 
             function goToStep(targetStep) {
                 const isForward = targetStep === 2;
                 currentStep = targetStep;
-
                 step1.classList.remove('is-active', 'anim-forward', 'anim-backward');
                 step2.classList.remove('is-active', 'anim-forward', 'anim-backward');
 
@@ -430,59 +374,36 @@ $servicios = $servicios ?? [];
                     step2.setAttribute('aria-hidden', 'false');
                     step2.classList.add('is-active');
                     if (!reducedMotion) step2.classList.add('anim-forward');
-
                     if (stepLabel) stepLabel.textContent = 'Paso 2 de 2';
                     if (stepName) stepName.textContent = 'Detalles de la incidencia';
                     if (progressBar) progressBar.setAttribute('aria-valuenow', '2');
                     if (progressFill) progressFill.style.width = '100%';
-
-                    if (reducedMotion) {
-                        setRobotState('robot-estado-escucha');
-                    } else {
+                    if (reducedMotion) { setRobotState('robot-estado-escucha'); }
+                    else {
                         setRobotState('robot-estado-transicion');
-                        robotTransitionTimer = setTimeout(() => {
-                            setRobotState('robot-estado-escucha');
-                        }, 520);
+                        robotTransitionTimer = setTimeout(() => setRobotState('robot-estado-escucha'), 520);
                     }
-
-                    setTimeout(() => {
-                        descripcion.focus({ preventScroll: true });
-                    }, reducedMotion ? 0 : 180);
+                    setTimeout(() => descripcion.focus({ preventScroll: true }), reducedMotion ? 0 : 180);
                 } else {
                     step2.setAttribute('aria-hidden', 'true');
                     step1.setAttribute('aria-hidden', 'false');
                     step1.classList.add('is-active');
                     if (!reducedMotion) step1.classList.add('anim-backward');
-
                     if (stepLabel) stepLabel.textContent = 'Paso 1 de 2';
                     if (stepName) stepName.textContent = 'Información del usuario';
                     if (progressBar) progressBar.setAttribute('aria-valuenow', '1');
                     if (progressFill) progressFill.style.width = '50%';
-
                     showBanner(bannerStep2, '');
                     setRobotState('robot-estado-bienvenida');
                 }
             }
 
-            btnNext.addEventListener('click', () => {
-                if (validateStep1()) {
-                    goToStep(2);
-                }
-            });
-
-            btnPrev.addEventListener('click', () => {
-                goToStep(1);
-            });
+            btnNext.addEventListener('click', () => { if (validateStep1()) goToStep(2); });
+            btnPrev.addEventListener('click', () => goToStep(1));
 
             [nombre, correo, servicio].forEach((field) => {
-                field.addEventListener('input', () => {
-                    setFieldError(field, 'error-' + field.id, '');
-                    showBanner(bannerStep1, '');
-                });
-                field.addEventListener('change', () => {
-                    setFieldError(field, 'error-' + field.id, '');
-                    showBanner(bannerStep1, '');
-                });
+                field.addEventListener('input', () => { setFieldError(field, 'error-' + field.id, ''); showBanner(bannerStep1, ''); });
+                field.addEventListener('change', () => { setFieldError(field, 'error-' + field.id, ''); showBanner(bannerStep1, ''); });
                 field.addEventListener('keydown', (e) => {
                     if (e.key === 'Enter' && currentStep === 1 && field.tagName !== 'SELECT') {
                         e.preventDefault();
@@ -491,48 +412,19 @@ $servicios = $servicios ?? [];
                 });
             });
 
-            descripcion.addEventListener('input', () => {
-                setFieldError(descripcion, 'error-descripcion', '');
-                showBanner(bannerStep2, '');
-            });
-
-            archivo.addEventListener('change', () => {
-                validateArchivo();
-                showBanner(bannerStep2, '');
-            });
+            descripcion.addEventListener('input', () => { setFieldError(descripcion, 'error-descripcion', ''); showBanner(bannerStep2, ''); });
+            archivo.addEventListener('change', () => { validateArchivo(); showBanner(bannerStep2, ''); });
 
             form.addEventListener('submit', (e) => {
-                if (currentStep === 1) {
-                    e.preventDefault();
-                    if (validateStep1()) {
-                        goToStep(2);
-                    }
-                    return;
-                }
-
-                if (!validateStep1()) {
-                    e.preventDefault();
-                    goToStep(1);
-                    return;
-                }
-
-                if (!validateStep2()) {
-                    e.preventDefault();
-                    return;
-                }
-
+                if (currentStep === 1) { e.preventDefault(); if (validateStep1()) goToStep(2); return; }
+                if (!validateStep1()) { e.preventDefault(); goToStep(1); return; }
+                if (!validateStep2()) { e.preventDefault(); return; }
                 setRobotState('robot-estado-envio');
-                if (btnSubmit) {
-                    btnSubmit.disabled = true;
-                    btnSubmit.textContent = 'Enviando ticket...';
-                }
+                if (btnSubmit) { btnSubmit.disabled = true; btnSubmit.textContent = 'Enviando ticket...'; }
             });
 
             window.addEventListener('pageshow', () => {
-                if (btnSubmit) {
-                    btnSubmit.disabled = false;
-                    btnSubmit.textContent = 'Enviar ticket';
-                }
+                if (btnSubmit) { btnSubmit.disabled = false; btnSubmit.textContent = 'Enviar ticket'; }
             });
         })();
     </script>

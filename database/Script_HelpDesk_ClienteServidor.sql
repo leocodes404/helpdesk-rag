@@ -1,23 +1,186 @@
 -- ============================================================================
--- HelpDesk RAG - Script de Datos Sintéticos de Demostración Académica
--- Curso: Aplicaciones Distribuidas I (UNS - EPISI) | Segundo Avance (Semana 11)
+-- HelpDesk RAG
+-- Curso: Aplicaciones Distribuidas I (UNS - EPISI)
 -- ============================================================================
--- AVISO IMPORTANTE:
--- Todos los usuarios, correos, teléfonos, incidencias y diagnósticos incluidos
--- en este script son 100 % SINTÉTICOS para fines de demostración académica.
--- No contiene datos personales reales ni registros simulados en EvaluacionesIA
--- (esta última permanece vacía para registrar únicamente consultas reales a
--- Google Gemini API).
+-- AVISO DE PRIVACIDAD:
+-- Todos los usuarios, correos, teléfonos, tickets y diagnósticos de este
+-- archivo son datos sintéticos para demostración académica.
 --
 -- Contraseña común de todas las cuentas de prueba: password
 -- Hash bcrypt estándar ($2y$10$...) compatible con PHP password_verify().
 -- ============================================================================
 
+CREATE DATABASE IF NOT EXISTS helpdesk_rag
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
+
 USE helpdesk_rag;
 
--- ----------------------------------------------------------------------------
--- 0. Limpieza controlada en orden estricto de llaves foráneas (re-ejecutable)
--- ----------------------------------------------------------------------------
+-- ============================================================================
+-- SECCIÓN 1: CREACIÓN DE TABLAS (ESTRUCTURA RELACIONAL 3FN - INNODB)
+-- ============================================================================
+
+-- 1. Tabla Roles
+CREATE TABLE IF NOT EXISTS Roles (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE,
+    descripcion VARCHAR(255) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 2. Tabla Usuarios
+CREATE TABLE IF NOT EXISTS Usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_Rol INT NOT NULL,
+    nombre VARCHAR(100) NOT NULL,
+    apellido VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    telefono VARCHAR(20) NULL,
+    estado ENUM('Activo', 'Inactivo') DEFAULT 'Activo',
+    horaCreacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_usuarios_roles FOREIGN KEY (id_Rol) REFERENCES Roles(id) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 3. Tabla Servicios
+CREATE TABLE IF NOT EXISTS Servicios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL UNIQUE,
+    descripcion TEXT NULL,
+    estado ENUM('Activo', 'Inactivo') DEFAULT 'Activo'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 4. Tabla Categorias
+CREATE TABLE IF NOT EXISTS Categorias (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_servicios INT NOT NULL,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion TEXT NULL,
+    UNIQUE KEY uq_categoria_servicio (id_servicios, id),
+    CONSTRAINT fk_categorias_servicios FOREIGN KEY (id_servicios) REFERENCES Servicios(id) ON UPDATE CASCADE ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5. Tabla Prioridades
+CREATE TABLE IF NOT EXISTS Prioridades (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nivel VARCHAR(30) NOT NULL UNIQUE,
+    tiempoResolucionHoras INT NOT NULL,
+    color VARCHAR(10) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 6. Tabla Estados
+CREATE TABLE IF NOT EXISTS Estados (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 7. Tabla SecuenciaTickets (control de correlativo TCK-XXXX sin condiciones de carrera)
+CREATE TABLE IF NOT EXISTS SecuenciaTickets (
+    id TINYINT PRIMARY KEY,
+    ultimo_numero INT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. Tabla Tickets
+CREATE TABLE IF NOT EXISTS Tickets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    codigo_ticket VARCHAR(20) NOT NULL UNIQUE,
+    id_Solicitante INT NOT NULL,
+    id_tecnico_asignado INT NULL,
+    id_servicio INT NOT NULL,
+    id_categoria INT NOT NULL,
+    id_prioridad INT NOT NULL,
+    id_estado INT NOT NULL,
+    titulo VARCHAR(200) NOT NULL,
+    descripcion TEXT NOT NULL,
+    posibleCausa TEXT NULL,
+    horaCreacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    horaModificar TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+    fechaCierre DATETIME NULL,
+    CONSTRAINT fk_tickets_solicitante FOREIGN KEY (id_Solicitante) REFERENCES Usuarios(id) ON UPDATE CASCADE,
+    CONSTRAINT fk_tickets_tecnico FOREIGN KEY (id_tecnico_asignado) REFERENCES Usuarios(id) ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT fk_tickets_servicios FOREIGN KEY (id_servicio) REFERENCES Servicios(id) ON UPDATE CASCADE,
+    CONSTRAINT fk_tickets_servicio_categoria FOREIGN KEY (id_servicio, id_categoria) REFERENCES Categorias(id_servicios, id) ON UPDATE CASCADE,
+    CONSTRAINT fk_tickets_prioridades FOREIGN KEY (id_prioridad) REFERENCES Prioridades(id) ON UPDATE CASCADE,
+    CONSTRAINT fk_tickets_estados FOREIGN KEY (id_estado) REFERENCES Estados(id) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 9. Tabla EvidenciasTickets
+CREATE TABLE IF NOT EXISTS EvidenciasTickets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_ticket INT NOT NULL,
+    ruta_archivo VARCHAR(255) NOT NULL,
+    tipo_archivo VARCHAR(50) NOT NULL,
+    peso_kb INT NOT NULL,
+    horaCreacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_evidencias_tickets FOREIGN KEY (id_ticket) REFERENCES Tickets(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 10. Tabla HistorialEstados
+CREATE TABLE IF NOT EXISTS HistorialEstados (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_ticket INT NOT NULL,
+    id_usuario_accion INT NOT NULL,
+    id_estado_anterior INT NOT NULL,
+    id_estado_nuevo INT NOT NULL,
+    comentario_cambio TEXT NULL,
+    hora_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_historial_tickets FOREIGN KEY (id_ticket) REFERENCES Tickets(id) ON DELETE CASCADE,
+    CONSTRAINT fk_historial_usuario FOREIGN KEY (id_usuario_accion) REFERENCES Usuarios(id),
+    CONSTRAINT fk_historial_est_ant FOREIGN KEY (id_estado_anterior) REFERENCES Estados(id),
+    CONSTRAINT fk_historial_est_nue FOREIGN KEY (id_estado_nuevo) REFERENCES Estados(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 11. Tabla DiagnosticoSoluciones
+CREATE TABLE IF NOT EXISTS DiagnosticoSoluciones (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_ticket INT NOT NULL UNIQUE,
+    id_tecnico INT NOT NULL,
+    diagnostico_tecnico TEXT NOT NULL,
+    solucionAplicada TEXT NOT NULL,
+    horaCreacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_diagnostico_tickets FOREIGN KEY (id_ticket) REFERENCES Tickets(id) ON DELETE CASCADE,
+    CONSTRAINT fk_diagnostico_tecnico FOREIGN KEY (id_tecnico) REFERENCES Usuarios(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 12. Tabla BaseConocimiento (estructura lista, sin datos de prueba precargados)
+CREATE TABLE IF NOT EXISTS BaseConocimiento (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_categoria INT NOT NULL,
+    id_usuario_creador INT NOT NULL,
+    titulo VARCHAR(200) NOT NULL,
+    tipo_recurso ENUM('manual', 'procedimiento', 'faq', 'solucion_previa') NOT NULL DEFAULT 'procedimiento',
+    contenido TEXT NOT NULL,
+    palabras_clave VARCHAR(255) NULL,
+    ruta_archivo VARCHAR(255) NULL,
+    estado TINYINT(1) NOT NULL DEFAULT 1,
+    horaCreacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    horaModificar TIMESTAMP NULL ON UPDATE CURRENT_TIMESTAMP,
+    FULLTEXT KEY ft_conocimiento_busqueda (titulo, contenido, palabras_clave),
+    CONSTRAINT fk_conocimiento_categoria FOREIGN KEY (id_categoria) REFERENCES Categorias(id) ON UPDATE CASCADE,
+    CONSTRAINT fk_conocimiento_usuario FOREIGN KEY (id_usuario_creador) REFERENCES Usuarios(id) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 13. Tabla EvaluacionesIA (estructura lista, sin datos de prueba precargados)
+CREATE TABLE IF NOT EXISTS EvaluacionesIA (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    id_ticket INT NOT NULL,
+    id_usuario_tecnico INT NOT NULL,
+    modo_evaluacion ENUM('sin_rag', 'con_rag') NOT NULL DEFAULT 'con_rag',
+    consulta_anonimizada TEXT NOT NULL,
+    fuentes_recuperadas_json TEXT NULL,
+    respuesta_generada TEXT NOT NULL,
+    categoria_sugerida VARCHAR(100) NULL,
+    prioridad_sugerida VARCHAR(50) NULL,
+    modelo_ia VARCHAR(80) NOT NULL,
+    latencia_ms INT NOT NULL,
+    decision_tecnico ENUM('pendiente', 'aceptada', 'modificada', 'descartada') NOT NULL DEFAULT 'pendiente',
+    horaCreacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_eval_ia_ticket FOREIGN KEY (id_ticket) REFERENCES Tickets(id) ON DELETE CASCADE,
+    CONSTRAINT fk_eval_ia_tecnico FOREIGN KEY (id_usuario_tecnico) REFERENCES Usuarios(id) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- SECCIÓN 2: LIMPIEZA CONTROLADA (PERMITE RE-EJECUTAR EL SCRIPT SIN ERRORES)
+-- ============================================================================
 DELETE FROM EvaluacionesIA;
 DELETE FROM DiagnosticoSoluciones;
 DELETE FROM HistorialEstados;
@@ -31,21 +194,21 @@ DELETE FROM Estados;
 DELETE FROM Usuarios;
 DELETE FROM Roles;
 
--- ----------------------------------------------------------------------------
--- 1. Roles (4 registros - IDs fijos alineados con RBAC en servidor)
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO Roles (id, nombre, descripcion) VALUES
-(1, 'Solicitante', 'Registra incidencias y consulta el estado únicamente de sus propios tickets'),
-(2, 'Supervisor', 'Realiza triaje, asigna técnicos, gestiona la Base de Conocimiento y cierra tickets'),
-(3, 'Tecnico', 'Atiende los tickets asignados, consulta el Asistente RAG y documenta soluciones'),
-(4, 'Administrador', 'Administración integral de usuarios, roles, catálogos, conocimiento y auditoría');
+-- ============================================================================
+-- SECCIÓN 3: CARGA DE DATOS SINTÉTICOS OPERATIVOS (SIN DATOS DE IA)
+-- ============================================================================
 
--- ----------------------------------------------------------------------------
+-- 1. Roles (4 registros - IDs fijos alineados con RBAC en servidor)
+INSERT INTO Roles (id, nombre, descripcion) VALUES
+(1, 'Solicitante', 'Registra incidencias y consulta el estado únicamente de sus propios tickets'),
+(2, 'Supervisor', 'Realiza triaje, asigna técnicos, supervisa la atención y cierra tickets'),
+(3, 'Tecnico', 'Atiende los tickets asignados y documenta diagnósticos y soluciones'),
+(4, 'Administrador', 'Administración integral de usuarios, roles, catálogos y auditoría');
+
 -- 2. Usuarios sintéticos (13 registros - contraseña de prueba: password)
 --    1 Administrador, 2 Supervisores, 3 Técnicos activos, 1 Técnico inactivo,
 --    6 Solicitantes institucionales activos.
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO Usuarios (id, id_Rol, nombre, apellido, email, password_hash, telefono, estado) VALUES
+INSERT INTO Usuarios (id, id_Rol, nombre, apellido, email, password_hash, telefono, estado) VALUES
 -- Solicitantes (Rol 1)
 (1,  1, 'Carlos',    'Mendoza',   'carlos.mendoza@institucion.edu.pe',    '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '943111222', 'Activo'),
 (2,  1, 'Valeria',   'Quispe',    'valeria.quispe@institucion.edu.pe',    '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '943222333', 'Activo'),
@@ -64,10 +227,8 @@ INSERT IGNORE INTO Usuarios (id, id_Rol, nombre, apellido, email, password_hash,
 -- Administrador (Rol 4)
 (5,  4, 'Lucía',     'Paredes',   'lucia.paredes@institucion.edu.pe',     '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '943777888', 'Activo');
 
--- ----------------------------------------------------------------------------
 -- 3. Servicios TI (6 registros: 5 activos + 1 legado inactivo)
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO Servicios (id, nombre, descripcion, estado) VALUES
+INSERT INTO Servicios (id, nombre, descripcion, estado) VALUES
 (1, 'Cuentas y Accesos',      'Gestión de credenciales institucionales, LDAP, contraseñas y permisos',       'Activo'),
 (2, 'Correo Institucional',   'Soporte a buzones institucionales, cuotas, filtros y clientes IMAP/SMTP',    'Activo'),
 (3, 'Redes y Conectividad',   'Acceso Wi-Fi eduroam, red cableada de pabellones, DHCP y acceso VPN',        'Activo'),
@@ -75,51 +236,42 @@ INSERT IGNORE INTO Servicios (id, nombre, descripcion, estado) VALUES
 (5, 'Equipos e Impresoras',   'Soporte a PCs de laboratorio, proyectores multimedia, software e impresoras','Activo'),
 (6, 'Telefonía IP Heredada',  'Central telefónica analógica/VoIP en retiro programado',                     'Inactivo');
 
--- ----------------------------------------------------------------------------
 -- 4. Categorías (12 registros distribuidos entre los 5 servicios activos)
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO Categorias (id, id_servicios, nombre, descripcion) VALUES
-(1,  1, 'Restablecimiento de contraseña',       'Bloqueo de cuenta LDAP o vencimiento de clave institucional'),
-(2,  1, 'Alta o baja de permisos',              'Solicitud o revocación de accesos a módulos y repositorios'),
-(3,  2, 'Cuota de correo llena',                'Rechazo de correos entrantes o salientes por límite de espacio'),
-(4,  2, 'Configuración en cliente o móvil',     'Sincronización del buzón en teléfonos Android/iOS o Outlook'),
-(5,  3, 'Sin acceso a Wi-Fi / eduroam',         'Falla de conexión inalámbrica, autenticación 802.1X o DHCP'),
-(6,  3, 'Lentitud o intermitencia de red',      'Cortes temporales, alta latencia o pérdida de paquetes'),
-(7,  3, 'Acceso VPN y red de laboratorios',     'Configuración y autenticación de túnel VPN institucional'),
-(8,  4, 'Error en Aula Virtual o Matrícula',    'Errores HTTP 500, fallos de envío de evaluaciones o matrícula'),
-(9,  4, 'Consulta funcional de Intranet',       'Dudas operativas sobre constancias, reportes y navegación'),
-(10, 5, 'Impresoras en red y cola de impresión','Impresoras sin conexión, atascos o servicio Spooler detenido'),
-(11, 5, 'Software académico y licencias',       'Instalación de IDEs, conflictos de puertos o licencias flotantes'),
-(12, 5, 'Falla de hardware o proyector en aula','Equipos sin arranque, fallas de señal HDMI o periféricos');
+INSERT INTO Categorias (id, id_servicios, nombre, descripcion) VALUES
+(1,  1, 'Restablecimiento de contraseña',        'Bloqueo de cuenta LDAP o vencimiento de clave institucional'),
+(2,  1, 'Alta o baja de permisos',               'Solicitud o revocación de accesos a módulos y repositorios'),
+(3,  2, 'Cuota de correo llena',                 'Rechazo de correos entrantes o salientes por límite de espacio'),
+(4,  2, 'Configuración en cliente o móvil',      'Sincronización del buzón en teléfonos Android/iOS o Outlook'),
+(5,  3, 'Sin acceso a Wi-Fi / eduroam',          'Falla de conexión inalámbrica, autenticación 802.1X o DHCP'),
+(6,  3, 'Lentitud o intermitencia de red',       'Cortes temporales, alta latencia o pérdida de paquetes'),
+(7,  3, 'Acceso VPN y red de laboratorios',      'Configuración y autenticación de túnel VPN institucional'),
+(8,  4, 'Error en Aula Virtual o Matrícula',     'Errores HTTP 500, fallos de envío de evaluaciones o matrícula'),
+(9,  4, 'Consulta funcional de Intranet',        'Dudas operativas sobre constancias, reportes y navegación'),
+(10, 5, 'Impresoras en red y cola de impresión', 'Impresoras sin conexión, atascos o servicio Spooler detenido'),
+(11, 5, 'Software académico y licencias',        'Instalación de IDEs, conflictos de puertos o licencias flotantes'),
+(12, 5, 'Falla de hardware o proyector en aula', 'Equipos sin arranque, fallas de señal HDMI o periféricos');
 
--- ----------------------------------------------------------------------------
 -- 5. Prioridades (4 niveles con SLA y colores hexadecimales)
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO Prioridades (id, nivel, tiempoResolucionHoras, color) VALUES
+INSERT INTO Prioridades (id, nivel, tiempoResolucionHoras, color) VALUES
 (1, 'Baja',    48, '#22C55E'),
 (2, 'Media',   24, '#EAB308'),
 (3, 'Alta',     8, '#F97316'),
 (4, 'Crítica',  4, '#EF4444');
 
--- ----------------------------------------------------------------------------
--- 6. Estados (4 estados alineados exactamente con TicketService.php)
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO Estados (id, nombre) VALUES
+-- 6. Estados (4 estados del ciclo de vida del ticket)
+INSERT INTO Estados (id, nombre) VALUES
 (1, 'Registrado'),
 (2, 'En Atención'),
 (3, 'Resuelto'),
 (4, 'Cerrado');
 
--- ----------------------------------------------------------------------------
 -- 7. Tickets sintéticos (14 registros: TCK-0001 a TCK-0014)
 --    Distribución:
---      - 3 en Registrado (sin técnico)   -> TCK-0001 a TCK-0003 (triaje en vivo)
---      - 4 en En Atención (3 a Juan, 1 a Rodrigo) -> TCK-0004 a TCK-0007 (RAG en vivo)
---      - 3 en Resuelto                   -> TCK-0008 a TCK-0010 (cierre en vivo)
---      - 4 en Cerrado                    -> TCK-0011 a TCK-0014 (seguimiento y métricas)
---    Todas las tuplas (id_servicio, id_categoria) cumplen la FK compuesta.
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO Tickets (
+--      - 3 en Registrado (sin técnico)            -> TCK-0001 a TCK-0003
+--      - 4 en En Atención (3 a Juan, 1 a Rodrigo) -> TCK-0004 a TCK-0007
+--      - 3 en Resuelto                            -> TCK-0008 a TCK-0010
+--      - 4 en Cerrado                             -> TCK-0011 a TCK-0014
+INSERT INTO Tickets (
     id, codigo_ticket, id_Solicitante, id_tecnico_asignado,
     id_servicio, id_categoria, id_prioridad, id_estado,
     titulo, descripcion, posibleCausa, horaCreacion, fechaCierre
@@ -143,7 +295,7 @@ INSERT IGNORE INTO Tickets (
  'Conflicto de sesión SSO o límite de carga en el servidor web académico',
  DATE_SUB(NOW(), INTERVAL 45 MINUTE), NULL),
 
--- [EN ATENCIÓN - 4 tickets listos para demostración del Asistente RAG]
+-- [EN ATENCIÓN - 4 tickets asignados para atención técnica]
 (4, 'TCK-0004', 1, 4, 1, 1, 3, 2,
  'No puedo ingresar al portal institucional por cuenta bloqueada',
  'Desde esta mañana el portal institucional rechaza mi clave indicando credenciales inválidas. Soy Carlos Mendoza, código 0202419999, correo carlos.mendoza@institucion.edu.pe y teléfono 943111222.',
@@ -212,17 +364,8 @@ INSERT IGNORE INTO Tickets (
  'Fuente de poder protegida en modo bloqueo térmico o supresor de picos disparado',
  DATE_SUB(NOW(), INTERVAL 120 HOUR), DATE_SUB(NOW(), INTERVAL 117 HOUR));
 
--- ----------------------------------------------------------------------------
--- 8. EvidenciasTickets (0 registros iniciales)
---    Se mantiene vacía porque uploads/ no versiona archivos binarios de ejemplo
---    (.gitignore excluye uploads/*), evitando enlaces rotos (HTTP 404). Toda
---    evidencia se genera en vivo desde index.php?ruta=ticket con archivos reales.
--- ----------------------------------------------------------------------------
-
--- ----------------------------------------------------------------------------
--- 9. HistorialEstados (36 eventos coherentes con el ciclo de vida de los 14 tickets)
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO HistorialEstados (id, id_ticket, id_usuario_accion, id_estado_anterior, id_estado_nuevo, comentario_cambio, hora_creacion) VALUES
+-- 8. HistorialEstados (36 eventos coherentes con el ciclo de vida de los 14 tickets)
+INSERT INTO HistorialEstados (id, id_ticket, id_usuario_accion, id_estado_anterior, id_estado_nuevo, comentario_cambio, hora_creacion) VALUES
 -- TCK-0001..0003 (Registrado)
 (1,  1,  10, 1, 1, 'Registro inicial de la incidencia desde el portal web', DATE_SUB(NOW(), INTERVAL 4 HOUR)),
 (2,  2,  11, 1, 1, 'Registro inicial de la incidencia desde el portal web', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
@@ -283,10 +426,8 @@ INSERT IGNORE INTO HistorialEstados (id, id_ticket, id_usuario_accion, id_estado
 (35, 14, 7,  2, 3, 'Diagnóstico: Regleta con disyuntor térmico activado tras corte eléctrico | Nota: Estabilizador restablecido y POST verificado', DATE_SUB(NOW(), INTERVAL 118 HOUR)),
 (36, 14, 6,  3, 4, 'Cierre definitivo validado por supervisión; aula operativa para clases', DATE_SUB(NOW(), INTERVAL 117 HOUR));
 
--- ----------------------------------------------------------------------------
--- 10. DiagnosticoSoluciones (7 registros: todos los tickets Resuelto y Cerrado)
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO DiagnosticoSoluciones (id, id_ticket, id_tecnico, diagnostico_tecnico, solucionAplicada, horaCreacion) VALUES
+-- 9. DiagnosticoSoluciones (7 registros: todos los tickets Resuelto y Cerrado)
+INSERT INTO DiagnosticoSoluciones (id, id_ticket, id_tecnico, diagnostico_tecnico, solucionAplicada, horaCreacion) VALUES
 (1, 8, 4,
  'El buzón institucional alcanzó el 99 % de su cuota asignada por acumulación de mensajes con adjuntos mayores a 10 MB y carpeta de elementos eliminados sin depurar.',
  'Se filtraron los mensajes con adjuntos pesados (has:attachment larger:10M), se respaldaron en Drive institucional, se vaciaron Papelera y Spam, y se validó recepción con uso reducido al 62 %.',
@@ -322,103 +463,6 @@ INSERT IGNORE INTO DiagnosticoSoluciones (id, id_ticket, id_tecnico, diagnostico
  'Se realizó descarga residual desconectando alimentación por 60 segundos, se restableció el estabilizador certificado y se validó el arranque del sistema operativo y video en aula.',
  DATE_SUB(NOW(), INTERVAL 118 HOUR));
 
--- ----------------------------------------------------------------------------
--- 11. BaseConocimiento (12 artículos institucionales: 11 activos + 1 inactivo)
---     Cobertura completa para recuperación FULLTEXT/LIKE en el pipeline RAG.
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO BaseConocimiento (id, id_categoria, id_usuario_creador, titulo, tipo_recurso, contenido, palabras_clave, ruta_archivo, estado) VALUES
-(1, 1, 5,
- 'Guía LDAP y Cuentas Institucionales: Desbloqueo y Restablecimiento de Clave (§1.4)',
- 'manual',
- 'Las cuentas del Directorio Activo (LDAP) se bloquean automáticamente por 30 minutos tras 5 intentos fallidos consecutivos o al vencer la política semestral (180 días) de contraseñas. Pasos oficiales para soporte TI: 1) Consultar los atributos lockoutTime y pwdLastSet del usuario en el servidor LDAP central. 2) Verificar la identidad del solicitante mediante su código universitario o documento institucional y correo alterno registrado. 3) Desbloquear la cuenta y generar una clave temporal alfanumérica de 10 caracteres con cambio obligatorio en el primer inicio (no reutilizar las últimas 3 claves). 4) Indicar al usuario limpiar caché y cookies del navegador o probar en ventana de incógnito antes de reintentar el acceso al portal.',
- 'ldap, contraseña, credenciales inválidas, bloqueo, cuenta, acceso, portal, clave, expirada',
- NULL, 1),
-
-(2, 2, 5,
- 'Protocolo de Alta y Baja de Permisos en Repositorios y Módulos Institucionales (§1.7)',
- 'procedimiento',
- 'Toda solicitud de acceso a carpetas compartidas, repositorios de actas o módulos administrativos requiere trazabilidad y principio de mínimo privilegio: 1) Verificar que la solicitud cuente con visto bueno del jefe de área, dirección de escuela o decanato correspondiente. 2) Validar que el usuario solicitante posea cuenta institucional activa en LDAP. 3) Asignar el perfil estrictamente a través de grupos de seguridad (ej. GRP_ACTAS_LECTURA o GRP_DOCENTES) y nunca mediante permisos directos por archivo. 4) Documentar en el ticket el grupo asignado y confirmar con el solicitante el acceso efectivo.',
- 'permisos, repositorio, actas, carpeta compartida, grupos, privilegios, alta, baja, acceso',
- NULL, 1),
-
-(3, 3, 5,
- 'Manual de Correo Institucional: Liberación de Cuota y Archivado de Adjuntos (§2.1)',
- 'manual',
- 'Cuando un buzón institucional supera el 95 % de su cuota asignada, el servidor SMTP rechaza nuevos correos entrantes y devuelve error de cuota excedida. Procedimiento oficial: 1) Validar el porcentaje de almacenamiento en la consola de administración de correo. 2) Asistir al usuario en el vaciado de las carpetas Elementos Eliminados y Correo no deseado (Spam). 3) Filtrar mensajes con adjuntos pesados usando has:attachment larger:10M y archivarlos en almacenamiento institucional Drive/OneDrive antes de depurar el buzón. 4) Confirmar que el uso quede por debajo del 80 % y enviar un correo de prueba de recepción.',
- 'correo, cuota, buzón lleno, smtp, almacenamiento, adjuntos, mensajes, rebote, espacio',
- NULL, 1),
-
-(4, 4, 3,
- 'Configuración de Correo Institucional IMAP/SMTP en Móviles Android, iOS y Outlook (§2.3)',
- 'faq',
- 'Para sincronizar el correo institucional de manera segura en clientes externos (Outlook, Thunderbird, Android o iOS): 1) Usar como nombre de usuario el correo institucional completo (@institucion.edu.pe). 2) Configurar servidor entrante IMAP en puerto 993 con cifrado SSL/TLS obligatorio. 3) Configurar servidor saliente SMTP en puerto 587 con cifrado STARTTLS y autenticación requerida. 4) Evitar POP3 sin cifrado ya que está bloqueado por políticas de seguridad. 5) Si el usuario activó verificación en dos pasos, generar una contraseña de aplicación desde el portal de seguridad.',
- 'imap, smtp, android, ios, móvil, outlook, sincronización, puerto 993, puerto 587, tls, correo',
- NULL, 1),
-
-(5, 5, 5,
- 'Manual de Redes y Conectividad: Diagnóstico de Wi-Fi eduroam y Fallas DHCP en Laboratorios (§3.1)',
- 'manual',
- 'Si los equipos de un pabellón o laboratorio detectan la red Wi-Fi institucional o eduroam pero quedan Sin acceso a Internet (IP 169.254.x.x): 1) Comprobar en la controladora inalámbrica el estado del Access Point (AP) del ambiente afectado y la cantidad de clientes concurrentes. 2) Verificar en el servidor DHCP el porcentaje de ocupación del pool de direcciones de la VLAN de laboratorios. 3) En el equipo cliente, ejecutar ipconfig /release, ipconfig /renew e ipconfig /flushdns, y olvidar/reconectar el perfil Wi-Fi con autenticación 802.1X (PEAP/MSCHAPv2). 4) Si el AP presenta saturación o pérdida de enlace uplink, reiniciar el puerto PoE en el switch de distribución.',
- 'wifi, wi-fi, eduroam, dhcp, ip, 169.254, laboratorio, red, conectividad, access point, vlan, 802.1x',
- NULL, 1),
-
-(6, 6, 3,
- 'Procedimiento de Diagnóstico por Intermitencia y Pérdida de Paquetes en Red Cableada (§3.4)',
- 'procedimiento',
- 'Ante reportes de lentitud severa o microcortes periódicos en la red cableada de oficinas o pabellones: 1) Ejecutar pruebas ping -t hacia la puerta de enlace de la VLAN y hacia el DNS interno para medir latencia y pérdida de paquetes. 2) Revisar en el switch de acceso de piso los contadores de errores CRC, colisiones o cambios de estado (flapping) en los puertos afectados. 3) Inspeccionar físicamente patch cords, rosetas de pared y posibles switches no autorizados conectados por usuarios que generen bucles de capa 2. 4) Reemplazar cableado Cat6 defectuoso y verificar negociación estable a 1 Gbps Full-Duplex.',
- 'red cableada, intermitencia, lentitud, microcortes, switch, crc, patch cord, ping, pabellón',
- NULL, 1),
-
-(7, 7, 5,
- 'Manual de Acceso VPN Institucional y Reglas de Acceso Remoto a Laboratorios (§3.6)',
- 'manual',
- 'El acceso remoto mediante VPN institucional permite conectarse de forma cifrada a servidores internos de prácticas y sistemas administrativos: 1) Confirmar que la cuenta del solicitante pertenezca al grupo autorizado GRP_VPN_ACCESO en el directorio institucional. 2) Verificar que el cliente VPN tenga importado el perfil .ovpn/.pcf vigente y el certificado raíz actualizado (renovación anual). 3) Comprobar que no existan restricciones de firewall local en el puerto UDP 1194 / TCP 443. 4) Si falla la autenticación, sincronizar la contraseña LDAP vigente y revisar los logs del concentrador VPN.',
- 'vpn, acceso remoto, certificado, laboratorio, servidor, firewall, openvpn, autenticación, túnel',
- NULL, 1),
-
-(8, 8, 5,
- 'Procedimiento de Soporte para Aula Virtual y Matrícula: Errores 500 y Sesiones SSO (§4.1)',
- 'procedimiento',
- 'Ante errores HTTP 500, formularios que no guardan o reinicios de sesión al subir evaluaciones en el Aula Virtual o Portal de Matrícula: 1) Confirmar en el monitor de servicios la disponibilidad del proveedor de identidad SSO y del servidor de base de datos académica. 2) Verificar tamaño y formato del archivo adjunto (límite institucional 20 MB en PDF/DOCX/ZIP). 3) Indicar al usuario cerrar sesiones duplicadas en múltiples pestañas, desactivar extensiones bloqueadoras de scripts y recargar forzando caché (Ctrl+Shift+R). 4) Si el error 500 persiste, capturar hora exacta y código de curso para escalar el log del servidor web al área de Sistemas.',
- 'aula virtual, matrícula, error 500, examen, entrega, sesión, sso, intranet, formulario, pdf',
- NULL, 1),
-
-(9, 10, 3,
- 'Guía de Atención para Impresoras en Red y Cola de Impresión de Oficinas (§5.1)',
- 'faq',
- 'Cuando una impresora compartida en red figura Sin conexión o los documentos quedan retenidos en la cola de impresión: 1) Verificar que la impresora tenga IP estática asignada y responda a ping desde la subred de la oficina. 2) En el equipo afectado o servidor de impresión, reiniciar el servicio Cola de impresión (Spooler) en services.msc y depurar archivos bloqueados en C:\\Windows\\System32\\spool\\PRINTERS. 3) Validar en el panel web embebido de la impresora el nivel de tóner, estado de bandejas y posibles atascos de papel. 4) Reinstalar el controlador universal PCL6 oficial si una actualización del sistema cambió el driver.',
- 'impresora, cola de impresión, spooler, sin conexión, red, driver, pcl6, atasco, secretaría, oficina',
- NULL, 1),
-
-(10, 11, 3,
- 'Protocolo de Software Académico en Laboratorios: Laragon, Puertos MySQL y Licencias (§5.3)',
- 'procedimiento',
- 'Para incidencias con entornos de desarrollo y software académico en laboratorios (Laragon, XAMPP, MySQL, VS Code o paquetes estadísticos): 1) Ante fallos de inicio en Apache o MySQL, ejecutar netstat -ano para identificar procesos ocupando los puertos 80, 443 o 3306 (frecuentemente servicios previos como MySQL80, IIS o Skype). 2) Detener el servicio conflictivo desde services.msc y pasarlo a inicio manual antes de reiniciar Laragon. 3) Validar que el usuario estándar del laboratorio cuente con permisos de escritura en su directorio de trabajo sin otorgar privilegios de administrador local. 4) Confirmar conectividad al servidor de licencias flotantes cuando aplique.',
- 'software, laboratorio, laragon, mysql, puerto 3306, netstat, apache, licencia, ide, xampp',
- NULL, 1),
-
-(11, 12, 6,
- 'Manual de Hardware en Aulas: Proyectores HDMI, Video y Arranque de Estaciones (§5.5)',
- 'manual',
- 'Para atender fallas de proyectores multimedia o PCs docentes en aulas: 1) Si el proyector indica Sin señal HDMI, confirmar la fuente seleccionada (HDMI1/HDMI2), probar la combinación Windows + P (Duplicar/Extender) en la laptop y verificar continuidad del cable HDMI o adaptador USB-C usando un cable de prueba certificado. 2) Si una estación de trabajo no enciende tras un corte eléctrico, comprobar el disyuntor térmico del estabilizador de voltaje, realizar descarga residual desconectando el cable de poder por 60 segundos y verificar LED de placa y fuente ATX. 3) Si hay olor a quemado o daño físico, retirar el equipo para reemplazo inmediato y registrar número de inventario.',
- 'proyector, hdmi, sin señal, hardware, aula, pc, arranque, corte eléctrico, estabilizador, fuente',
- NULL, 1),
-
-(12, 4, 5,
- 'Guía Legada de Configuración POP3 sin Cifrado TLS (Archivada / Inactiva)',
- 'solucion_previa',
- 'Documento histórico correspondiente al servidor de correo anterior (puertos POP3 110 y SMTP 25 sin cifrado). Mantenido únicamente con fines de trazabilidad histórica en estado inactivo (estado = 0); no debe utilizarse ni recuperarse en el pipeline RAG vigente.',
- 'pop3, legado, obsoleto, puerto 110, archivado',
- NULL, 0);
-
--- ----------------------------------------------------------------------------
--- 12. EvaluacionesIA (0 registros iniciales - ESTRICTAMENTE VACÍA)
---     Toda evaluación registrada aquí proviene exclusivamente de consultas
---     reales a Google Gemini API desde el Asistente RAG en producción/demo.
--- ----------------------------------------------------------------------------
-
--- ----------------------------------------------------------------------------
--- 13. Sincronizar SecuenciaTickets (último correlativo = 14 -> próximo TCK-0015)
--- ----------------------------------------------------------------------------
+-- 10. Sincronizar SecuenciaTickets (último correlativo = 14 -> próximo TCK-0015)
 INSERT INTO SecuenciaTickets (id, ultimo_numero) VALUES (1, 14)
 ON DUPLICATE KEY UPDATE ultimo_numero = 14;

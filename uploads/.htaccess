@@ -1,5 +1,5 @@
 # Bloquear acceso directo y ejecución de scripts en uploads/
-# Las evidencias se sirven únicamente de forma autenticada vía index.php?ruta=ver-evidencia&id=...
+# Las evidencias se sirven únicamente de forma autenticada vía acciones/ver_evidencia.php?id=...
 Options -Indexes -ExecCGI
 
 <IfModule mod_php.c>

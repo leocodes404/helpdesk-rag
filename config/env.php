@@ -1,5 +1,5 @@
 <?php
-// config/env.php - Cargador ligero de variables de entorno (.env) en PHP puro
+// config/env.php - Cargador ligero de variables de entorno (.env) en PHP puro (APP_ENV y MySQL)
 
 if (!function_exists('cargarEnv')) {
     function cargarEnv(string $rutaArchivo): void {
@@ -13,6 +13,8 @@ if (!function_exists('cargarEnv')) {
             return;
         }
         $cargado = true;
+
+        $clavesPermitidas = ['APP_ENV', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASS'];
 
         foreach ($lineas as $idx => $linea) {
             if ($idx === 0 && str_starts_with($linea, "\xEF\xBB\xBF")) {
@@ -31,11 +33,10 @@ if (!function_exists('cargarEnv')) {
             $clave = trim(substr($linea, 0, $pos));
             $valor = trim(substr($linea, $pos + 1));
 
-            if ($clave === '') {
+            if ($clave === '' || !in_array($clave, $clavesPermitidas, true)) {
                 continue;
             }
 
-            // Remover comillas envolventes simples o dobles si existen
             $len = strlen($valor);
             if ($len >= 2) {
                 $primero = $valor[0];
