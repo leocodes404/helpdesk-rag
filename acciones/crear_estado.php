@@ -8,20 +8,30 @@ exigirPost('La administración de catálogos solo acepta solicitudes seguras (PO
 
 $roles = obtenerRolesSesion();
 if (!$roles['es_admin']) {
-    $_SESSION['panel_error'] = 'Acceso denegado. Solo el Administrador puede modificar catálogos.';
+    guardarFlashError(
+        'Acceso denegado. Solo el Administrador puede modificar catálogos.',
+        '403',
+        'Acceso restringido',
+        'Error 403 · Permisos'
+    );
     header('Location: ../panel.php');
     exit;
 }
 
 if (!validarCsrf()) {
-    $_SESSION['panel_error'] = 'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.';
+    guardarFlashError(
+        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
+        'validacion',
+        'Sesión de formulario expirada',
+        'Validación'
+    );
     header('Location: ../panel.php#modulo-catalogos');
     exit;
 }
 
 $nombre = trim((string)($_POST['nombre_estado'] ?? ''));
 if ($nombre === '' || mb_strlen($nombre) > 50) {
-    $_SESSION['panel_error'] = 'El nombre del estado es obligatorio (máximo 50 caracteres).';
+    guardarFlashError('El nombre del estado es obligatorio (máximo 50 caracteres).', 'validacion', 'Nombre de estado inválido', 'Validación');
     header('Location: ../panel.php#modulo-catalogos');
     exit;
 }
@@ -34,21 +44,43 @@ try {
     $stmt->execute([':nombre' => $nombre]);
     $_SESSION['panel_exito'] = 'Estado de ticket registrado correctamente.';
 } catch (PDOException $e) {
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/crear_estado', $e);
-    $_SESSION['panel_error'] = mensajeErrorPdo(
-        $e,
-        'No se pudo registrar el estado. Intenta nuevamente.',
-        'Ya existe un estado registrado con ese nombre.'
-    );
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            mensajeErrorPdo(
+                $e,
+                'No se pudo registrar el estado. Intenta nuevamente.',
+                'Ya existe un estado registrado con ese nombre.'
+            ),
+            'validacion',
+            'No se pudo registrar el estado',
+            'Validación'
+        );
+    }
 } catch (Throwable $e) {
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/crear_estado', $e);
-    $_SESSION['panel_error'] = 'No se pudo registrar el estado. Intenta nuevamente.';
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            'Ocurrió un error interno al registrar el estado. Intenta nuevamente.',
+            'servidor',
+            'Ocurrió un error interno en el servidor',
+            'Error HTTP 500'
+        );
+    }
 }
 
 header('Location: ../panel.php#modulo-catalogos');

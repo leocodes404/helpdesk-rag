@@ -19,6 +19,127 @@ function rutaRaizRelativa(): string {
 }
 
 /**
+ * Calcula la ruta base URL de la aplicación ("/helpdesk-rag/" en Laragon o "/" en raíz de subdominio).
+ * Permite cargar assets y enlaces incluso cuando Apache sirve error.php desde una URL inexistente profunda.
+ */
+function rutaBaseApp(): string {
+    $script = str_replace('\\', '/', (string)($_SERVER['SCRIPT_NAME'] ?? ''));
+    if ($script === '' || $script[0] !== '/') {
+        return rutaRaizRelativa();
+    }
+    $dir = rtrim(dirname($script), '/');
+    $dir = preg_replace('#/(acciones|api)$#i', '', $dir) ?? $dir;
+    return ($dir === '' || $dir === '.') ? '/' : $dir . '/';
+}
+
+/**
+ * Mapea un código HTTP al modo visual de TOTO correspondiente.
+ */
+function mapearTipoErrorHttp(int $codigoHttp): string {
+    return match ($codigoHttp) {
+        400 => 'validacion',
+        401 => 'auth',
+        403 => '403',
+        404, 405 => 'http',
+        503 => 'bd',
+        default => 'servidor',
+    };
+}
+
+/**
+ * Devuelve un título amigable por defecto según el tipo de error de TOTO.
+ */
+function tituloPorDefectoTipoToto(string $tipo): string {
+    return match (strtolower(trim($tipo))) {
+        'auth'       => 'No se pudo iniciar sesión',
+        '403'        => 'Acceso restringido',
+        'validacion' => 'Revisa los datos ingresados',
+        'bd'         => 'Sin conexión con la base de datos MySQL',
+        'http'       => 'Recurso no disponible',
+        default      => 'Ocurrió un error interno en el servidor',
+    };
+}
+
+/**
+ * Guarda un mensaje de error en sesión para renderizarlo en modal con TOTO tras una redirección.
+ */
+function guardarFlashError(
+    string $mensaje,
+    string $tipo = 'validacion',
+    ?string $titulo = null,
+    ?string $badge = null
+): void {
+    $tipoNorm = strtolower(trim($tipo));
+    $permitidos = ['http', '403', 'auth', 'validacion', 'bd', 'servidor'];
+    if (!in_array($tipoNorm, $permitidos, true)) {
+        $tipoNorm = 'servidor';
+    }
+
+    $_SESSION['flash_error']        = $mensaje;
+    $_SESSION['flash_error_tipo']   = $tipoNorm;
+    $_SESSION['flash_error_titulo'] = ($titulo !== null && trim($titulo) !== '')
+        ? trim($titulo)
+        : tituloPorDefectoTipoToto($tipoNorm);
+
+    if ($badge !== null && trim($badge) !== '') {
+        $_SESSION['flash_error_badge'] = trim($badge);
+    } else {
+        unset($_SESSION['flash_error_badge']);
+    }
+}
+
+/**
+ * Consume y limpia el mensaje de error flash almacenado en sesión.
+ *
+ * @return array{mensaje:string,titulo:string,tipo:string,badge:?string}|null
+ */
+function consumirFlashError(): ?array {
+    if (!empty($_SESSION['flash_error']) && is_string($_SESSION['flash_error'])) {
+        $tipo = (string)($_SESSION['flash_error_tipo'] ?? 'validacion');
+        $datos = [
+            'mensaje' => $_SESSION['flash_error'],
+            'titulo'  => (string)($_SESSION['flash_error_titulo'] ?? tituloPorDefectoTipoToto($tipo)),
+            'tipo'    => $tipo,
+            'badge'   => isset($_SESSION['flash_error_badge']) ? (string)$_SESSION['flash_error_badge'] : null,
+        ];
+        unset(
+            $_SESSION['flash_error'],
+            $_SESSION['flash_error_tipo'],
+            $_SESSION['flash_error_titulo'],
+            $_SESSION['flash_error_badge'],
+            $_SESSION['auth_error'],
+            $_SESSION['panel_error']
+        );
+        return $datos;
+    }
+
+    // Compatibilidad con claves heredadas
+    if (!empty($_SESSION['auth_error']) && is_string($_SESSION['auth_error'])) {
+        $mensaje = $_SESSION['auth_error'];
+        unset($_SESSION['auth_error']);
+        return [
+            'mensaje' => $mensaje,
+            'titulo'  => tituloPorDefectoTipoToto('auth'),
+            'tipo'    => 'auth',
+            'badge'   => 'Autenticación',
+        ];
+    }
+
+    if (!empty($_SESSION['panel_error']) && is_string($_SESSION['panel_error'])) {
+        $mensaje = $_SESSION['panel_error'];
+        unset($_SESSION['panel_error']);
+        return [
+            'mensaje' => $mensaje,
+            'titulo'  => tituloPorDefectoTipoToto('validacion'),
+            'tipo'    => 'validacion',
+            'badge'   => 'Validación',
+        ];
+    }
+
+    return null;
+}
+
+/**
  * Registra manejadores globales de errores, excepciones y fallos fatales (display_errors = 0).
  */
 function registrarManejadoresGlobales(): void {
@@ -99,52 +220,65 @@ function esPeticionJson(): bool {
 /**
  * Emite una respuesta controlada de error (JSON estructurado o página error.php) y finaliza.
  */
-function responderError(int $codigoHttp, ?string $mensaje = null, ?string $titulo = null): never {
+function responderError(
+    int $codigoHttp,
+    ?string $mensaje = null,
+    ?string $titulo = null,
+    ?string $errorTipo = null
+): never {
     $GLOBALS['_helpdesk_respuesta_error_enviada'] = true;
 
     $catalogo = [
         400 => [
-            'etiqueta' => 'Solicitud inválida',
-            'titulo'   => 'Solicitud inválida',
-            'mensaje'  => 'Los datos enviados no son válidos o están incompletos. Verifica la información e intenta nuevamente.',
+            'tipo'     => 'validacion',
+            'etiqueta' => 'Error HTTP 400 · Validación',
+            'titulo'   => 'Solicitud no válida o sesión de formulario expirada',
+            'mensaje'  => 'Los datos enviados no son válidos o tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
         ],
         401 => [
-            'etiqueta' => 'Sesión requerida',
+            'tipo'     => 'auth',
+            'etiqueta' => 'Error HTTP 401 · Autenticación',
             'titulo'   => 'Sesión expirada o no autenticada',
             'mensaje'  => 'Tu sesión expiró o debes iniciar sesión para continuar.',
         ],
         403 => [
-            'etiqueta' => 'Acceso denegado',
-            'titulo'   => 'No tienes permisos para esta acción',
+            'tipo'     => '403',
+            'etiqueta' => 'Error HTTP 403 · Permisos',
+            'titulo'   => 'Acceso restringido: no tienes permisos para este recurso',
             'mensaje'  => 'Tu cuenta no cuenta con los permisos necesarios para acceder a este recurso.',
         ],
         404 => [
-            'etiqueta' => 'Recurso no encontrado',
-            'titulo'   => 'Página o recurso no encontrado',
+            'tipo'     => 'http',
+            'etiqueta' => 'Error HTTP 404',
+            'titulo'   => 'No encontramos la página o recurso solicitado',
             'mensaje'  => 'La página o el recurso que buscas no existe o ya no se encuentra disponible.',
         ],
         405 => [
-            'etiqueta' => 'Método no permitido',
+            'tipo'     => 'http',
+            'etiqueta' => 'Error HTTP 405',
             'titulo'   => 'Método HTTP no permitido',
             'mensaje'  => 'Esta acción solo puede ejecutarse mediante el formulario o método seguro correspondiente.',
         ],
         500 => [
-            'etiqueta' => 'Error interno',
-            'titulo'   => 'Error interno del servidor',
-            'mensaje'  => 'Ocurrió un inconveniente al procesar tu solicitud. Intenta nuevamente en unos minutos.',
+            'tipo'     => 'servidor',
+            'etiqueta' => 'Error HTTP 500',
+            'titulo'   => 'Ocurrió un error interno en el servidor',
+            'mensaje'  => 'Ocurrió un inconveniente inesperado al procesar tu solicitud. Intenta nuevamente en unos minutos.',
         ],
         503 => [
-            'etiqueta' => 'Servicio no disponible',
-            'titulo'   => 'Servicio temporalmente no disponible',
+            'tipo'     => 'bd',
+            'etiqueta' => 'Error 503 · Base de Datos',
+            'titulo'   => 'Sin conexión con la base de datos MySQL',
             'mensaje'  => 'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
         ],
     ];
 
     $meta          = $catalogo[$codigoHttp] ?? $catalogo[500];
+    $tipoToto      = $errorTipo ?? ($meta['tipo'] ?? mapearTipoErrorHttp($codigoHttp));
     $etiquetaError = $meta['etiqueta'];
     $tituloError   = $titulo ?? $meta['titulo'];
     $mensajeError  = $mensaje ?? $meta['mensaje'];
-    $baseRelativa  = rutaRaizRelativa();
+    $baseRelativa  = rutaBaseApp();
 
     while (ob_get_level() > 0) {
         @ob_end_clean();
@@ -159,10 +293,12 @@ function responderError(int $codigoHttp, ?string $mensaje = null, ?string $titul
             header('Content-Type: application/json; charset=utf-8');
         }
         echo json_encode([
-            'ok'      => false,
-            'exito'   => false,
-            'codigo'  => $codigoHttp,
-            'mensaje' => $mensajeError,
+            'ok'         => false,
+            'exito'      => false,
+            'codigo'     => $codigoHttp,
+            'error_tipo' => $tipoToto,
+            'titulo'     => $tituloError,
+            'mensaje'    => $mensajeError,
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
@@ -341,7 +477,7 @@ function obtenerRolesSesion(): array {
  */
 function exigirSesion(string $mensaje = 'Tu sesión expiró o debes iniciar sesión para continuar.'): void {
     if (empty($_SESSION['usuario_id'])) {
-        $_SESSION['auth_error'] = $mensaje;
+        guardarFlashError($mensaje, 'auth', 'Sesión requerida', 'Autenticación');
         header('Location: ' . rutaRaizRelativa() . 'login.php');
         exit;
     }

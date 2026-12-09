@@ -1,6 +1,7 @@
 <?php
 // panel.php - Panel de gestión operativa por roles (Versión 2.0.0 - Arquitectura Cliente-Servidor)
 require_once __DIR__ . '/includes/seguridad.php';
+require_once __DIR__ . '/includes/toto_error.php';
 registrarManejadoresGlobales();
 iniciarSesionSegura();
 exigirSesion('Tu sesión expiró o debes iniciar sesión para acceder al panel.');
@@ -17,8 +18,8 @@ $esTecnico     = $rolesCtx['es_tecnico'];
 $esSolicitante = $rolesCtx['es_solicitante'];
 
 $panelExito = $_SESSION['panel_exito'] ?? null;
-$panelError = $_SESSION['panel_error'] ?? null;
-unset($_SESSION['panel_exito'], $_SESSION['panel_error']);
+unset($_SESSION['panel_exito']);
+$flashError = consumirFlashError();
 
 $tickets     = [];
 $tecnicos    = [];
@@ -499,6 +500,7 @@ $renderPrincipal = static function (array $cfg) use (
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261208e">
     <link rel="stylesheet" href="assets/css/panel.css?v=20261208e">
+    <link rel="stylesheet" href="assets/css/toto-errores.css?v=20261209a">
     <style>
         .badge-en-construccion {
             display: inline-flex;
@@ -774,16 +776,6 @@ $renderPrincipal = static function (array $cfg) use (
                     <div class="panel-alerta-izq">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>
                         <span><?= e($panelExito) ?></span>
-                    </div>
-                    <button type="button" class="panel-alerta-cerrar" aria-label="Cerrar alerta">&times;</button>
-                </div>
-            <?php endif; ?>
-
-            <?php if (!empty($panelError)): ?>
-                <div class="panel-alerta panel-alerta-error" role="alert">
-                    <div class="panel-alerta-izq">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                        <span><?= e($panelError) ?></span>
                     </div>
                     <button type="button" class="panel-alerta-cerrar" aria-label="Cerrar alerta">&times;</button>
                 </div>
@@ -2152,10 +2144,21 @@ $renderPrincipal = static function (array $cfg) use (
         </button>
     </div>
 
+    <?php if ($flashError !== null): ?>
+        <?= render_toto_error(
+            $flashError['tipo'],
+            $flashError['titulo'],
+            $flashError['mensaje'],
+            $flashError['badge'],
+            'modal'
+        ) ?>
+    <?php endif; ?>
+
     <script>
         window.HELPDESK_TICKETS = <?= json_encode($tickets, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
     </script>
     <script src="assets/js/theme.js?v=20261204b"></script>
     <script src="assets/js/app.js?v=20261208e"></script>
+    <script src="assets/js/toto-errores.js?v=20261209a"></script>
 </body>
 </html>

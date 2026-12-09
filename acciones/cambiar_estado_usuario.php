@@ -8,26 +8,36 @@ exigirPost('La gestión de usuarios solo acepta solicitudes seguras (POST) desde
 
 $roles = obtenerRolesSesion();
 if (!$roles['es_admin']) {
-    $_SESSION['panel_error'] = 'Acceso denegado. Solo el Administrador puede gestionar usuarios.';
+    guardarFlashError(
+        'Acceso denegado. Solo el Administrador puede gestionar usuarios.',
+        '403',
+        'Acceso restringido',
+        'Error 403 · Permisos'
+    );
     header('Location: ../panel.php');
     exit;
 }
 
 if (!validarCsrf()) {
-    $_SESSION['panel_error'] = 'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.';
+    guardarFlashError(
+        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
+        'validacion',
+        'Sesión de formulario expirada',
+        'Validación'
+    );
     header('Location: ../panel.php#modulo-usuarios');
     exit;
 }
 
 $idUsuario = (int)($_POST['id_usuario'] ?? 0);
 if ($idUsuario <= 0) {
-    $_SESSION['panel_error'] = 'Identificador de usuario no válido.';
+    guardarFlashError('Identificador de usuario no válido.', 'validacion', 'Usuario no válido', 'Validación');
     header('Location: ../panel.php#modulo-usuarios');
     exit;
 }
 
 if ($idUsuario === (int)$_SESSION['usuario_id']) {
-    $_SESSION['panel_error'] = 'No puedes desactivar tu propia cuenta en sesión.';
+    guardarFlashError('No puedes desactivar tu propia cuenta en sesión.', 'validacion', 'Acción no permitida', 'Validación');
     header('Location: ../panel.php#modulo-usuarios');
     exit;
 }
@@ -40,11 +50,22 @@ try {
     $stmt->execute([':id' => $idUsuario]);
     $_SESSION['panel_exito'] = 'Estado del usuario actualizado.';
 } catch (Throwable $e) {
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/cambiar_estado_usuario', $e);
-    $_SESSION['panel_error'] = 'No se pudo actualizar el estado del usuario.';
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            'Ocurrió un error interno al actualizar el estado del usuario. Intenta nuevamente.',
+            'servidor',
+            'Ocurrió un error interno en el servidor',
+            'Error HTTP 500'
+        );
+    }
 }
 
 header('Location: ../panel.php#modulo-usuarios');

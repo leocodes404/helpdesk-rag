@@ -1,0 +1,582 @@
+/* ============================================================================
+   HelpDesk - Componente Reutilizable de Errores Animados con TOTO
+   6 modos animados + 3 variantes (hero, modal glassmorphism, inline)
+   Soporte completo Light Mode y Dark Mode ([data-theme="dark"])
+   ============================================================================ */
+
+:root {
+    --toto-sombra-1: #e2e5ea;
+    --toto-sombra-2: #c9ced6;
+    --toto-card-bg: #ffffff;
+    --toto-card-glass: rgba(255, 255, 255, 0.88);
+    --toto-card-border: rgba(203, 213, 225, 0.85);
+    --toto-overlay-bg: rgba(15, 23, 42, 0.52);
+    --toto-text-primary: #0f172a;
+    --toto-text-secondary: #475569;
+    --toto-shadow-modal: 0 28px 65px -16px rgba(15, 23, 42, 0.34), 0 0 0 1px rgba(255, 255, 255, 0.65) inset;
+    --toto-shadow-card: 0 16px 40px -14px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme="dark"] {
+    --toto-sombra-1: rgba(2, 6, 23, 0.72);
+    --toto-sombra-2: rgba(2, 6, 23, 0.92);
+    --toto-card-bg: #111b2e;
+    --toto-card-glass: rgba(15, 23, 42, 0.84);
+    --toto-card-border: rgba(148, 163, 184, 0.24);
+    --toto-overlay-bg: rgba(2, 6, 23, 0.74);
+    --toto-text-primary: #f8fafc;
+    --toto-text-secondary: #94a3b8;
+    --toto-shadow-modal: 0 32px 75px -16px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(148, 163, 184, 0.16) inset;
+    --toto-shadow-card: 0 18px 44px -14px rgba(0, 0, 0, 0.55);
+}
+
+/* ================= PALETA DE ACENTO POR TIPO ================= */
+.toto-error-scope.tipo-http       { --toto-acento: #4f46e5; --toto-suave: rgba(79, 70, 229, 0.14); }
+.toto-error-scope.tipo-403        { --toto-acento: #e11d48; --toto-suave: rgba(225, 29, 72, 0.14); }
+.toto-error-scope.tipo-auth       { --toto-acento: #dc2626; --toto-suave: rgba(220, 38, 38, 0.14); }
+.toto-error-scope.tipo-validacion { --toto-acento: #d97706; --toto-suave: rgba(217, 119, 6, 0.16); }
+.toto-error-scope.tipo-bd         { --toto-acento: #ea580c; --toto-suave: rgba(234, 88, 12, 0.16); }
+.toto-error-scope.tipo-servidor   { --toto-acento: #dc2626; --toto-suave: rgba(220, 38, 38, 0.14); }
+
+[data-theme="dark"] .toto-error-scope.tipo-http       { --toto-acento: #818cf8; --toto-suave: rgba(129, 140, 248, 0.18); }
+[data-theme="dark"] .toto-error-scope.tipo-403        { --toto-acento: #fb7185; --toto-suave: rgba(251, 113, 133, 0.18); }
+[data-theme="dark"] .toto-error-scope.tipo-auth       { --toto-acento: #f87171; --toto-suave: rgba(248, 113, 113, 0.18); }
+[data-theme="dark"] .toto-error-scope.tipo-validacion { --toto-acento: #fbbf24; --toto-suave: rgba(251, 191, 36, 0.18); }
+[data-theme="dark"] .toto-error-scope.tipo-bd         { --toto-acento: #fb923c; --toto-suave: rgba(251, 146, 60, 0.18); }
+[data-theme="dark"] .toto-error-scope.tipo-servidor   { --toto-acento: #f87171; --toto-suave: rgba(248, 113, 113, 0.18); }
+
+/* ================= TIPOGRAFÍA Y BADGE COMUNES ================= */
+.toto-error-escena {
+    display: grid;
+    place-items: center;
+}
+
+.toto-svg {
+    width: var(--toto-tamano, 150px);
+    height: auto;
+    overflow: visible;
+    display: block;
+}
+
+.toto-error-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: var(--toto-suave, rgba(220, 38, 38, 0.14));
+    color: var(--toto-acento, #dc2626);
+    border: 1px solid color-mix(in srgb, var(--toto-acento, #dc2626) 28%, transparent);
+}
+
+.toto-error-titulo {
+    margin: 0;
+    font-size: 1.28rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--toto-text-primary);
+}
+
+.toto-error-mensaje {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: var(--toto-text-secondary);
+    max-width: 440px;
+}
+
+/* ================= VARIANTE 1: HERO (error.php) ================= */
+.toto-error-hero {
+    --toto-tamano: 210px;
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 36px 32px 38px;
+    border-radius: 24px;
+    background: var(--toto-card-bg);
+    border: 1px solid var(--toto-card-border);
+    box-shadow: var(--toto-shadow-card);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    position: relative;
+    z-index: 2;
+}
+
+.toto-error-hero .toto-error-titulo {
+    font-size: 1.52rem;
+}
+
+.toto-error-hero .toto-error-acciones {
+    margin-top: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.toto-error-hero .toto-error-acciones .btn-google,
+.toto-error-hero .toto-error-acciones .btn-blanco-secundario {
+    text-decoration: none;
+    min-width: 165px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+/* ================= VARIANTE 2: MODAL GLASSMORPHISM ================= */
+.toto-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: var(--toto-overlay-bg);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    animation: toto-overlay-in 0.22s ease forwards;
+}
+
+.toto-modal-overlay.is-closing {
+    animation: toto-overlay-out 0.18s ease forwards;
+}
+
+.toto-error-modal {
+    --toto-tamano: 150px;
+    width: 100%;
+    max-width: 430px;
+    padding: 28px 26px 26px;
+    border-radius: 22px;
+    background: var(--toto-card-glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--toto-card-border);
+    box-shadow: var(--toto-shadow-modal);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    position: relative;
+    animation: toto-modal-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.toto-modal-cerrar-x {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    border: 1px solid var(--toto-card-border);
+    background: transparent;
+    color: var(--toto-text-secondary);
+    font-size: 1.25rem;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.toto-modal-cerrar-x:hover {
+    background: var(--toto-suave, rgba(148, 163, 184, 0.15));
+    color: var(--toto-text-primary);
+}
+
+.toto-modal-btn-primario {
+    margin-top: 8px;
+    width: 100%;
+    padding: 12px 20px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+    color: #ffffff;
+    font-size: 0.94rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 10px 24px -8px rgba(37, 99, 235, 0.55);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.toto-modal-btn-primario:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow: 0 14px 28px -8px rgba(37, 99, 235, 0.65);
+}
+
+.toto-modal-btn-primario:focus-visible {
+    outline: 3px solid rgba(59, 130, 246, 0.45);
+    outline-offset: 2px;
+}
+
+/* ================= VARIANTE 3: INLINE (seguimiento.php) ================= */
+.toto-error-inline {
+    --toto-tamano: 150px;
+    width: 100%;
+    padding: 28px 24px;
+    border-radius: 20px;
+    background: var(--toto-card-bg);
+    border: 1px solid var(--toto-card-border);
+    box-shadow: var(--toto-shadow-card);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 12px;
+    animation: toto-modal-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ================= BASE DE TOTO SVG ================= */
+.toto-svg .sombra-ext { fill: var(--toto-sombra-1); }
+.toto-svg .sombra-int { fill: var(--toto-sombra-2); }
+
+.toto-svg .robot-sombra {
+    transform-box: view-box;
+    transform-origin: 180px 450px;
+    animation: toto-sombra-reposo 2.6s ease-in-out infinite;
+}
+
+.toto-svg .robot-cuerpo-total {
+    transform-box: view-box;
+    transform-origin: 180px 390px;
+    animation: toto-flotar-reposo 2.6s ease-in-out infinite;
+}
+
+.toto-svg .robot-cabeza {
+    transform-box: view-box;
+    transform-origin: 180px 245px;
+    transition: transform 0.35s ease;
+}
+
+.toto-svg .brazo-izq {
+    transform-box: view-box;
+    transform-origin: 112px 286px;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.toto-svg .brazo-der {
+    transform-box: view-box;
+    transform-origin: 248px 286px;
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.toto-svg .pecho-barra {
+    fill: var(--acento-error, #ef4444);
+    transition: fill 0.3s ease;
+}
+
+.toto-svg .expresion,
+.toto-svg .icono-error {
+    opacity: 0;
+    pointer-events: none;
+    transform-box: view-box;
+    transform-origin: 180px 62px;
+}
+
+.toto-svg .expresion {
+    transform-origin: 180px 193px;
+    transition: opacity 0.2s ease;
+}
+
+/* ================= 1. MODO HTTP (404 / 405 - CONFUNDIDO) ================= */
+.toto-svg.modo-http { --acento-error: #4f46e5; }
+.toto-svg.modo-http .exp-triste { opacity: 1; }
+.toto-svg.modo-http .ico-http {
+    opacity: 1;
+    animation: toto-icono-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+               toto-icono-flotar 2.4s ease-in-out 0.55s infinite;
+}
+.toto-svg.modo-http .robot-cabeza {
+    animation: toto-cabeza-confundida 2.8s ease-in-out infinite;
+}
+.toto-svg.modo-http .brazo-izq {
+    transform: rotate(36deg);
+    animation: toto-brazo-encoger-izq 2.8s ease-in-out infinite;
+}
+.toto-svg.modo-http .brazo-der {
+    transform: rotate(-36deg);
+    animation: toto-brazo-encoger-der 2.8s ease-in-out infinite;
+}
+
+/* ================= 2. MODO AUTH (LOGIN / CREDENCIALES) ================= */
+.toto-svg.modo-auth { --acento-error: #dc2626; }
+.toto-svg.modo-auth .exp-alerta { opacity: 1; }
+.toto-svg.modo-auth .ico-auth {
+    opacity: 1;
+    animation: toto-icono-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+               toto-sacudir-candado 1.8s ease-in-out 0.5s infinite;
+}
+.toto-svg.modo-auth .robot-cabeza {
+    animation: toto-cabeza-negacion 0.7s ease-in-out 2,
+               toto-cabeza-seria-reposo 2.6s ease-in-out 1.4s infinite;
+}
+.toto-svg.modo-auth .brazo-izq { transform: rotate(16deg); }
+.toto-svg.modo-auth .brazo-der {
+    transform: translate(2px, -4px) rotate(-78deg);
+    animation: toto-brazo-alto 1.8s ease-in-out infinite;
+}
+
+/* ================= 3. MODO 403 (ACCESO DENEGADO) ================= */
+.toto-svg.modo-403 { --acento-error: #e11d48; }
+.toto-svg.modo-403 .exp-alerta { opacity: 1; }
+.toto-svg.modo-403 .ico-403 {
+    opacity: 1;
+    animation: toto-icono-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+               toto-pulso-alerta 1.7s ease-in-out 0.45s infinite;
+}
+.toto-svg.modo-403 .robot-cabeza { animation: toto-cabeza-negacion 0.65s ease-in-out 1; }
+.toto-svg.modo-403 .brazo-izq { transform: translate(-4px, -2px) rotate(68deg); }
+.toto-svg.modo-403 .brazo-der { transform: translate(4px, -2px) rotate(-68deg); }
+
+/* ================= 4. MODO VALIDACIÓN / FORMULARIO / CSRF ================= */
+.toto-svg.modo-validacion { --acento-error: #d97706; }
+.toto-svg.modo-validacion .exp-sorpresa { opacity: 1; }
+.toto-svg.modo-validacion .ico-validacion {
+    opacity: 1;
+    animation: toto-icono-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards,
+               toto-icono-flotar 2s ease-in-out 0.5s infinite;
+}
+.toto-svg.modo-validacion .robot-cuerpo-total {
+    animation: toto-brinco-aviso 0.6s ease-out forwards,
+               toto-flotar-reposo 2.4s ease-in-out 0.6s infinite;
+}
+.toto-svg.modo-validacion .brazo-izq { transform: rotate(52deg); }
+.toto-svg.modo-validacion .brazo-der { transform: rotate(-52deg); }
+
+/* ================= 5. MODO BD (503 / MYSQL DESCONECTADA) ================= */
+.toto-svg.modo-bd { --acento-error: #ea580c; }
+.toto-svg.modo-bd .exp-desconectado { opacity: 1; }
+.toto-svg.modo-bd .ico-bd {
+    opacity: 1;
+    animation: toto-icono-pop 0.5s ease-out forwards,
+               toto-parpadeo-fallo 1.6s steps(2, end) 0.5s infinite;
+}
+.toto-svg.modo-bd .robot-cuerpo-total {
+    animation: toto-caida-sin-energia 0.8s ease-out forwards,
+               toto-flotar-bajo 3s ease-in-out 0.8s infinite;
+}
+.toto-svg.modo-bd .robot-cabeza { transform: rotate(-9deg) translateY(5px); }
+.toto-svg.modo-bd .brazo-izq { transform: rotate(-6deg); }
+.toto-svg.modo-bd .brazo-der { transform: rotate(6deg); }
+
+/* ================= 6. MODO SERVIDOR (500) ================= */
+.toto-svg.modo-servidor { --acento-error: #dc2626; }
+.toto-svg.modo-servidor .exp-mareado { opacity: 1; }
+.toto-svg.modo-servidor .ico-servidor {
+    opacity: 1;
+    animation: toto-icono-pop 0.4s ease-out forwards,
+               toto-temblor-rapido 0.45s linear 0.4s infinite;
+}
+.toto-svg.modo-servidor .robot-cuerpo-total {
+    animation: toto-temblor-servidor 0.55s ease-in-out 2,
+               toto-flotar-inestable 2.2s ease-in-out 1.1s infinite;
+}
+.toto-svg.modo-servidor .robot-cabeza { animation: toto-cabeza-mareada 2.2s ease-in-out infinite; }
+.toto-svg.modo-servidor .brazo-izq { transform: translate(-4px, -4px) rotate(102deg); }
+.toto-svg.modo-servidor .brazo-der { transform: translate(4px, -4px) rotate(-102deg); }
+.toto-svg.modo-servidor .humo { animation: toto-subir-humo 1.8s ease-out infinite; }
+
+/* ================= KEYFRAMES ================= */
+@keyframes toto-overlay-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+@keyframes toto-overlay-out {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+}
+@keyframes toto-modal-pop {
+    from { opacity: 0; transform: translateY(14px) scale(0.95); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toto-flotar-reposo {
+    0%, 100% { transform: translateY(0px); }
+    50%      { transform: translateY(-7px); }
+}
+@keyframes toto-flotar-bajo {
+    0%, 100% { transform: translateY(10px); }
+    50%      { transform: translateY(6px); }
+}
+@keyframes toto-flotar-inestable {
+    0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+    25%      { transform: translate(-2px, -5px) rotate(-1.5deg); }
+    75%      { transform: translate(2px, -4px) rotate(1.5deg); }
+}
+@keyframes toto-sombra-reposo {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50%      { transform: scale(0.9); opacity: 0.72; }
+}
+@keyframes toto-icono-pop {
+    0%   { opacity: 0; transform: translateY(18px) scale(0.45); }
+    70%  { opacity: 1; transform: translateY(-5px) scale(1.08); }
+    100% { opacity: 1; transform: translateY(0px) scale(1); }
+}
+@keyframes toto-icono-flotar {
+    0%, 100% { transform: translateY(0px); }
+    50%      { transform: translateY(-6px); }
+}
+@keyframes toto-cabeza-confundida {
+    0%, 100% { transform: rotate(0deg); }
+    30%      { transform: rotate(-10deg); }
+    70%      { transform: rotate(8deg); }
+}
+@keyframes toto-brazo-encoger-izq {
+    0%, 100% { transform: rotate(34deg); }
+    50%      { transform: rotate(46deg); }
+}
+@keyframes toto-brazo-encoger-der {
+    0%, 100% { transform: rotate(-34deg); }
+    50%      { transform: rotate(-46deg); }
+}
+@keyframes toto-cabeza-negacion {
+    0%, 100% { transform: translateX(0px) rotate(0deg); }
+    20%      { transform: translateX(-8px) rotate(-5deg); }
+    45%      { transform: translateX(8px) rotate(5deg); }
+    70%      { transform: translateX(-6px) rotate(-3deg); }
+    85%      { transform: translateX(4px) rotate(2deg); }
+}
+@keyframes toto-cabeza-seria-reposo {
+    0%, 100% { transform: rotate(0deg); }
+    50%      { transform: rotate(-2deg); }
+}
+@keyframes toto-brazo-alto {
+    0%, 100% { transform: translate(2px, -4px) rotate(-78deg); }
+    50%      { transform: translate(2px, -7px) rotate(-86deg); }
+}
+@keyframes toto-sacudir-candado {
+    0%, 75%, 100% { transform: rotate(0deg); }
+    80%           { transform: rotate(-9deg); }
+    86%           { transform: rotate(9deg); }
+    92%           { transform: rotate(-5deg); }
+}
+@keyframes toto-pulso-alerta {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.08); }
+}
+@keyframes toto-brinco-aviso {
+    0%   { transform: translateY(0px); }
+    35%  { transform: translateY(-16px) scale(0.98, 1.03); }
+    75%  { transform: translateY(3px) scale(1.02, 0.98); }
+    100% { transform: translateY(0px); }
+}
+@keyframes toto-caida-sin-energia {
+    0%   { transform: translateY(0px); }
+    100% { transform: translateY(10px); }
+}
+@keyframes toto-parpadeo-fallo {
+    0%, 60%, 100% { opacity: 1; }
+    70%, 85%      { opacity: 0.35; }
+}
+@keyframes toto-temblor-servidor {
+    0%, 100% { transform: translate(0, 0); }
+    20%      { transform: translate(-5px, 2px); }
+    40%      { transform: translate(5px, -2px); }
+    60%      { transform: translate(-4px, -1px); }
+    80%      { transform: translate(4px, 2px); }
+}
+@keyframes toto-temblor-rapido {
+    0%, 100% { transform: translate(0, 0); }
+    25%      { transform: translate(-2px, 1px); }
+    75%      { transform: translate(2px, -1px); }
+}
+@keyframes toto-cabeza-mareada {
+    0%, 100% { transform: rotate(-6deg); }
+    50%      { transform: rotate(6deg); }
+}
+@keyframes toto-subir-humo {
+    0%   { opacity: 0; transform: translateY(6px) scale(0.7); }
+    40%  { opacity: 0.8; }
+    100% { opacity: 0; transform: translateY(-16px) scale(1.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .toto-svg *,
+    .toto-modal-overlay,
+    .toto-error-modal,
+    .toto-error-inline {
+        animation: none !important;
+        transition: none !important;
+    }
+    .toto-svg.modo-http .ico-http,
+    .toto-svg.modo-auth .ico-auth,
+    .toto-svg.modo-403 .ico-403,
+    .toto-svg.modo-validacion .ico-validacion,
+    .toto-svg.modo-bd .ico-bd,
+    .toto-svg.modo-servidor .ico-servidor {
+        opacity: 1 !important;
+    }
+}
+
+@media (max-width: 520px) {
+    .toto-error-hero {
+        --toto-tamano: 175px;
+        padding: 28px 20px;
+    }
+    .toto-error-modal {
+        --toto-tamano: 132px;
+        padding: 24px 20px 22px;
+    }
+}
+
+/* ================= CUENTA REGRESIVA DE BLOQUEO TEMPORAL ================= */
+.toto-bloqueo-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: -4px auto 20px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #b91c1c;
+    background: rgba(220, 38, 38, 0.1);
+    border: 1px solid rgba(220, 38, 38, 0.28);
+    font-variant-numeric: tabular-nums;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.toto-bloqueo-pill strong {
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+[data-theme="dark"] .toto-bloqueo-pill {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.16);
+    border-color: rgba(248, 113, 113, 0.34);
+}
+
+.toto-bloqueo-pill.is-ready {
+    color: #047857;
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.32);
+}
+
+[data-theme="dark"] .toto-bloqueo-pill.is-ready {
+    color: #6ee7b7;
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.35);
+}
+
+.auth-submit-btn.is-locked,
+.auth-submit-btn.is-locked:hover {
+    opacity: 0.72;
+    cursor: not-allowed;
+    transform: none;
+    filter: grayscale(0.25);
+    font-variant-numeric: tabular-nums;
+}

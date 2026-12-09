@@ -5,11 +5,27 @@ registrarManejadoresGlobales();
 iniciarSesionSegura();
 exigirPost('El registro de cuentas solo acepta solicitudes enviadas desde el formulario correspondiente (POST).');
 
-if (!validarCsrf()) {
-    $_SESSION['auth_error'] = 'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.';
-    $_SESSION['auth_tab']   = 'registro';
+$redirigirRegistro = static function (
+    string $mensaje,
+    string $tipo = 'validacion',
+    string $titulo = 'Revisa los datos ingresados',
+    ?string $badge = 'Validación',
+    string $tab = 'registro',
+    string $email = ''
+): never {
+    guardarFlashError($mensaje, $tipo, $titulo, $badge);
+    $_SESSION['auth_tab']   = $tab;
+    $_SESSION['auth_email'] = $email;
     header('Location: ../login.php');
     exit;
+};
+
+if (!validarCsrf()) {
+    $redirigirRegistro(
+        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
+        'validacion',
+        'Sesión de formulario expirada'
+    );
 }
 
 $nombre          = trim((string)($_POST['nombre'] ?? ''));
@@ -23,35 +39,19 @@ $passwordConfirm = (string)($_POST['password_confirm'] ?? '');
 $idRolSolicitante = 1;
 
 if ($nombre === '' || $apellido === '' || $email === '' || $password === '') {
-    $_SESSION['auth_error'] = 'Todos los campos obligatorios deben completarse.';
-    $_SESSION['auth_tab']   = 'registro';
-    $_SESSION['auth_email'] = $email;
-    header('Location: ../login.php');
-    exit;
+    $redirigirRegistro('Todos los campos obligatorios deben completarse.', 'validacion', 'Campos incompletos', 'Validación', 'registro', $email);
 }
 
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $_SESSION['auth_error'] = 'El formato del correo electrónico institucional no es válido.';
-    $_SESSION['auth_tab']   = 'registro';
-    $_SESSION['auth_email'] = $email;
-    header('Location: ../login.php');
-    exit;
+    $redirigirRegistro('El formato del correo electrónico institucional no es válido.', 'validacion', 'Correo no válido', 'Validación', 'registro', $email);
 }
 
 if (strlen($password) < 8) {
-    $_SESSION['auth_error'] = 'La contraseña debe tener una longitud mínima de 8 caracteres.';
-    $_SESSION['auth_tab']   = 'registro';
-    $_SESSION['auth_email'] = $email;
-    header('Location: ../login.php');
-    exit;
+    $redirigirRegistro('La contraseña debe tener una longitud mínima de 8 caracteres.', 'validacion', 'Contraseña muy corta', 'Validación', 'registro', $email);
 }
 
 if ($password !== $passwordConfirm) {
-    $_SESSION['auth_error'] = 'Las contraseñas ingresadas no coinciden. Verifícalas e intenta nuevamente.';
-    $_SESSION['auth_tab']   = 'registro';
-    $_SESSION['auth_email'] = $email;
-    header('Location: ../login.php');
-    exit;
+    $redirigirRegistro('Las contraseñas ingresadas no coinciden. Verifícalas e intenta nuevamente.', 'validacion', 'Contraseñas distintas', 'Validación', 'registro', $email);
 }
 
 require_once __DIR__ . '/../config/conexion.php';
@@ -62,11 +62,14 @@ try {
     $chk = $pdo->prepare("SELECT COUNT(*) FROM Usuarios WHERE email = :correo");
     $chk->execute([':correo' => $email]);
     if ((int)$chk->fetchColumn() > 0) {
-        $_SESSION['auth_error'] = 'No se pudo completar el registro porque el correo ya está asociado a una cuenta.';
-        $_SESSION['auth_tab']   = 'login';
-        $_SESSION['auth_email'] = $email;
-        header('Location: ../login.php');
-        exit;
+        $redirigirRegistro(
+            'No se pudo completar el registro porque el correo ya está asociado a una cuenta.',
+            'validacion',
+            'Correo ya registrado',
+            'Validación',
+            'login',
+            $email
+        );
     }
 
     $ins = $pdo->prepare(
@@ -88,28 +91,48 @@ try {
     header('Location: ../login.php');
     exit;
 } catch (PDOException $e) {
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/registrar_usuario', $e);
-    $_SESSION['auth_error'] = mensajeErrorPdo(
-        $e,
-        'No fue posible crear la cuenta en este momento. Intenta nuevamente.',
-        'Ya existe una cuenta registrada con ese correo electrónico.',
-        'El rol configurado para el registro no se encuentra disponible.'
+    if (esErrorConexionBd($e)) {
+        $redirigirRegistro(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos',
+            'registro',
+            $email
+        );
+    }
+    $redirigirRegistro(
+        mensajeErrorPdo(
+            $e,
+            'No fue posible crear la cuenta en este momento. Intenta nuevamente.',
+            'Ya existe una cuenta registrada con ese correo electrónico.',
+            'El rol configurado para el registro no se encuentra disponible.'
+        ),
+        'validacion',
+        'No se pudo completar el registro',
+        'Validación',
+        'registro',
+        $email
     );
-    $_SESSION['auth_tab']   = 'registro';
-    $_SESSION['auth_email'] = $email;
-    header('Location: ../login.php');
-    exit;
 } catch (Throwable $e) {
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/registrar_usuario', $e);
-    $_SESSION['auth_error'] = 'No fue posible crear la cuenta en este momento. Intenta nuevamente.';
-    $_SESSION['auth_tab']   = 'registro';
-    $_SESSION['auth_email'] = $email;
-    header('Location: ../login.php');
-    exit;
+    if (esErrorConexionBd($e)) {
+        $redirigirRegistro(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos',
+            'registro',
+            $email
+        );
+    }
+    $redirigirRegistro(
+        'Ocurrió un error interno al crear la cuenta. Intenta nuevamente en unos minutos.',
+        'servidor',
+        'Ocurrió un error interno en el servidor',
+        'Error HTTP 500',
+        'registro',
+        $email
+    );
 }

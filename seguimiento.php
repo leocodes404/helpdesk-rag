@@ -22,6 +22,7 @@ iniciarSesionSegura();
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261208g">
     <link rel="stylesheet" href="assets/css/estilos.css?v=20261208j">
+    <link rel="stylesheet" href="assets/css/toto-errores.css?v=20261209a">
 </head>
 <body class="pagina-publica">
     <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -167,6 +168,8 @@ iniciarSesionSegura();
             </div>
         </div>
 
+        <section id="resultado-error-toto" class="oculto" tabindex="-1" aria-live="polite" style="width:100%;max-width:940px;margin:20px auto 0;"></section>
+
         <section id="resultado-seguimiento" class="caja-resultado resultado-seguimiento-card oculto" tabindex="-1">
             <div class="resultado-header-row">
                 <div>
@@ -212,17 +215,56 @@ iniciarSesionSegura();
     </main>
 
     <script src="assets/js/theme.js?v=20261204b"></script>
+    <script src="assets/js/toto-errores.js?v=20261209a"></script>
 
     <script>
         const formConsulta = document.getElementById('form-consulta-ticket');
         const btnBuscarTicket = document.getElementById('btn-buscar-ticket');
         const bannerErrorSeg = document.getElementById('seguimiento-error-banner');
         const resultadoBoxSeg = document.getElementById('resultado-seguimiento');
+        const resultadoErrorToto = document.getElementById('resultado-error-toto');
 
-        const mostrarErrorSeguimiento = (mensaje) => {
-            if (!bannerErrorSeg) return;
-            bannerErrorSeg.textContent = mensaje || '';
-            bannerErrorSeg.classList.toggle('is-visible', Boolean(mensaje));
+        const limpiarErrorSeguimiento = () => {
+            if (bannerErrorSeg) {
+                bannerErrorSeg.textContent = '';
+                bannerErrorSeg.classList.remove('is-visible');
+            }
+            if (resultadoErrorToto) {
+                resultadoErrorToto.textContent = '';
+                resultadoErrorToto.classList.add('oculto');
+            }
+        };
+
+        const mostrarErrorSeguimiento = (mensaje, meta = {}) => {
+            if (!mensaje) {
+                limpiarErrorSeguimiento();
+                return;
+            }
+            if (resultadoBoxSeg) resultadoBoxSeg.classList.add('oculto');
+            if (bannerErrorSeg) {
+                bannerErrorSeg.textContent = '';
+                bannerErrorSeg.classList.remove('is-visible');
+            }
+
+            if (resultadoErrorToto && typeof window.mostrarTotoError === 'function') {
+                resultadoErrorToto.classList.remove('oculto');
+                window.mostrarTotoError({
+                    tipo: meta.tipo || 'validacion',
+                    titulo: meta.titulo || 'No se pudo completar la consulta',
+                    mensaje: mensaje,
+                    codigoBadge: meta.codigoBadge || '',
+                    codigoHttp: meta.codigoHttp || '404',
+                    variante: 'inline',
+                    contenedor: resultadoErrorToto
+                });
+                requestAnimationFrame(() => {
+                    resultadoErrorToto.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    resultadoErrorToto.focus({ preventScroll: true });
+                });
+            } else if (bannerErrorSeg) {
+                bannerErrorSeg.textContent = mensaje;
+                bannerErrorSeg.classList.add('is-visible');
+            }
         };
 
         const setSegFieldError = (inputEl, errorId, message) => {
@@ -280,16 +322,33 @@ iniciarSesionSegura();
             const correo = document.getElementById('correo_solicitante').value.trim();
 
             if (!codigo || !correo) {
-                mostrarErrorSeguimiento('Ingresa el número de ticket y el correo institucional para realizar la búsqueda.');
+                validarCodigoSeg();
+                validarCorreoSeg();
+                mostrarErrorSeguimiento(
+                    'Ingresa el número de ticket y el correo institucional para realizar la búsqueda.',
+                    {
+                        tipo: 'validacion',
+                        titulo: 'Campos incompletos',
+                        codigoBadge: 'Error HTTP 400 · Validación'
+                    }
+                );
                 return;
             }
 
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) {
-                mostrarErrorSeguimiento('Ingresa un correo electrónico con formato válido (ej: usuario@institucion.edu.pe).');
+                validarCorreoSeg();
+                mostrarErrorSeguimiento(
+                    'Ingresa un correo electrónico con formato válido (ej: usuario@institucion.edu.pe).',
+                    {
+                        tipo: 'validacion',
+                        titulo: 'Correo no válido',
+                        codigoBadge: 'Error HTTP 400 · Validación'
+                    }
+                );
                 return;
             }
 
-            mostrarErrorSeguimiento('');
+            limpiarErrorSeguimiento();
             const textoOriginal = btnBuscarTicket ? btnBuscarTicket.textContent : 'Buscar Ticket';
             if (btnBuscarTicket) {
                 btnBuscarTicket.disabled = true;
@@ -311,21 +370,47 @@ iniciarSesionSegura();
                 const data = await res.json().catch(() => null);
 
                 if (!res.ok || !data || (!data.exito && !data.ok)) {
-                    if (resultadoBoxSeg) resultadoBoxSeg.classList.add('oculto');
+                    const status = res.status || (data && data.codigo) || 500;
+                    const tipoApi = (data && data.error_tipo) ? data.error_tipo : (
+                        status === 400 ? 'validacion' :
+                        status === 404 || status === 405 ? 'http' :
+                        status === 503 ? 'bd' : 'servidor'
+                    );
+                    const tituloApi = (data && data.titulo) ? data.titulo : (
+                        status === 400 ? 'Datos de consulta inválidos' :
+                        status === 404 ? 'Ticket no encontrado' :
+                        status === 503 ? 'Sin conexión con la base de datos MySQL' :
+                        'Ocurrió un error interno en el servidor'
+                    );
+                    const badgeApi =
+                        status === 400 ? 'Error HTTP 400 · Validación' :
+                        status === 404 ? 'Error HTTP 404' :
+                        status === 503 ? 'Error 503 · Base de Datos' :
+                        `Error HTTP ${status}`;
+
                     let msg = (data && data.mensaje) ? data.mensaje : '';
                     if (!msg) {
-                        if (res.status === 503) {
+                        if (status === 503) {
                             msg = 'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.';
-                        } else if (res.status === 404) {
+                        } else if (status === 404) {
                             msg = 'No se encontró ningún ticket con ese código y correo institucional.';
+                        } else if (status === 400) {
+                            msg = 'Verifica el código de ticket y el correo institucional ingresados.';
                         } else {
-                            msg = `No fue posible consultar el ticket en este momento (HTTP ${res.status}).`;
+                            msg = `No fue posible consultar el ticket en este momento (HTTP ${status}).`;
                         }
                     }
-                    mostrarErrorSeguimiento(msg);
+
+                    mostrarErrorSeguimiento(msg, {
+                        tipo: tipoApi,
+                        titulo: tituloApi,
+                        codigoBadge: badgeApi,
+                        codigoHttp: String(status)
+                    });
                     return;
                 }
 
+                limpiarErrorSeguimiento();
                 const t = data.ticket;
                 document.getElementById('seg-codigo').textContent = t.codigo_ticket;
                 document.getElementById('seg-fecha').textContent = t.created_at;
@@ -350,8 +435,14 @@ iniciarSesionSegura();
                     });
                 }
             } catch (err) {
-                if (resultadoBoxSeg) resultadoBoxSeg.classList.add('oculto');
-                mostrarErrorSeguimiento('No hay conexión con el servidor. Verifica tu red e intenta nuevamente.');
+                mostrarErrorSeguimiento(
+                    'No hay conexión con el servidor. Verifica tu red e intenta nuevamente.',
+                    {
+                        tipo: 'bd',
+                        titulo: 'Sin conexión con el servidor',
+                        codigoBadge: 'Error de conexión'
+                    }
+                );
             } finally {
                 if (btnBuscarTicket) {
                     btnBuscarTicket.disabled = false;

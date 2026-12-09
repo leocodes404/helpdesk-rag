@@ -1,6 +1,8 @@
 <?php
 // login.php - Inicio de sesión y registro público de Solicitantes (Cliente-Servidor)
 require_once __DIR__ . '/includes/seguridad.php';
+require_once __DIR__ . '/includes/toto_error.php';
+require_once __DIR__ . '/includes/rate_limit_login.php';
 registrarManejadoresGlobales();
 iniciarSesionSegura();
 
@@ -11,12 +13,46 @@ if (!empty($_SESSION['usuario_id'])) {
 
 obtenerTokenCsrf();
 
-$authError = $_SESSION['auth_error'] ?? null;
-$authExito = $_SESSION['auth_exito'] ?? null;
-$authTab   = $_SESSION['auth_tab'] ?? 'login';
-$authEmail = $_SESSION['auth_email'] ?? '';
+$flashError       = consumirFlashError();
+$authExito        = $_SESSION['auth_exito'] ?? null;
+$authTab          = $_SESSION['auth_tab'] ?? 'login';
+$authEmail        = $_SESSION['auth_email'] ?? '';
+$bloqueoSegundos  = isset($_SESSION['flash_bloqueo_segundos']) ? max(0, (int)$_SESSION['flash_bloqueo_segundos']) : 0;
+$bloqueoCorreo    = isset($_SESSION['flash_bloqueo_correo']) ? trim((string)$_SESSION['flash_bloqueo_correo']) : '';
 
-unset($_SESSION['auth_error'], $_SESSION['auth_exito'], $_SESSION['auth_tab'], $_SESSION['auth_email']);
+unset(
+    $_SESSION['auth_exito'],
+    $_SESSION['auth_tab'],
+    $_SESSION['auth_email'],
+    $_SESSION['flash_bloqueo_segundos'],
+    $_SESSION['flash_bloqueo_correo']
+);
+
+if ($bloqueoCorreo !== '') {
+    $authEmail = $bloqueoCorreo;
+}
+
+// Verificar en servidor si persiste un bloqueo activo tras recargar la página (F5)
+$correoSeguimientoBloqueo = $bloqueoCorreo !== ''
+    ? $bloqueoCorreo
+    : (isset($_SESSION['login_correo_bloqueo']) ? trim((string)$_SESSION['login_correo_bloqueo']) : '');
+
+if ($correoSeguimientoBloqueo !== '') {
+    $estadoServidor = login_obtener_estado($correoSeguimientoBloqueo, login_obtener_ip_cliente());
+    if ($estadoServidor['bloqueado']) {
+        $bloqueoSegundos = (int)$estadoServidor['segundos_restantes'];
+        if ($authEmail === '') {
+            $authEmail = $correoSeguimientoBloqueo;
+        }
+    } else {
+        $bloqueoSegundos = 0;
+        unset($_SESSION['login_correo_bloqueo']);
+    }
+}
+
+$tiempoBloqueoInicial = $bloqueoSegundos > 0
+    ? sprintf('%02d:%02d', intdiv($bloqueoSegundos, 60), $bloqueoSegundos % 60)
+    : '';
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -36,6 +72,7 @@ unset($_SESSION['auth_error'], $_SESSION['auth_exito'], $_SESSION['auth_tab'], $
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
     <link rel="stylesheet" href="assets/css/auth.css?v=20261204g">
+    <link rel="stylesheet" href="assets/css/toto-errores.css?v=20261209b">
 </head>
 <body class="auth-page">
 
@@ -90,13 +127,6 @@ unset($_SESSION['auth_error'], $_SESSION['auth_exito'], $_SESSION['auth_tab'], $
                     <button type="button" class="auth-tab-btn <?= $authTab === 'registro' ? 'active' : '' ?>" data-tab="registro" role="tab">Crear Cuenta</button>
                 </div>
 
-                <?php if (!empty($authError)): ?>
-                    <div class="auth-alert auth-alert-error" role="alert">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-                        <span><?= e($authError) ?></span>
-                    </div>
-                <?php endif; ?>
-
                 <?php if (!empty($authExito)): ?>
                     <div class="auth-alert auth-alert-success" role="status">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -144,9 +174,9 @@ unset($_SESSION['auth_error'], $_SESSION['auth_exito'], $_SESSION['auth_tab'], $
                             </div>
                         </div>
 
-                        <button type="submit" class="auth-submit-btn">
-                            <span>Ingresar</span>
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+                        <button type="submit" id="btn-login-submit" class="auth-submit-btn<?= $bloqueoSegundos > 0 ? ' is-locked' : '' ?>"<?= $bloqueoSegundos > 0 ? ' disabled data-bloqueo-segundos="' . (int)$bloqueoSegundos . '"' : '' ?>>
+                            <span class="auth-btn-label"><?= $bloqueoSegundos > 0 ? 'Bloqueado (' . e($tiempoBloqueoInicial) . ')' : 'Ingresar' ?></span>
+                            <svg class="auth-btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"<?= $bloqueoSegundos > 0 ? ' style="display: none;"' : '' ?>><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
                         </button>
                     </form>
                 </div>
@@ -288,8 +318,21 @@ unset($_SESSION['auth_error'], $_SESSION['auth_exito'], $_SESSION['auth_tab'], $
         </section>
     </main>
 
+    <?php if ($flashError !== null): ?>
+        <?= render_toto_error(
+            $flashError['tipo'],
+            $flashError['titulo'],
+            $flashError['mensaje'],
+            $flashError['badge'],
+            'modal',
+            '',
+            $bloqueoSegundos
+        ) ?>
+    <?php endif; ?>
+
     <script src="assets/js/theme.js?v=20261204b"></script>
     <script src="assets/js/login-bg.js?v=20261204c"></script>
     <script src="assets/js/auth.js?v=20261204b"></script>
+    <script src="assets/js/toto-errores.js?v=20261209b"></script>
 </body>
 </html>

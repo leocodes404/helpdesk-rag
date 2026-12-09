@@ -10,11 +10,21 @@ $codigo = strtoupper(trim((string)($_GET['codigo_ticket'] ?? '')));
 $correo = strtolower(trim((string)($_GET['correo'] ?? '')));
 
 if ($codigo === '' || $correo === '') {
-    responderError(400, 'Por favor ingrese el código de ticket y el correo institucional.');
+    responderError(
+        400,
+        'Por favor ingrese el código de ticket y el correo institucional.',
+        'Campos incompletos',
+        'validacion'
+    );
 }
 
 if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-    responderError(400, 'El formato del correo electrónico ingresado no es válido.');
+    responderError(
+        400,
+        'El formato del correo electrónico ingresado no es válido.',
+        'Correo no válido',
+        'validacion'
+    );
 }
 
 require_once __DIR__ . '/../config/conexion.php';
@@ -50,7 +60,12 @@ try {
     $ticket = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$ticket) {
-        responderError(404, 'No se encontró ningún ticket con ese código y correo institucional.');
+        responderError(
+            404,
+            'No se encontró ningún ticket con ese código y correo institucional.',
+            'Ticket no encontrado',
+            'http'
+        );
     }
 
     echo json_encode([
@@ -62,8 +77,18 @@ try {
     exit;
 } catch (Throwable $e) {
     if (esErrorConexionBd($e)) {
-        responderError(503, 'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.');
+        responderError(
+            503,
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'Sin conexión con la base de datos MySQL',
+            'bd'
+        );
     }
     registrarError('api/consultar_ticket', $e);
-    responderError(500, 'Ocurrió un error al consultar el ticket. Intenta nuevamente más tarde.');
+    responderError(
+        500,
+        'Ocurrió un error al consultar el ticket. Intenta nuevamente más tarde.',
+        'Ocurrió un error interno en el servidor',
+        'servidor'
+    );
 }

@@ -1,10 +1,12 @@
 <?php
 // ticket.php - Formulario público de registro de incidencias (Cliente-Servidor)
 require_once __DIR__ . '/includes/seguridad.php';
+require_once __DIR__ . '/includes/toto_error.php';
 registrarManejadoresGlobales();
 iniciarSesionSegura();
 require_once __DIR__ . '/config/conexion.php';
 
+$flashError = consumirFlashError();
 $pdo = obtenerConexion();
 $stmt = $pdo->query("SELECT id, nombre, descripcion FROM Servicios WHERE estado = 'Activo' ORDER BY id ASC");
 $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -27,6 +29,7 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261208g">
     <link rel="stylesheet" href="assets/css/estilos.css?v=20261208j">
+    <link rel="stylesheet" href="assets/css/toto-errores.css?v=20261209a">
 </head>
 <body class="pagina-publica">
     <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -459,5 +462,16 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
             });
         }
     </script>
+    <?php if ($flashError !== null): ?>
+        <?= render_toto_error(
+            $flashError['tipo'],
+            $flashError['titulo'],
+            $flashError['mensaje'],
+            $flashError['badge'],
+            'modal'
+        ) ?>
+    <?php endif; ?>
+
+    <script src="assets/js/toto-errores.js?v=20261209a"></script>
 </body>
 </html>

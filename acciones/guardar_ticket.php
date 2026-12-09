@@ -5,21 +5,31 @@ registrarManejadoresGlobales();
 iniciarSesionSegura();
 exigirPost('El registro de tickets solo acepta solicitudes enviadas desde el formulario correspondiente (POST).');
 
-$redirigirError = static function (string $mensaje): never {
-    $_SESSION['ticket_confirmacion'] = [
-        'exito' => false,
-        'error' => $mensaje,
-    ];
-    header('Location: ../confirmacion.php');
+$redirigirError = static function (
+    string $mensaje,
+    string $tipo = 'validacion',
+    string $titulo = 'No se pudo registrar tu ticket',
+    ?string $badge = 'Validación'
+): never {
+    guardarFlashError($mensaje, $tipo, $titulo, $badge);
+    header('Location: ../ticket.php');
     exit;
 };
 
 if (empty($_POST) && empty($_FILES) && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-    $redirigirError('El archivo adjunto excede el tamaño máximo permitido por el servidor (5 MB). Reduce su peso e intenta nuevamente.');
+    $redirigirError(
+        'El archivo adjunto excede el tamaño máximo permitido por el servidor (5 MB). Reduce su peso e intenta nuevamente.',
+        'validacion',
+        'Archivo demasiado grande'
+    );
 }
 
 if (!validarCsrf()) {
-    $redirigirError('Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.');
+    $redirigirError(
+        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
+        'validacion',
+        'Sesión de formulario expirada'
+    );
 }
 
 $nombre         = trim((string)($_POST['nombre'] ?? ''));
@@ -30,19 +40,20 @@ $descripcion    = trim((string)($_POST['descripcion'] ?? ''));
 $fileData       = $_FILES['archivo'] ?? ($_FILES['evidencia'] ?? null);
 
 if ($nombre === '' || $correo === '' || $descripcion === '') {
-    $redirigirError('Todos los campos obligatorios (nombre, correo y descripción) deben completarse.');
+    $redirigirError('Todos los campos obligatorios (nombre, correo y descripción) deben completarse.', 'validacion', 'Campos incompletos');
 }
 
 if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-    $redirigirError('El formato del correo electrónico institucional no es válido.');
+    $redirigirError('El formato del correo electrónico institucional no es válido.', 'validacion', 'Correo no válido');
 }
 
 require_once __DIR__ . '/../config/conexion.php';
 
-$pdo = obtenerConexion();
+$pdo = null;
 $rutaDestino = null;
 
 try {
+    $pdo = obtenerConexion();
     $pdo->beginTransaction();
 
     // 1. Buscar o registrar solicitante (Rol 1 con hash aleatorio no utilizable)
@@ -210,40 +221,60 @@ try {
     header('Location: ../confirmacion.php');
     exit;
 } catch (InvalidArgumentException $e) {
-    if ($pdo->inTransaction()) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     if ($rutaDestino && is_file($rutaDestino)) {
         @unlink($rutaDestino);
     }
-    $redirigirError($e->getMessage());
+    $redirigirError($e->getMessage(), 'validacion', 'Revisa los datos del ticket', 'Validación');
 } catch (PDOException $e) {
-    if ($pdo->inTransaction()) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     if ($rutaDestino && is_file($rutaDestino)) {
         @unlink($rutaDestino);
     }
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/guardar_ticket', $e);
-    $redirigirError(mensajeErrorPdo(
-        $e,
-        'No fue posible registrar tu incidencia en este momento. Intenta nuevamente en unos minutos.',
-        'Ya existe un registro duplicado para esta solicitud. Intenta nuevamente.',
-        'El servicio o la categoría seleccionada ya no es válida. Recarga el formulario e intenta nuevamente.'
-    ));
+    if (esErrorConexionBd($e)) {
+        $redirigirError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    }
+    $redirigirError(
+        mensajeErrorPdo(
+            $e,
+            'No fue posible registrar tu incidencia en este momento. Intenta nuevamente en unos minutos.',
+            'Ya existe un registro duplicado para esta solicitud. Intenta nuevamente.',
+            'El servicio o la categoría seleccionada ya no es válida. Recarga el formulario e intenta nuevamente.'
+        ),
+        'validacion',
+        'No se pudo registrar tu ticket',
+        'Validación'
+    );
 } catch (Throwable $e) {
-    if ($pdo->inTransaction()) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     if ($rutaDestino && is_file($rutaDestino)) {
         @unlink($rutaDestino);
     }
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/guardar_ticket', $e);
-    $redirigirError('No fue posible registrar tu incidencia en este momento. Intenta nuevamente en unos minutos.');
+    if (esErrorConexionBd($e)) {
+        $redirigirError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    }
+    $redirigirError(
+        'Ocurrió un error interno al registrar tu incidencia. Intenta nuevamente en unos minutos.',
+        'servidor',
+        'Ocurrió un error interno en el servidor',
+        'Error HTTP 500'
+    );
 }

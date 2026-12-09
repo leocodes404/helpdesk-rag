@@ -1,4 +1,4 @@
-# HelpDesk RAG v2.0.0 - Apache Configuration (Cliente-Servidor)
+# HelpDesk RAG - Apache Configuration (Cliente-Servidor)
 DirectoryIndex index.php
 Options -Indexes
 
@@ -7,6 +7,15 @@ Options -Indexes
     Header set X-Content-Type-Options "nosniff"
     Header set X-Frame-Options "SAMEORIGIN"
 </IfModule>
+
+# Páginas de error personalizadas con TOTO
+# Nota: En Laragon subcarpeta usa /helpdesk-rag/error.php; si se despliega en la raíz de un subdominio, cambiar a /error.php
+ErrorDocument 400 /helpdesk-rag/error.php?codigo=400
+ErrorDocument 403 /helpdesk-rag/error.php?codigo=403
+ErrorDocument 404 /helpdesk-rag/error.php?codigo=404
+ErrorDocument 405 /helpdesk-rag/error.php?codigo=405
+ErrorDocument 500 /helpdesk-rag/error.php?codigo=500
+ErrorDocument 503 /helpdesk-rag/error.php?codigo=503
 
 # Bloquear archivos ocultos (.env, .htaccess, .gitignore) y sensibles (.sql, .md, .log)
 <FilesMatch "(^\.|\.(sql|md|log|bak|ini)$)">

@@ -8,13 +8,23 @@ exigirPost('La gestión de usuarios solo acepta solicitudes seguras (POST) desde
 
 $roles = obtenerRolesSesion();
 if (!$roles['es_admin']) {
-    $_SESSION['panel_error'] = 'Acceso denegado. Solo el Administrador puede gestionar usuarios.';
+    guardarFlashError(
+        'Acceso denegado. Solo el Administrador puede gestionar usuarios.',
+        '403',
+        'Acceso restringido',
+        'Error 403 · Permisos'
+    );
     header('Location: ../panel.php');
     exit;
 }
 
 if (!validarCsrf()) {
-    $_SESSION['panel_error'] = 'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.';
+    guardarFlashError(
+        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
+        'validacion',
+        'Sesión de formulario expirada',
+        'Validación'
+    );
     header('Location: ../panel.php#modulo-usuarios');
     exit;
 }
@@ -25,22 +35,22 @@ $password       = (string)($_POST['password'] ?? '');
 $idRol          = (int)($_POST['id_rol'] ?? 0);
 
 if ($nombreCompleto === '' || $correo === '' || $password === '') {
-    $_SESSION['panel_error'] = 'Completa nombre, correo y contraseña para registrar al usuario.';
+    guardarFlashError('Completa nombre, correo y contraseña para registrar al usuario.', 'validacion', 'Campos incompletos', 'Validación');
     header('Location: ../panel.php#modulo-usuarios');
     exit;
 }
 if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
-    $_SESSION['panel_error'] = 'El correo electrónico ingresado no tiene un formato válido.';
+    guardarFlashError('El correo electrónico ingresado no tiene un formato válido.', 'validacion', 'Correo no válido', 'Validación');
     header('Location: ../panel.php#modulo-usuarios');
     exit;
 }
 if (strlen($password) < 8) {
-    $_SESSION['panel_error'] = 'La contraseña debe tener al menos 8 caracteres.';
+    guardarFlashError('La contraseña debe tener al menos 8 caracteres.', 'validacion', 'Contraseña muy corta', 'Validación');
     header('Location: ../panel.php#modulo-usuarios');
     exit;
 }
 if ($idRol <= 0) {
-    $_SESSION['panel_error'] = 'Selecciona un rol válido para el usuario.';
+    guardarFlashError('Selecciona un rol válido para el usuario.', 'validacion', 'Rol no válido', 'Validación');
     header('Location: ../panel.php#modulo-usuarios');
     exit;
 }
@@ -53,7 +63,7 @@ try {
     $chkRol = $pdo->prepare("SELECT 1 FROM Roles WHERE id = :id LIMIT 1");
     $chkRol->execute([':id' => $idRol]);
     if (!$chkRol->fetchColumn()) {
-        $_SESSION['panel_error'] = 'El rol seleccionado no existe en el sistema.';
+        guardarFlashError('El rol seleccionado no existe en el sistema.', 'validacion', 'Rol no encontrado', 'Validación');
         header('Location: ../panel.php#modulo-usuarios');
         exit;
     }
@@ -61,7 +71,7 @@ try {
     $chkEmail = $pdo->prepare("SELECT COUNT(*) FROM Usuarios WHERE email = :correo");
     $chkEmail->execute([':correo' => $correo]);
     if ((int)$chkEmail->fetchColumn() > 0) {
-        $_SESSION['panel_error'] = 'El correo ya se encuentra registrado en el sistema.';
+        guardarFlashError('El correo ya se encuentra registrado en el sistema.', 'validacion', 'Correo duplicado', 'Validación');
         header('Location: ../panel.php#modulo-usuarios');
         exit;
     }
@@ -84,22 +94,44 @@ try {
 
     $_SESSION['panel_exito'] = 'Usuario registrado correctamente.';
 } catch (PDOException $e) {
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/crear_usuario', $e);
-    $_SESSION['panel_error'] = mensajeErrorPdo(
-        $e,
-        'No se pudo registrar el usuario. Intenta nuevamente.',
-        'Ya existe un usuario registrado con ese correo electrónico.',
-        'El rol seleccionado ya no es válido en el sistema.'
-    );
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            mensajeErrorPdo(
+                $e,
+                'No se pudo registrar el usuario. Intenta nuevamente.',
+                'Ya existe un usuario registrado con ese correo electrónico.',
+                'El rol seleccionado ya no es válido en el sistema.'
+            ),
+            'validacion',
+            'No se pudo registrar el usuario',
+            'Validación'
+        );
+    }
 } catch (Throwable $e) {
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/crear_usuario', $e);
-    $_SESSION['panel_error'] = 'No se pudo registrar el usuario. Intenta nuevamente.';
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            'Ocurrió un error interno al registrar el usuario. Intenta nuevamente en unos minutos.',
+            'servidor',
+            'Ocurrió un error interno en el servidor',
+            'Error HTTP 500'
+        );
+    }
 }
 
 header('Location: ../panel.php#modulo-usuarios');

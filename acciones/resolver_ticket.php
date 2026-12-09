@@ -7,14 +7,24 @@ exigirSesion();
 exigirPost('La actualización de atención del ticket solo acepta solicitudes seguras (POST).');
 
 if (!validarCsrf()) {
-    $_SESSION['panel_error'] = 'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.';
+    guardarFlashError(
+        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
+        'validacion',
+        'Sesión de formulario expirada',
+        'Validación'
+    );
     header('Location: ../panel.php#modulo-tecnico');
     exit;
 }
 
 $roles = obtenerRolesSesion();
 if (!$roles['es_admin'] && !$roles['es_supervisor'] && !$roles['es_tecnico']) {
-    $_SESSION['panel_error'] = 'Acceso denegado. No tienes permisos para atender tickets.';
+    guardarFlashError(
+        'Acceso denegado. No tienes permisos para atender tickets.',
+        '403',
+        'Acceso restringido',
+        'Error 403 · Permisos'
+    );
     header('Location: ../panel.php');
     exit;
 }
@@ -27,15 +37,22 @@ $idEstado    = (int)($_POST['id_estado'] ?? 3);
 $idUsuario   = (int)$_SESSION['usuario_id'];
 
 if ($idTicket <= 0 || $diagnostico === '' || $solucion === '') {
-    $_SESSION['panel_error'] = 'Completa el diagnóstico técnico y la solución aplicada antes de guardar.';
+    guardarFlashError(
+        'Completa el diagnóstico técnico y la solución aplicada antes de guardar.',
+        'validacion',
+        'Campos incompletos',
+        'Validación'
+    );
     header('Location: ../panel.php#modulo-tecnico');
     exit;
 }
 
 require_once __DIR__ . '/../config/conexion.php';
-$pdo = obtenerConexion();
+$pdo = null;
 
 try {
+    $pdo = obtenerConexion();
+
     $chkEst = $pdo->prepare("SELECT 1 FROM Estados WHERE id = :id LIMIT 1");
     $chkEst->execute([':id' => $idEstado]);
     if (!$chkEst->fetchColumn()) {
@@ -54,7 +71,17 @@ try {
     // Técnico solo puede actualizar tickets asignados a su propia cuenta
     if ($roles['es_tecnico'] && !$roles['es_admin'] && !$roles['es_supervisor']) {
         if ((int)$actual['id_tecnico_asignado'] !== $idUsuario) {
-            throw new InvalidArgumentException('Solo puedes actualizar tickets asignados a tu usuario.');
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            guardarFlashError(
+                'Solo puedes actualizar tickets asignados a tu usuario.',
+                '403',
+                'Acceso restringido',
+                'Error 403 · Permisos'
+            );
+            header('Location: ../panel.php#modulo-tecnico');
+            exit;
         }
     }
 
@@ -66,7 +93,17 @@ try {
     }
     if ($idEstado === 4) {
         if (!$roles['es_admin'] && !$roles['es_supervisor']) {
-            throw new InvalidArgumentException('Solo el Supervisor o Administrador puede pasar un ticket a estado Cerrado.');
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            guardarFlashError(
+                'Solo el Supervisor o Administrador puede pasar un ticket a estado Cerrado.',
+                '403',
+                'Acceso restringido',
+                'Error 403 · Permisos'
+            );
+            header('Location: ../panel.php#modulo-tecnico');
+            exit;
         }
         if ($estadoAnterior !== 3) {
             throw new InvalidArgumentException('Un ticket debe pasar primero por estado Resuelto antes de poder cerrarse.');
@@ -118,33 +155,55 @@ try {
     $pdo->commit();
     $_SESSION['panel_exito'] = 'Atención y diagnóstico del ticket guardados correctamente.';
 } catch (InvalidArgumentException $e) {
-    if ($pdo->inTransaction()) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    $_SESSION['panel_error'] = $e->getMessage();
+    guardarFlashError($e->getMessage(), 'validacion', 'Transición o datos no válidos', 'Validación');
 } catch (PDOException $e) {
-    if ($pdo->inTransaction()) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/resolver_ticket', $e);
-    $_SESSION['panel_error'] = mensajeErrorPdo(
-        $e,
-        'No se pudo guardar la atención del ticket.',
-        'Ya existe un registro duplicado para el diagnóstico de este ticket.',
-        'El estado o ticket seleccionado ya no es válido.'
-    );
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            mensajeErrorPdo(
+                $e,
+                'No se pudo guardar la atención del ticket.',
+                'Ya existe un registro duplicado para el diagnóstico de este ticket.',
+                'El estado o ticket seleccionado ya no es válido.'
+            ),
+            'validacion',
+            'No se pudo guardar la atención',
+            'Validación'
+        );
+    }
 } catch (Throwable $e) {
-    if ($pdo->inTransaction()) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    if (esErrorConexionBd($e)) {
-        throw $e;
-    }
     registrarError('acciones/resolver_ticket', $e);
-    $_SESSION['panel_error'] = 'No se pudo guardar la atención del ticket.';
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            'Ocurrió un error interno al guardar la atención del ticket. Intenta nuevamente en unos minutos.',
+            'servidor',
+            'Ocurrió un error interno en el servidor',
+            'Error HTTP 500'
+        );
+    }
 }
 
 header('Location: ../panel.php#modulo-tecnico');
