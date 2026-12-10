@@ -3830,8 +3830,9 @@ body.pagina-publica {
 body.pagina-publica {
     background-color: #8EC1E6;
     background-image:
-        linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(238, 244, 253, 0.08) 55%, rgba(255, 255, 255, 0.12) 100%),
-        url('../img/fondo-ciudad-dia.jpg?v=20261209a') !important;
+        radial-gradient(circle at 18% 15%, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0) 46%),
+        radial-gradient(circle at 84% 22%, rgba(219, 234, 254, 0.65) 0%, rgba(219, 234, 254, 0) 48%),
+        linear-gradient(180deg, #9CCAEF 0%, #CEE5F8 48%, #EAF3FC 100%) !important;
     background-size: cover !important;
     background-position: center bottom !important;
     background-repeat: no-repeat !important;

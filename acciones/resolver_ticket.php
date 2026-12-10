@@ -5,26 +5,11 @@ registrarManejadoresGlobales();
 iniciarSesionSegura();
 exigirSesion();
 exigirPost('La actualización de atención del ticket solo acepta solicitudes seguras (POST).');
-
-if (!validarCsrf()) {
-    guardarFlashError(
-        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
-        'validacion',
-        'Sesión de formulario expirada',
-        'Validación'
-    );
-    header('Location: ../panel.php#modulo-tecnico');
-    exit;
-}
+exigirCsrfORedirigir('../panel.php#modulo-tecnico');
 
 $roles = obtenerRolesSesion();
 if (!$roles['es_admin'] && !$roles['es_supervisor'] && !$roles['es_tecnico']) {
-    guardarFlashError(
-        'Acceso denegado. No tienes permisos para atender tickets.',
-        '403',
-        'Acceso restringido',
-        'Error 403 · Permisos'
-    );
+    guardarFlashError('Acceso denegado. No tienes permisos para atender tickets.', '403', 'Acceso restringido', 'Error 403 · Permisos');
     header('Location: ../panel.php');
     exit;
 }
@@ -37,12 +22,7 @@ $idEstado    = (int)($_POST['id_estado'] ?? 3);
 $idUsuario   = (int)$_SESSION['usuario_id'];
 
 if ($idTicket <= 0 || $diagnostico === '' || $solucion === '') {
-    guardarFlashError(
-        'Completa el diagnóstico técnico y la solución aplicada antes de guardar.',
-        'validacion',
-        'Campos incompletos',
-        'Validación'
-    );
+    guardarFlashError('Completa el diagnóstico técnico y la solución aplicada antes de guardar.', 'validacion', 'Campos incompletos', 'Validación');
     header('Location: ../panel.php#modulo-tecnico');
     exit;
 }
@@ -74,12 +54,7 @@ try {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            guardarFlashError(
-                'Solo puedes actualizar tickets asignados a tu usuario.',
-                '403',
-                'Acceso restringido',
-                'Error 403 · Permisos'
-            );
+            guardarFlashError('Solo puedes actualizar tickets asignados a tu usuario.', '403', 'Acceso restringido', 'Error 403 · Permisos');
             header('Location: ../panel.php#modulo-tecnico');
             exit;
         }
@@ -96,12 +71,7 @@ try {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
-            guardarFlashError(
-                'Solo el Supervisor o Administrador puede pasar un ticket a estado Cerrado.',
-                '403',
-                'Acceso restringido',
-                'Error 403 · Permisos'
-            );
+            guardarFlashError('Solo el Supervisor o Administrador puede pasar un ticket a estado Cerrado.', '403', 'Acceso restringido', 'Error 403 · Permisos');
             header('Location: ../panel.php#modulo-tecnico');
             exit;
         }
@@ -159,51 +129,18 @@ try {
         $pdo->rollBack();
     }
     guardarFlashError($e->getMessage(), 'validacion', 'Transición o datos no válidos', 'Validación');
-} catch (PDOException $e) {
-    if ($pdo instanceof PDO && $pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-    registrarError('acciones/resolver_ticket', $e);
-    if (esErrorConexionBd($e)) {
-        guardarFlashError(
-            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
-            'bd',
-            'Sin conexión con la base de datos MySQL',
-            'Error 503 · Base de Datos'
-        );
-    } else {
-        guardarFlashError(
-            mensajeErrorPdo(
-                $e,
-                'No se pudo guardar la atención del ticket.',
-                'Ya existe un registro duplicado para el diagnóstico de este ticket.',
-                'El estado o ticket seleccionado ya no es válido.'
-            ),
-            'validacion',
-            'No se pudo guardar la atención',
-            'Validación'
-        );
-    }
 } catch (Throwable $e) {
     if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    registrarError('acciones/resolver_ticket', $e);
-    if (esErrorConexionBd($e)) {
-        guardarFlashError(
-            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
-            'bd',
-            'Sin conexión con la base de datos MySQL',
-            'Error 503 · Base de Datos'
-        );
-    } else {
-        guardarFlashError(
-            'Ocurrió un error interno al guardar la atención del ticket. Intenta nuevamente en unos minutos.',
-            'servidor',
-            'Ocurrió un error interno en el servidor',
-            'Error HTTP 500'
-        );
-    }
+    registrarYGuardarErrorAccion(
+        $e,
+        'acciones/resolver_ticket',
+        'Ocurrió un error interno al guardar la atención del ticket. Intenta nuevamente en unos minutos.',
+        'No se pudo guardar la atención',
+        'Ya existe un registro duplicado para el diagnóstico de este ticket.',
+        'El estado o ticket seleccionado ya no es válido.'
+    );
 }
 
 header('Location: ../panel.php#modulo-tecnico');

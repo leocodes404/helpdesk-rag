@@ -4,17 +4,7 @@ require_once __DIR__ . '/../includes/seguridad.php';
 registrarManejadoresGlobales();
 iniciarSesionSegura();
 exigirPost('El cierre de sesión debe ejecutarse de forma segura desde el botón Cerrar sesión del panel.');
-
-if (!validarCsrf()) {
-    guardarFlashError(
-        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta cerrar sesión nuevamente.',
-        'validacion',
-        'Sesión de formulario expirada',
-        'Validación'
-    );
-    header('Location: ../panel.php');
-    exit;
-}
+exigirCsrfORedirigir('../panel.php', 'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta cerrar sesión nuevamente.');
 
 $_SESSION = [];
 

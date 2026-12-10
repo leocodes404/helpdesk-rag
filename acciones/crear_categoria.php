@@ -5,29 +5,8 @@ registrarManejadoresGlobales();
 iniciarSesionSegura();
 exigirSesion();
 exigirPost('La administración de catálogos solo acepta solicitudes seguras (POST) desde el panel.');
-
-$roles = obtenerRolesSesion();
-if (!$roles['es_admin']) {
-    guardarFlashError(
-        'Acceso denegado. Solo el Administrador puede modificar catálogos.',
-        '403',
-        'Acceso restringido',
-        'Error 403 · Permisos'
-    );
-    header('Location: ../panel.php');
-    exit;
-}
-
-if (!validarCsrf()) {
-    guardarFlashError(
-        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
-        'validacion',
-        'Sesión de formulario expirada',
-        'Validación'
-    );
-    header('Location: ../panel.php#modulo-catalogos');
-    exit;
-}
+exigirRolAdminORedirigir('Acceso denegado. Solo el Administrador puede modificar catálogos.');
+exigirCsrfORedirigir('../panel.php#modulo-catalogos');
 
 $nombre      = trim((string)($_POST['nombre_categoria'] ?? ''));
 $descripcion = trim((string)($_POST['descripcion_categoria'] ?? ''));
@@ -64,45 +43,15 @@ try {
         ':descripcion' => $descripcion !== '' ? $descripcion : null,
     ]);
     $_SESSION['panel_exito'] = 'Categoría registrada correctamente.';
-} catch (PDOException $e) {
-    registrarError('acciones/crear_categoria', $e);
-    if (esErrorConexionBd($e)) {
-        guardarFlashError(
-            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
-            'bd',
-            'Sin conexión con la base de datos MySQL',
-            'Error 503 · Base de Datos'
-        );
-    } else {
-        guardarFlashError(
-            mensajeErrorPdo(
-                $e,
-                'No se pudo registrar la categoría. Verifica los datos e intenta nuevamente.',
-                'Ya existe una categoría registrada con esos datos.',
-                'El servicio asociado a la categoría ya no es válido.'
-            ),
-            'validacion',
-            'No se pudo registrar la categoría',
-            'Validación'
-        );
-    }
 } catch (Throwable $e) {
-    registrarError('acciones/crear_categoria', $e);
-    if (esErrorConexionBd($e)) {
-        guardarFlashError(
-            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
-            'bd',
-            'Sin conexión con la base de datos MySQL',
-            'Error 503 · Base de Datos'
-        );
-    } else {
-        guardarFlashError(
-            'Ocurrió un error interno al registrar la categoría. Intenta nuevamente.',
-            'servidor',
-            'Ocurrió un error interno en el servidor',
-            'Error HTTP 500'
-        );
-    }
+    registrarYGuardarErrorAccion(
+        $e,
+        'acciones/crear_categoria',
+        'Ocurrió un error interno al registrar la categoría. Intenta nuevamente.',
+        'No se pudo registrar la categoría',
+        'Ya existe una categoría registrada con esos datos.',
+        'El servicio asociado a la categoría ya no es válido.'
+    );
 }
 
 header('Location: ../panel.php#modulo-catalogos');

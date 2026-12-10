@@ -1,5 +1,5 @@
 <?php
-// panel.php - Panel de gestión operativa por roles (Versión 2.0.0 - Arquitectura Cliente-Servidor)
+// panel.php - Panel de gestión operativa por roles (Arquitectura Cliente-Servidor)
 require_once __DIR__ . '/includes/seguridad.php';
 require_once __DIR__ . '/includes/toto_error.php';
 registrarManejadoresGlobales();
@@ -33,16 +33,20 @@ $estados     = [];
 
 $pdo = obtenerConexion();
 
-// Catálogos dinámicos desde MySQL (11 tablas operativas)
-$servicios   = $pdo->query("SELECT id, nombre, descripcion, estado FROM Servicios ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
-$categorias  = $pdo->query(
-    "SELECT c.id, c.id_servicios, c.nombre, c.descripcion, s.nombre AS servicio_nombre
-     FROM Categorias c
-     INNER JOIN Servicios s ON c.id_servicios = s.id
-     ORDER BY c.id ASC"
-)->fetchAll(PDO::FETCH_ASSOC);
-$prioridades = $pdo->query("SELECT id, nivel, tiempoResolucionHoras, color FROM Prioridades ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
-$estados     = $pdo->query("SELECT id, nombre FROM Estados ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+// Catálogos dinámicos desde MySQL cargados únicamente para los roles que los utilizan
+if ($esAdmin || $esSupervisor) {
+    $servicios   = $pdo->query("SELECT id, nombre, descripcion, estado FROM Servicios ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+    $categorias  = $pdo->query(
+        "SELECT c.id, c.id_servicios, c.nombre, c.descripcion, s.nombre AS servicio_nombre
+         FROM Categorias c
+         INNER JOIN Servicios s ON c.id_servicios = s.id
+         ORDER BY c.id ASC"
+    )->fetchAll(PDO::FETCH_ASSOC);
+    $prioridades = $pdo->query("SELECT id, nivel, tiempoResolucionHoras, color FROM Prioridades ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+    $estados     = $pdo->query("SELECT id, nombre FROM Estados ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+} elseif ($esTecnico) {
+    $estados     = $pdo->query("SELECT id, nombre FROM Estados ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+}
 
 if ($esAdmin || $esSupervisor) {
     $tickets = $pdo->query(
@@ -167,7 +171,7 @@ foreach ($tickets as $t) {
     $est = strtolower(trim((string)($t['estado'] ?? '')));
     if (in_array($est, ['registrado', 'abierto', 'pendiente'], true)) {
         $abiertos++;
-    } elseif (in_array($est, ['en atencion', 'en atención', 'en proceso', 'asignado', 'en espera de usuario'], true)) {
+    } elseif (in_array($est, ['en atencion', 'en atención', 'en proceso'], true)) {
         $enProceso++;
     } elseif (in_array($est, ['resuelto', 'cerrado'], true)) {
         $resueltos++;
@@ -218,7 +222,7 @@ $claseEstadoBadge = static function (string $estado): string {
     if (in_array($norm, ['registrado', 'abierto', 'pendiente'], true)) {
         return 'badge-estado--abierto';
     }
-    if (in_array($norm, ['en atencion', 'en atención', 'en proceso', 'asignado', 'en espera de usuario'], true)) {
+    if (in_array($norm, ['en atencion', 'en atención', 'en proceso'], true)) {
         return 'badge-estado--proceso';
     }
     return 'badge-estado--resuelto';
@@ -487,7 +491,7 @@ $renderPrincipal = static function (array $cfg) use (
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e(obtenerTokenCsrf()) ?>">
-    <title>Panel de Gestión - HelpDesk (v2.0.0)</title>
+    <title>Panel de Gestión - HelpDesk</title>
     <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
 
     <script>
