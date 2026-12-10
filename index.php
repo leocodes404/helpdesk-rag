@@ -24,7 +24,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
 
     <!-- Sistema Global de Temas y Estilos de la Landing -->
     <link rel="stylesheet" href="assets/css/theme.css?v=20261208d">
-    <link rel="stylesheet" href="assets/css/landing.css?v=20261208i">
+    <link rel="stylesheet" href="assets/css/landing.css?v=20261209k">
 </head>
 <body class="landing-body landing-single-screen" id="top">
 
@@ -80,12 +80,168 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
             <div class="rs-hero-banner-overlay" aria-hidden="true"></div>
             <div class="rs-hero-banner-fade" aria-hidden="true"></div>
 
-            <!-- Robot persistente en ambos temas (direccional por slide) -->
-            <div class="rs-dark-robot-layer" aria-hidden="true">
-                <div class="rs-dark-robot-glow"></div>
-                <img src="assets/img/robot-completo.png" alt="" aria-hidden="true" class="rs-dark-robot-img rs-robot-pose--front">
-                <img src="assets/img/robot-izquierda.png" alt="" aria-hidden="true" class="rs-dark-robot-img rs-robot-pose--left">
-                <img src="assets/img/robot-derecha.png" alt="" aria-hidden="true" class="rs-dark-robot-img rs-robot-pose--right">
+            <!-- Escena natural viva sobre el fondo del robot (césped mecido por el viento + hojas en Light y Dark) -->
+            <div class="rs-living-grass" aria-hidden="true">
+                <!-- Césped izquierdo-centro de la colina (detrás del carrusel) -->
+                <svg class="rs-grass-cluster rs-grass-center" viewBox="0 0 520 210" fill="none" preserveAspectRatio="xMidYMax meet">
+                    <!-- Capa posterior (más oscura, movimiento lento) -->
+                    <g class="rs-sway rs-sway-slow" style="transform-origin: 110px 210px;">
+                        <path class="g-dark" d="M78 212 C74 176, 62 146, 46 122 C66 142, 82 168, 92 212 Z"/>
+                        <path class="g-dark" d="M108 212 C108 168, 102 132, 92 104 C112 132, 122 168, 124 212 Z"/>
+                        <path class="g-dark" d="M138 212 C142 174, 152 140, 166 112 C158 148, 154 178, 152 212 Z"/>
+                    </g>
+                    <g class="rs-sway rs-sway-med" style="transform-origin: 270px 210px;">
+                        <path class="g-dark" d="M222 212 C214 166, 198 124, 178 90 C206 118, 226 160, 238 212 Z"/>
+                        <path class="g-dark" d="M262 212 C258 158, 248 112, 234 74 C262 110, 274 156, 278 212 Z"/>
+                        <path class="g-dark" d="M302 212 C308 162, 320 118, 340 84 C328 126, 322 168, 318 212 Z"/>
+                        <path class="g-dark" d="M342 212 C352 168, 368 130, 392 98 C374 136, 364 172, 358 212 Z"/>
+                    </g>
+                    <g class="rs-sway rs-sway-slow" style="transform-origin: 430px 210px;">
+                        <path class="g-dark" d="M398 212 C394 164, 384 122, 368 88 C394 120, 408 162, 414 212 Z"/>
+                        <path class="g-dark" d="M442 212 C448 162, 464 118, 488 84 C470 124, 462 166, 458 212 Z"/>
+                    </g>
+
+                    <!-- Capa intermedia (verde oliva medio + tallos de flores) -->
+                    <g class="rs-sway rs-sway-breeze" style="transform-origin: 155px 210px;">
+                        <path class="g-mid" d="M96 212 C88 176, 74 146, 56 124 C80 144, 98 172, 110 212 Z"/>
+                        <path class="g-mid" d="M134 212 C132 168, 126 130, 118 96 C138 128, 148 166, 150 212 Z"/>
+                        <path class="g-mid" d="M168 212 C174 168, 188 132, 206 102 C194 140, 186 174, 184 212 Z"/>
+                        <!-- Flor silvestre 1 -->
+                        <path class="g-stem" d="M154 212 C152 174, 148 144, 140 118"/>
+                        <g class="g-flower" transform="translate(140 116)">
+                            <circle cx="0" cy="-4.5" r="3.4" class="g-petal"/>
+                            <circle cx="4.3" cy="-1.2" r="3.4" class="g-petal"/>
+                            <circle cx="2.6" cy="3.8" r="3.4" class="g-petal"/>
+                            <circle cx="-2.6" cy="3.8" r="3.4" class="g-petal"/>
+                            <circle cx="-4.3" cy="-1.2" r="3.4" class="g-petal"/>
+                            <circle cx="0" cy="0" r="2.4" class="g-core"/>
+                        </g>
+                    </g>
+                    <g class="rs-sway rs-sway-gust" style="transform-origin: 315px 210px;">
+                        <path class="g-mid" d="M242 212 C232 164, 214 120, 192 84 C222 116, 244 158, 258 212 Z"/>
+                        <path class="g-mid" d="M286 212 C284 154, 276 104, 264 62 C290 102, 302 152, 304 212 Z"/>
+                        <path class="g-mid" d="M326 212 C334 158, 350 112, 372 74 C356 118, 346 162, 342 212 Z"/>
+                        <path class="g-mid" d="M370 212 C382 166, 400 126, 424 92 C404 132, 392 170, 386 212 Z"/>
+                        <!-- Flor silvestre 2 -->
+                        <path class="g-stem" d="M312 212 C316 168, 326 130, 342 98"/>
+                        <g class="g-flower" transform="translate(342 96)">
+                            <circle cx="0" cy="-5" r="3.8" class="g-petal"/>
+                            <circle cx="4.8" cy="-1.4" r="3.8" class="g-petal"/>
+                            <circle cx="2.9" cy="4.1" r="3.8" class="g-petal"/>
+                            <circle cx="-2.9" cy="4.1" r="3.8" class="g-petal"/>
+                            <circle cx="-4.8" cy="-1.4" r="3.8" class="g-petal"/>
+                            <circle cx="0" cy="0" r="2.6" class="g-core"/>
+                        </g>
+                    </g>
+
+                    <!-- Capa frontal iluminada (briznas altas ágiles) -->
+                    <g class="rs-sway rs-sway-gust-alt" style="transform-origin: 250px 210px;">
+                        <path class="g-light" d="M188 212 C180 174, 166 142, 148 116 C174 140, 192 172, 202 212 Z"/>
+                        <path class="g-light" d="M268 212 C264 164, 252 122, 236 86 C264 120, 278 162, 282 212 Z"/>
+                        <path class="g-tip" d="M352 212 C360 168, 376 130, 398 98 C382 136, 372 172, 368 212 Z"/>
+                        <path class="g-light" d="M424 212 C432 174, 448 140, 470 112 C452 146, 442 178, 438 212 Z"/>
+                        <!-- Flor silvestre 3 -->
+                        <path class="g-stem" d="M412 212 C408 176, 400 148, 390 124"/>
+                        <g class="g-flower" transform="translate(390 122)">
+                            <circle cx="0" cy="-4" r="3.1" class="g-petal"/>
+                            <circle cx="3.8" cy="-1.1" r="3.1" class="g-petal"/>
+                            <circle cx="2.3" cy="3.3" r="3.1" class="g-petal"/>
+                            <circle cx="-2.3" cy="3.3" r="3.1" class="g-petal"/>
+                            <circle cx="-3.8" cy="-1.1" r="3.1" class="g-petal"/>
+                            <circle cx="0" cy="0" r="2.1" class="g-core"/>
+                        </g>
+                    </g>
+                </svg>
+
+                <!-- Borde bajo del césped frente a la roca del robot -->
+                <svg class="rs-grass-cluster rs-grass-front-right" viewBox="0 0 360 140" fill="none" preserveAspectRatio="xMidYMax meet">
+                    <g class="rs-sway rs-sway-med" style="transform-origin: 120px 140px;">
+                        <path class="g-dark" d="M34 142 C28 112, 18 86, 6 64 C24 84, 38 110, 46 142 Z"/>
+                        <path class="g-mid" d="M68 142 C66 106, 60 76, 52 50 C70 76, 80 106, 82 142 Z"/>
+                        <path class="g-light" d="M104 142 C110 108, 122 80, 138 56 C126 86, 118 112, 116 142 Z"/>
+                        <path class="g-dark" d="M148 142 C144 110, 136 82, 124 58 C144 82, 156 108, 162 142 Z"/>
+                    </g>
+                    <g class="rs-sway rs-sway-gust" style="transform-origin: 255px 140px;">
+                        <path class="g-mid" d="M196 142 C192 104, 184 72, 172 44 C196 72, 208 104, 212 142 Z"/>
+                        <path class="g-light" d="M238 142 C244 102, 258 68, 276 40 C262 76, 254 108, 252 142 Z"/>
+                        <path class="g-dark" d="M282 142 C288 108, 302 78, 320 54 C306 86, 298 112, 296 142 Z"/>
+                        <path class="g-tip" d="M318 142 C326 112, 340 86, 356 64 C342 92, 334 116, 332 142 Z"/>
+                    </g>
+                </svg>
+
+                <!-- Césped alto de la ladera derecha (junto al robot) -->
+                <svg class="rs-grass-cluster rs-grass-right" viewBox="0 0 420 340" fill="none" preserveAspectRatio="xMaxYMax meet">
+                    <!-- Fondo oscuro -->
+                    <g class="rs-sway rs-sway-slow" style="transform-origin: 270px 340px;">
+                        <path class="g-dark" d="M174 342 C164 274, 146 212, 118 158 C156 206, 180 268, 194 342 Z"/>
+                        <path class="g-dark" d="M226 342 C220 264, 206 196, 184 134 C222 192, 240 260, 246 342 Z"/>
+                        <path class="g-dark" d="M280 342 C284 256, 294 182, 310 112 C302 186, 298 260, 298 342 Z"/>
+                        <path class="g-dark" d="M336 342 C346 250, 362 168, 386 92 C368 172, 358 254, 354 342 Z"/>
+                        <path class="g-dark" d="M382 342 C392 252, 404 172, 418 104 C408 178, 402 256, 398 342 Z"/>
+                    </g>
+
+                    <!-- Capa media exuberante -->
+                    <g class="rs-sway rs-sway-breeze" style="transform-origin: 310px 340px;">
+                        <path class="g-mid" d="M142 342 C130 286, 110 236, 82 194 C118 232, 144 282, 160 342 Z"/>
+                        <path class="g-mid" d="M202 342 C194 270, 178 206, 154 148 C192 202, 214 266, 222 342 Z"/>
+                        <path class="g-mid" d="M256 342 C256 258, 250 184, 240 116 C266 182, 276 256, 276 342 Z"/>
+                        <path class="g-mid" d="M312 342 C320 256, 336 178, 360 106 C344 182, 334 258, 330 342 Z"/>
+                        <path class="g-mid" d="M364 342 C376 244, 394 156, 418 76 C398 162, 386 248, 382 342 Z"/>
+                        <!-- Espiga / flor derecha -->
+                        <path class="g-stem" d="M294 342 C292 276, 286 218, 274 166"/>
+                        <g class="g-flower" transform="translate(274 164)">
+                            <circle cx="0" cy="-4.5" r="3.4" class="g-petal"/>
+                            <circle cx="4.3" cy="-1.2" r="3.4" class="g-petal"/>
+                            <circle cx="2.6" cy="3.8" r="3.4" class="g-petal"/>
+                            <circle cx="-2.6" cy="3.8" r="3.4" class="g-petal"/>
+                            <circle cx="-4.3" cy="-1.2" r="3.4" class="g-petal"/>
+                            <circle cx="0" cy="0" r="2.3" class="g-core"/>
+                        </g>
+                    </g>
+
+                    <!-- Capa frontal luminosa con ráfagas rápidas -->
+                    <g class="rs-sway rs-sway-gust" style="transform-origin: 340px 340px;">
+                        <path class="g-light" d="M182 342 C170 282, 150 228, 124 182 C160 224, 184 278, 198 342 Z"/>
+                        <path class="g-tip" d="M244 342 C238 272, 226 210, 208 154 C240 206, 256 268, 262 342 Z"/>
+                        <path class="g-light" d="M298 342 C304 268, 318 200, 340 138 C326 204, 318 270, 314 342 Z"/>
+                        <path class="g-tip" d="M348 342 C360 258, 380 182, 408 114 C386 188, 374 262, 368 342 Z"/>
+                        <path class="g-light" d="M392 342 C402 276, 412 216, 422 162 C414 220, 408 278, 404 342 Z"/>
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Hojas ilustradas movidas por la brisa (Light & Dark Mode) + luciérnagas sutiles nocturnas -->
+            <div class="rs-ambient-wind" aria-hidden="true">
+                <svg class="rs-leaf-defs" width="0" height="0" aria-hidden="true">
+                    <defs>
+                        <symbol id="rs-leaf-a" viewBox="0 0 32 18">
+                            <path d="M2 12 C9 2, 22 1, 30 6 C23 15, 11 17, 2 12 Z" fill="currentColor" stroke="var(--leaf-outline)" stroke-width="1.35" stroke-linejoin="round"/>
+                            <path d="M4 11.5 C12 9.5, 20 7.8, 27.5 6.4" stroke="var(--leaf-vein)" stroke-width="1" stroke-linecap="round" fill="none"/>
+                        </symbol>
+                        <symbol id="rs-leaf-b" viewBox="0 0 28 20">
+                            <path d="M2 15 C6 4, 18 1, 26 4 C23 14, 12 19, 2 15 Z" fill="currentColor" stroke="var(--leaf-outline)" stroke-width="1.35" stroke-linejoin="round"/>
+                            <path d="M4 14 C11 11, 18 8, 24 5" stroke="var(--leaf-vein)" stroke-width="1" stroke-linecap="round" fill="none"/>
+                        </symbol>
+                    </defs>
+                </svg>
+                <span class="rs-wind-leaf l1"><svg viewBox="0 0 32 18"><use href="#rs-leaf-a"/></svg></span>
+                <span class="rs-wind-leaf l2"><svg viewBox="0 0 28 20"><use href="#rs-leaf-b"/></svg></span>
+                <span class="rs-wind-leaf l3"><svg viewBox="0 0 32 18"><use href="#rs-leaf-a"/></svg></span>
+                <span class="rs-wind-leaf l4"><svg viewBox="0 0 28 20"><use href="#rs-leaf-b"/></svg></span>
+                <span class="rs-wind-leaf l5"><svg viewBox="0 0 32 18"><use href="#rs-leaf-a"/></svg></span>
+                <span class="rs-wind-leaf l6"><svg viewBox="0 0 28 20"><use href="#rs-leaf-b"/></svg></span>
+                <span class="rs-wind-leaf l7"><svg viewBox="0 0 32 18"><use href="#rs-leaf-a"/></svg></span>
+                <span class="rs-wind-leaf l8"><svg viewBox="0 0 28 20"><use href="#rs-leaf-b"/></svg></span>
+                <span class="rs-wind-leaf l9"><svg viewBox="0 0 32 18"><use href="#rs-leaf-a"/></svg></span>
+                <span class="rs-wind-leaf l10"><svg viewBox="0 0 28 20"><use href="#rs-leaf-b"/></svg></span>
+                <span class="rs-wind-leaf l11"><svg viewBox="0 0 32 18"><use href="#rs-leaf-a"/></svg></span>
+                <span class="rs-wind-leaf l12"><svg viewBox="0 0 28 20"><use href="#rs-leaf-b"/></svg></span>
+                <i class="rs-night-firefly f1"></i>
+                <i class="rs-night-firefly f2"></i>
+                <i class="rs-night-firefly f3"></i>
+                <i class="rs-night-firefly f4"></i>
+                <i class="rs-night-firefly f5"></i>
+                <i class="rs-night-firefly f6"></i>
             </div>
 
             <div class="rs-container rs-hero-banner-inner rs-stage-inner">
