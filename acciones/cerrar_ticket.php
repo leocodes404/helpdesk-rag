@@ -5,11 +5,26 @@ registrarManejadoresGlobales();
 iniciarSesionSegura();
 exigirSesion();
 exigirPost('El cierre definitivo de tickets solo acepta solicitudes seguras (POST).');
-exigirCsrfORedirigir('../panel.php#modulo-supervisor');
+
+if (!validarCsrf()) {
+    guardarFlashError(
+        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
+        'validacion',
+        'Sesión de formulario expirada',
+        'Validación'
+    );
+    header('Location: ../panel.php#modulo-supervisor');
+    exit;
+}
 
 $roles = obtenerRolesSesion();
 if (!$roles['es_admin'] && !$roles['es_supervisor']) {
-    guardarFlashError('Solo el Supervisor o Administrador puede cerrar definitivamente un ticket.', '403', 'Acceso restringido', 'Error 403 · Permisos');
+    guardarFlashError(
+        'Solo el Supervisor o Administrador puede cerrar definitivamente un ticket.',
+        '403',
+        'Acceso restringido',
+        'Error 403 · Permisos'
+    );
     header('Location: ../panel.php');
     exit;
 }
@@ -67,16 +82,46 @@ try {
         $pdo->rollBack();
     }
     guardarFlashError($e->getMessage(), 'validacion', 'No se pudo cerrar el ticket', 'Validación');
+} catch (PDOException $e) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    registrarError('acciones/cerrar_ticket', $e);
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            mensajeErrorPdo($e, 'No se pudo cerrar el ticket.'),
+            'validacion',
+            'No se pudo cerrar el ticket',
+            'Validación'
+        );
+    }
 } catch (Throwable $e) {
     if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    registrarYGuardarErrorAccion(
-        $e,
-        'acciones/cerrar_ticket',
-        'Ocurrió un error interno al cerrar el ticket. Intenta nuevamente en unos minutos.',
-        'No se pudo cerrar el ticket'
-    );
+    registrarError('acciones/cerrar_ticket', $e);
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            'Ocurrió un error interno al cerrar el ticket. Intenta nuevamente en unos minutos.',
+            'servidor',
+            'Ocurrió un error interno en el servidor',
+            'Error HTTP 500'
+        );
+    }
 }
 
 header('Location: ../panel.php#modulo-supervisor');

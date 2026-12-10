@@ -5,11 +5,26 @@ registrarManejadoresGlobales();
 iniciarSesionSegura();
 exigirSesion();
 exigirPost('La asignación de tickets solo acepta solicitudes seguras (POST) desde el panel.');
-exigirCsrfORedirigir('../panel.php#modulo-supervisor');
+
+if (!validarCsrf()) {
+    guardarFlashError(
+        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
+        'validacion',
+        'Sesión de formulario expirada',
+        'Validación'
+    );
+    header('Location: ../panel.php#modulo-supervisor');
+    exit;
+}
 
 $roles = obtenerRolesSesion();
 if (!$roles['es_admin'] && !$roles['es_supervisor']) {
-    guardarFlashError('Acceso denegado. No tienes permisos para asignar tickets.', '403', 'Acceso restringido', 'Error 403 · Permisos');
+    guardarFlashError(
+        'Acceso denegado. No tienes permisos para asignar tickets.',
+        '403',
+        'Acceso restringido',
+        'Error 403 · Permisos'
+    );
     header('Location: ../panel.php');
     exit;
 }
@@ -19,7 +34,12 @@ $idTecnico   = (int)($_POST['id_tecnico'] ?? 0);
 $idPrioridad = (int)($_POST['id_prioridad'] ?? 0);
 
 if ($idTicket <= 0 || $idTecnico <= 0 || $idPrioridad <= 0) {
-    guardarFlashError('Selecciona un ticket, técnico y prioridad válidos.', 'validacion', 'Datos incompletos', 'Validación');
+    guardarFlashError(
+        'Selecciona un ticket, técnico y prioridad válidos.',
+        'validacion',
+        'Datos incompletos',
+        'Validación'
+    );
     header('Location: ../panel.php#modulo-supervisor');
     exit;
 }
@@ -94,18 +114,51 @@ try {
         $pdo->rollBack();
     }
     guardarFlashError($e->getMessage(), 'validacion', 'No se pudo asignar el ticket', 'Validación');
+} catch (PDOException $e) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    registrarError('acciones/asignar_ticket', $e);
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            mensajeErrorPdo(
+                $e,
+                'No se pudo completar la asignación del ticket.',
+                'Ya existe un conflicto al asignar el ticket.',
+                'El técnico o nivel de prioridad seleccionado ya no es válido.'
+            ),
+            'validacion',
+            'No se pudo asignar el ticket',
+            'Validación'
+        );
+    }
 } catch (Throwable $e) {
     if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    registrarYGuardarErrorAccion(
-        $e,
-        'acciones/asignar_ticket',
-        'Ocurrió un error interno al asignar el ticket. Intenta nuevamente en unos minutos.',
-        'No se pudo asignar el ticket',
-        'Ya existe un conflicto al asignar el ticket.',
-        'El técnico o nivel de prioridad seleccionado ya no es válido.'
-    );
+    registrarError('acciones/asignar_ticket', $e);
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+    } else {
+        guardarFlashError(
+            'Ocurrió un error interno al asignar el ticket. Intenta nuevamente en unos minutos.',
+            'servidor',
+            'Ocurrió un error interno en el servidor',
+            'Error HTTP 500'
+        );
+    }
 }
 
 header('Location: ../panel.php#modulo-supervisor');

@@ -1,5 +1,5 @@
 <?php
-// index.php - Landing Page Pública (Arquitectura Cliente-Servidor)
+// index.php - Landing Page Pública (Versión 2.0.0 - Arquitectura Cliente-Servidor)
 require_once __DIR__ . '/includes/seguridad.php';
 registrarManejadoresGlobales();
 iniciarSesionSegura();
@@ -10,7 +10,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HelpDesk - Gestión de Tickets y Soporte TI</title>
+    <title>HelpDesk - Gestión de Tickets y Soporte TI (v2.0.0)</title>
     <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
 
     <!-- Script Anti-FOUC para prevenir parpadeo de tema -->
@@ -525,7 +525,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                     <section class="rs-hero-slide" data-slide="5" data-anim="pulse-stagger" aria-label="Respaldo tecnológico" aria-hidden="true" inert>
                         <div class="rs-slide-panel rs-slide-compact-panel">
                             <div class="rs-slide-head">
-                                <span class="rs-badge rs-badge-brand">ARQUITECTURA CLIENTE-SERVIDOR</span>
+                                <span class="rs-badge rs-badge-brand">ARQUITECTURA SÓLIDA · V2.0.0</span>
                                 <h2>Respaldo tecnológico del sistema</h2>
                                 <p>Construido con estándares limpios de arquitectura Cliente-Servidor para rapidez, seguridad e integridad.</p>
                             </div>
