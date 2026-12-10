@@ -242,3 +242,59 @@ html.theme-transitioning .login-card {
     display: block;
     color: #38BDF8;
 }
+
+/* ====================================================================
+   Base Global Responsive (sin afectar escritorio >= 1024px)
+   ==================================================================== */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+.table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1023px) {
+    main,
+    section,
+    article,
+    aside,
+    header,
+    footer,
+    [class*="grid"] > *,
+    [class*="layout"] > *,
+    [class*="row"] > * {
+        min-width: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="range"]),
+    select,
+    textarea {
+        font-size: 16px;
+    }
+
+    button:not(.robot-speech-close):not(.popover-ayuda-cerrar):not(.panel-alerta-cerrar):not(.toto-modal-cerrar-x):not(.toto-speech-close):not(.auth-password-toggle):not(.theme-toggle-btn):not(.rs-emoji-bubble):not(.rs-carousel-arrow),
+    .rs-btn,
+    .btn-google,
+    .btn-blanco-secundario,
+    .btn-wizard-prev,
+    .auth-submit-btn,
+    .auth-secondary-btn,
+    .btn-primario,
+    .btn-secundario {
+        min-height: 44px;
+    }
+}

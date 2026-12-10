@@ -3004,3 +3004,598 @@ button {
     min-height: calc(100vh - var(--panel-topbar-h) - 48px);
     padding-bottom: 32px;
 }
+
+/* ==========================================================================
+   RESPONSIVE PANEL ERP (Tablets <= 1023px, Móviles <= 768px, <= 640px y <= 480px)
+   No modifica escritorio (>= 1024px)
+   ========================================================================== */
+.tabla-contenedor,
+.table-responsive {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.tabla-scroll-hint {
+    display: none;
+}
+
+@media (max-width: 1023px) {
+    body.erp-layout,
+    .area-principal,
+    .contenedor-modulos,
+    .vista-modulo,
+    .principal-dashboard-grid,
+    .principal-dashboard-grid > *,
+    .principal-resumen-card,
+    .principal-panel-lateral,
+    .panel-lateral-card,
+    .lista-recientes,
+    .item-reciente,
+    .item-reciente-info,
+    .prio-barras-lista,
+    .prio-barra-item,
+    .prio-barra-track,
+    .barra-distribucion {
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .area-principal {
+        width: 100%;
+        overflow-x: clip;
+    }
+
+    .tarjetas-metricas {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .tarjetas-metricas .tarjeta {
+        flex: none !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+    }
+
+    .principal-dashboard-grid,
+    .espacio-trabajo-tecnico,
+    .catalogo-layout {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+        width: 100%;
+    }
+
+    .catalogo-visual-panel {
+        padding: 18px 16px;
+    }
+
+    .catalogo-mascot-svg {
+        max-width: 150px;
+        height: auto;
+    }
+
+    .filtros-auditoria-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media (max-width: 768px) {
+    body.erp-layout,
+    .area-principal,
+    .contenedor-modulos,
+    .vista-modulo {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: clip;
+    }
+
+    /* Header compacto en exactamente 2 filas (Fila 1: menú + tema/avatar; Fila 2: buscador 100%) */
+    .cabecera-erp {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: grid !important;
+        grid-template-columns: auto 1fr !important;
+        grid-template-rows: auto auto !important;
+        align-items: center !important;
+        gap: 8px 10px !important;
+        padding: 8px 12px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .cabecera-izq {
+        display: contents !important;
+    }
+
+    .btn-menu-movil {
+        grid-column: 1;
+        grid-row: 1;
+        display: inline-flex !important;
+        width: 40px;
+        height: 40px;
+        min-height: 40px !important;
+        flex-shrink: 0;
+    }
+
+    .cabecera-contexto {
+        display: none !important;
+    }
+
+    .cabecera-der {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
+        display: inline-flex !important;
+        align-items: center;
+        gap: 8px !important;
+        margin: 0 !important;
+        min-width: 0;
+    }
+
+    .datos-sesion {
+        padding: 3px;
+        gap: 0;
+    }
+
+    .datos-sesion span#nombre-usuario {
+        display: none !important;
+    }
+
+    .buscador-rapido {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .buscador-rapido form {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        padding: 3px 4px 3px 12px;
+        gap: 6px;
+    }
+
+    .buscador-rapido input {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        font-size: 16px !important;
+        min-height: 36px;
+    }
+
+    .buscador-rapido button {
+        flex-shrink: 0 !important;
+        min-height: 36px !important;
+        padding: 0 12px !important;
+        white-space: nowrap;
+    }
+
+    /* Contenedor principal con márgenes simétricos y despeje inferior para el botón flotante de TOTO */
+    .contenedor-modulos {
+        padding: 14px 12px 108px !important;
+        width: 100%;
+    }
+
+    #modulo-principal {
+        min-height: auto;
+        padding-bottom: 12px;
+    }
+
+    .modulo-header-centrado {
+        margin-bottom: 16px;
+    }
+
+    .modulo-header-centrado h2 {
+        font-size: clamp(1.25rem, 5.2vw, 1.6rem);
+    }
+
+    /* Tarjetas del Dashboard simétricas y sin recorte derecho */
+    .principal-resumen-card,
+    .panel-lateral-card,
+    .columna-detalle-ticket,
+    .columna-asistente-rag,
+    .modulo-construccion-card {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        padding: 16px 14px !important;
+    }
+
+    .principal-resumen-top {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .principal-resumen-top > div {
+        min-width: 0;
+        flex: 1 1 180px;
+    }
+
+    .principal-resumen-top .btn-secundario {
+        max-width: 100%;
+        white-space: nowrap;
+        min-height: 40px;
+        padding: 8px 12px;
+        font-size: 0.84rem;
+    }
+
+    .barra-distribucion {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .leyenda-distribucion {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px 12px !important;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .leyenda-distribucion > span {
+        white-space: nowrap;
+        font-size: 0.8rem;
+    }
+
+    .item-reciente {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 8px !important;
+        padding: 12px !important;
+    }
+
+    .item-reciente:hover {
+        transform: none;
+    }
+
+    .item-reciente-info {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .item-reciente-top-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+    }
+
+    .item-reciente-titulo {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        line-height: 1.38;
+        max-width: 100%;
+    }
+
+    .item-reciente-sub {
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        font-size: 0.78rem;
+    }
+
+    .prio-barra-head {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .prio-barra-track {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .accesos-rapidos-grid {
+        grid-template-columns: 1fr !important;
+        gap: 8px !important;
+        width: 100%;
+    }
+
+    .btn-acceso-rapido {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+        min-height: 44px;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .principal-footer-links {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        width: 100%;
+        margin-top: 18px;
+    }
+
+    .principal-footer-links a {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box;
+        min-height: 44px;
+        justify-content: center;
+        text-align: center;
+    }
+
+    /* Filtros, pestañas, tablas y formularios */
+    .barra-filtros-tabla {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+        height: auto !important;
+        min-height: 0 !important;
+        align-self: start;
+        padding: 12px !important;
+    }
+
+    .chips-filtro {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+        width: 100%;
+        max-width: 100%;
+        overflow: visible !important;
+        padding-bottom: 0 !important;
+    }
+
+    .chips-filtro .chip-filtro {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        min-height: 36px !important;
+        padding: 6px 12px !important;
+        font-size: 0.8rem !important;
+    }
+
+    .catalogo-tabs {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+        gap: 8px;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    .catalogo-tabs::-webkit-scrollbar {
+        display: none;
+    }
+
+    .catalogo-tabs button {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        min-height: 40px;
+    }
+
+    /* Resetear flex-basis: 300px heredado del modo horizontal para evitar vacío de 300px debajo del contador */
+    .buscador-tabla-wrap {
+        flex: 0 0 auto !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 6px !important;
+    }
+
+    .input-filtro-tabla {
+        width: 100% !important;
+        font-size: 16px !important;
+        min-height: 42px !important;
+    }
+
+    .contador-filas {
+        align-self: flex-end;
+        line-height: 1.2;
+        font-size: 0.78rem;
+    }
+
+    .tabla-scroll-hint {
+        display: block;
+        margin: 0 0 8px;
+        text-align: center;
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: var(--panel-text-muted);
+        letter-spacing: 0.01em;
+    }
+
+    .tabla-contenedor,
+    .table-responsive {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        border-radius: 14px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(36, 86, 184, 0.35) transparent;
+    }
+
+    .tabla-contenedor::-webkit-scrollbar,
+    .table-responsive::-webkit-scrollbar {
+        height: 6px;
+    }
+
+    .tabla-contenedor::-webkit-scrollbar-track,
+    .table-responsive::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .tabla-contenedor::-webkit-scrollbar-thumb,
+    .table-responsive::-webkit-scrollbar-thumb {
+        background: rgba(36, 86, 184, 0.35);
+        border-radius: 999px;
+    }
+
+    .tabla-datos {
+        min-width: 640px;
+    }
+
+    .tabla-datos tbody tr {
+        height: auto !important;
+        min-height: 0 !important;
+    }
+
+    .tabla-datos th,
+    .tabla-datos td {
+        padding: 10px 12px !important;
+        font-size: 0.84rem;
+        line-height: 1.35;
+        vertical-align: middle;
+    }
+
+    .tabla-datos td button,
+    .tabla-datos td .btn-tabla-accion,
+    .tabla-datos td .btn-secundario {
+        min-height: 36px !important;
+        padding: 6px 11px !important;
+        font-size: 0.8rem !important;
+        white-space: nowrap;
+    }
+
+    .meta-asignacion-grid,
+    .ticket-meta-grid,
+    .solucion-previa-grid,
+    .filtros-auditoria-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
+
+    .paso-acciones-top,
+    .ticket-detalle-cabecera,
+    .catalogo-lista-head {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 10px !important;
+    }
+
+    .contenedor-modulos form input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+    .contenedor-modulos form select,
+    .contenedor-modulos form textarea {
+        font-size: 16px !important;
+        width: 100%;
+        min-height: 44px;
+    }
+
+    .contenedor-modulos form button[type="submit"],
+    .filtros-auditoria-grid button,
+    .paso-acciones-top button {
+        min-height: 44px;
+        width: 100%;
+        justify-content: center;
+    }
+
+    dialog#modal-busqueda {
+        width: min(92vw, 480px);
+        max-width: 92vw;
+        max-height: 88dvh;
+    }
+
+    .toto-widget {
+        right: 14px !important;
+        bottom: 14px !important;
+    }
+
+    .toto-popover {
+        width: min(88vw, 310px);
+    }
+}
+
+/* KPI compactas en 2 columnas para celulares estándar (330px–640px) */
+@media (max-width: 640px) {
+    .tarjetas-metricas {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 12px !important;
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 18px;
+    }
+
+    .tarjetas-metricas .tarjeta {
+        padding: 16px 12px 14px !important;
+        gap: 6px !important;
+        border-radius: 16px;
+    }
+
+    .tarjetas-metricas .tarjeta-icono {
+        width: 36px;
+        height: 36px;
+    }
+
+    .tarjetas-metricas .tarjeta h3 {
+        font-size: 0.82rem;
+        line-height: 1.25;
+    }
+
+    .tarjetas-metricas .tarjeta .cifra {
+        font-size: 1.55rem;
+    }
+
+    .tarjetas-metricas .tarjeta-meta {
+        font-size: 0.72rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .mini-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+    }
+
+    .toto-widget {
+        right: 14px !important;
+        bottom: 14px !important;
+    }
+
+    .toto-fab {
+        width: 50px !important;
+        height: 50px !important;
+        min-height: 50px !important;
+    }
+
+    .toto-fab img {
+        width: 34px !important;
+        height: 34px !important;
+    }
+}
+
+@media (max-width: 329px) {
+    .tarjetas-metricas,
+    .mini-kpi-grid {
+        grid-template-columns: 1fr !important;
+    }
+}

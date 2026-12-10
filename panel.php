@@ -242,6 +242,7 @@ $renderFiltroTabla = static function (string $tbodyId, string $placeholder): voi
             <span class="contador-filas">0 de 0</span>
         </div>
     </div>
+    <p class="tabla-scroll-hint" aria-hidden="true">← Desliza la tabla para ver más columnas →</p>
     <?php
 };
 
@@ -1821,6 +1822,8 @@ $renderPrincipal = static function (array $cfg) use (
                             </div>
                         </div>
 
+                        <p class="tabla-scroll-hint" aria-hidden="true">← Desliza la tabla para ver más columnas →</p>
+
                         <div class="tabla-contenedor">
                             <table class="tabla-datos">
                                 <thead>
@@ -2054,6 +2057,8 @@ $renderPrincipal = static function (array $cfg) use (
                             <button type="button" class="btn-secundario" id="btn-limpiar-auditoria">Limpiar</button>
                         </form>
                     </div>
+
+                    <p class="tabla-scroll-hint" aria-hidden="true">← Desliza la tabla para ver más columnas →</p>
 
                     <div class="tabla-contenedor">
                         <table class="tabla-datos">

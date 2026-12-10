@@ -4,6 +4,47 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+    // Menú móvil hamburguesa de la barra superior (<= 768px)
+    const mobileNavBtn = document.getElementById('rs-mobile-nav-btn');
+    const primaryNav = document.getElementById('rs-primary-nav');
+    if (mobileNavBtn && primaryNav) {
+        const setMobileNav = (open) => {
+            primaryNav.classList.toggle('is-open', open);
+            mobileNavBtn.classList.toggle('is-open', open);
+            mobileNavBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            mobileNavBtn.setAttribute('aria-label', open ? 'Cerrar menú de navegación' : 'Abrir menú de navegación');
+        };
+
+        mobileNavBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setMobileNav(!primaryNav.classList.contains('is-open'));
+        });
+
+        primaryNav.querySelectorAll('a').forEach((link) => {
+            link.addEventListener('click', () => setMobileNav(false));
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!primaryNav.classList.contains('is-open')) return;
+            if (!primaryNav.contains(e.target) && !mobileNavBtn.contains(e.target)) {
+                setMobileNav(false);
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && primaryNav.classList.contains('is-open')) {
+                setMobileNav(false);
+                mobileNavBtn.focus();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768 && primaryNav.classList.contains('is-open')) {
+                setMobileNav(false);
+            }
+        });
+    }
+
     const stageRoot = document.getElementById('rs-stage-root');
     const bubbleCarousel = document.getElementById('rs-bubble-carousel');
     const prevBtn = document.getElementById('rs-carousel-prev');
@@ -176,9 +217,24 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Navegación por rueda del mouse con antirrebote de 700 ms
+        // Navegación por rueda del mouse (respeta siempre el scroll vertical interno de tarjetas/slides)
         window.addEventListener('wheel', (e) => {
             if (e.ctrlKey || e.metaKey) return;
+
+            const scrollEl = e.target && e.target.closest
+                ? e.target.closest('.rs-slide-panel, .rs-hero-slide')
+                : slides[activeIdx];
+
+            if (scrollEl && scrollEl.scrollHeight > scrollEl.clientHeight + 2) {
+                const puedeBajar = e.deltaY > 0 && (scrollEl.scrollTop + scrollEl.clientHeight < scrollEl.scrollHeight - 2);
+                const puedeSubir = e.deltaY < 0 && scrollEl.scrollTop > 2;
+                if (puedeBajar || puedeSubir) {
+                    return;
+                }
+            }
+
+            if (window.innerWidth <= 768) return;
+
             const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
             if (Math.abs(delta) < 12) return;
 
@@ -194,20 +250,25 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }, { passive: false });
 
-        // Deslizamiento táctil horizontal en el escenario
+        // Deslizamiento táctil estrictamente horizontal (sin interferir con el scroll vertical)
         let touchStartX = null;
+        let touchStartY = null;
         viewport.addEventListener('touchstart', (e) => {
             if (e.touches && e.touches.length === 1) {
                 touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
             }
         }, { passive: true });
 
         viewport.addEventListener('touchend', (e) => {
-            if (touchStartX === null || !e.changedTouches || !e.changedTouches.length) return;
-            const deltaX = e.changedTouches[0].clientX - touchStartX;
+            if (touchStartX === null || touchStartY === null || !e.changedTouches || !e.changedTouches.length) return;
+            const dx = e.changedTouches[0].clientX - touchStartX;
+            const dy = e.changedTouches[0].clientY - touchStartY;
             touchStartX = null;
-            if (Math.abs(deltaX) > 48) {
-                if (deltaX < 0) {
+            touchStartY = null;
+
+            if (Math.abs(dx) > Math.abs(dy) * 1.5 && Math.abs(dx) > 50) {
+                if (dx < 0) {
                     goToSlide(activeIdx + 1, 'right');
                 } else {
                     goToSlide(activeIdx - 1, 'left');

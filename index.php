@@ -38,7 +38,19 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                 </a>
             </div>
 
-            <nav class="rs-topbar-right" aria-label="Navegación principal">
+            <button type="button" class="rs-mobile-nav-toggle" id="rs-mobile-nav-btn" aria-label="Abrir menú de navegación" aria-expanded="false" aria-controls="rs-primary-nav">
+                <svg class="rs-menu-icon-open" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+                <svg class="rs-menu-icon-close" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+
+            <nav class="rs-topbar-right" id="rs-primary-nav" aria-label="Navegación principal">
                 <div class="rs-navbar-actions">
                     <button type="button" class="theme-toggle-btn rs-theme-btn" aria-label="Cambiar tema claro u oscuro" aria-pressed="false" title="Cambiar tema claro u oscuro">
                         <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

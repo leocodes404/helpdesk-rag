@@ -580,3 +580,92 @@
     filter: grayscale(0.25);
     font-variant-numeric: tabular-nums;
 }
+
+/* ================= RESPONSIVE MODALES Y HERO TOTO ================= */
+@media (max-width: 768px) {
+    .toto-modal-overlay {
+        padding: 14px;
+    }
+
+    .toto-error-modal {
+        --toto-tamano: 124px;
+        width: min(92vw, 420px);
+        max-width: 92vw;
+        max-height: 90dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 24px 20px 22px;
+        gap: 10px;
+    }
+
+    .toto-modal-btn-primario {
+        min-height: 44px;
+        width: 100%;
+    }
+
+    .toto-error-hero {
+        --toto-tamano: 165px;
+        width: 100%;
+        max-width: 100%;
+        padding: 28px 20px 30px;
+        border-radius: 20px;
+    }
+
+    .toto-error-hero .toto-error-titulo {
+        font-size: clamp(1.22rem, 5vw, 1.48rem);
+    }
+
+    .toto-error-hero .toto-error-acciones {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+
+    .toto-error-hero .toto-error-acciones .btn-google,
+    .toto-error-hero .toto-error-acciones .btn-blanco-secundario {
+        width: 100%;
+        min-width: 0;
+        min-height: 44px;
+    }
+
+    .toto-error-inline {
+        --toto-tamano: 126px;
+        padding: 20px 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .toto-error-modal {
+        --toto-tamano: 112px;
+        padding: 22px 16px 18px;
+    }
+
+    .toto-error-titulo {
+        font-size: 1.12rem;
+    }
+
+    .toto-error-mensaje {
+        font-size: 0.9rem;
+    }
+
+    .toto-bloqueo-pill {
+        font-size: 0.82rem;
+        padding: 8px 12px;
+        margin-bottom: 14px;
+    }
+
+    .toto-error-hero {
+        --toto-tamano: 150px;
+        padding: 24px 16px 26px;
+    }
+}
+
+@media (max-height: 660px) {
+    .toto-error-modal {
+        --toto-tamano: 104px;
+        max-height: 92dvh;
+        overflow-y: auto;
+        padding: 18px 18px 16px;
+        gap: 8px;
+    }
+}

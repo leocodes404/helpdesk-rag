@@ -4001,3 +4001,213 @@ body.pagina-publica .seguimiento-card {
     border-color: rgba(34, 211, 238, 0.48);
     box-shadow: 0 8px 24px rgba(59, 91, 219, 0.38);
 }
+
+/* ==========================================================================
+   RESPONSIVE VISTAS PÚBLICAS (ticket.php, confirmacion.php, seguimiento.php)
+   No modifica escritorio (>= 1024px)
+   ========================================================================== */
+@media (max-width: 992px) {
+    body.pagina-publica .contenedor-publico,
+    body.pagina-publica .contenedor-seguimiento {
+        max-width: 100%;
+        padding-left: 16px;
+        padding-right: 16px;
+        overflow-x: clip;
+    }
+
+    .seguimiento-card,
+    .ticket-card-layout {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    body.pagina-publica {
+        background-attachment: scroll !important;
+        overflow-x: clip;
+    }
+
+    .seguimiento-topbar-inner {
+        padding: 0 14px;
+        gap: 10px;
+    }
+
+    .seguimiento-topbar .topbar-brand-lg img {
+        height: 44px !important;
+        max-width: 175px;
+        object-fit: contain;
+    }
+
+    body.pagina-publica .contenedor-publico,
+    body.pagina-publica .contenedor-seguimiento {
+        padding: 16px 14px 36px;
+    }
+
+    .seguimiento-card,
+    .ticket-card-layout {
+        display: flex !important;
+        flex-direction: column !important;
+        grid-template-columns: 1fr !important;
+        padding: 20px 18px 24px !important;
+        gap: 18px !important;
+        border-radius: 20px !important;
+    }
+
+    .seguimiento-card .uiverse-back-btn,
+    .seguimiento-card .card-back-arrow {
+        position: static !important;
+        align-self: flex-start;
+        margin-bottom: 4px;
+    }
+
+    .seguimiento-visual-panel {
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 6px 0 !important;
+    }
+
+    .seguimiento-visual-panel .robot-svg {
+        width: 145px !important;
+        max-width: 48vw;
+        height: auto !important;
+    }
+
+    .seguimiento-form-panel {
+        width: 100% !important;
+        padding: 0 !important;
+    }
+
+    .seguimiento-card-title {
+        font-size: clamp(1.35rem, 5.4vw, 1.7rem) !important;
+        text-align: center;
+    }
+
+    .ticket-card-subtitle {
+        text-align: center;
+    }
+
+    .form-ticket-interna .grupo-input input,
+    .form-ticket-interna .grupo-input select,
+    .form-ticket-interna .grupo-input textarea,
+    .form-consulta-interna .grupo-input input {
+        font-size: 16px !important;
+        min-height: 44px;
+        width: 100%;
+    }
+
+    .pagina-publica .btn-google,
+    .pagina-publica .btn-blanco-secundario,
+    .pagina-publica .btn-wizard-prev {
+        min-height: 44px;
+        height: auto;
+        padding: 11px 16px;
+    }
+
+    .seguimiento-acciones-secundarias,
+    .ticket-step-actions {
+        display: flex !important;
+        flex-direction: column !important;
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+        width: 100%;
+    }
+
+    .seguimiento-acciones-secundarias a,
+    .ticket-step-actions button {
+        width: 100% !important;
+        text-align: center;
+        justify-content: center;
+    }
+
+    /* Resultado de seguimiento público y comprobante sin recortes */
+    .resultado-seguimiento-card,
+    .caja-resultado {
+        padding: 20px 16px !important;
+        border-radius: 20px !important;
+        max-width: 100%;
+    }
+
+    .resultado-header-row {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        gap: 10px !important;
+    }
+
+    .resultado-header-row h2,
+    .seg-codigo-valor,
+    .confirmacion-codigo-valor,
+    .resultado-meta-val,
+    .seg-descripcion-texto,
+    .resultado-comentario-texto,
+    .confirmacion-detalle {
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+
+    .seg-estado-valor {
+        align-self: flex-start;
+        white-space: normal;
+        max-width: 100%;
+    }
+
+    .resultado-meta-grid {
+        grid-template-columns: 1fr !important;
+        gap: 10px !important;
+    }
+
+    .resultado-meta-item {
+        padding: 12px 14px;
+        min-width: 0;
+    }
+
+    .confirmacion-codigo-caja {
+        padding: 14px 12px;
+        width: 100%;
+    }
+
+    .confirmacion-codigo-valor {
+        font-size: clamp(1.35rem, 6vw, 1.8rem);
+    }
+
+    .ayuda-flotante-wrapper {
+        right: 14px;
+        bottom: 14px;
+    }
+
+    .popover-ayuda {
+        width: min(88vw, 310px);
+        right: 0;
+    }
+}
+
+@media (max-width: 480px) {
+    .seguimiento-topbar .topbar-brand-lg img {
+        height: 36px !important;
+        max-width: 148px;
+    }
+
+    .seguimiento-topbar .theme-toggle-btn.theme-pill-switch {
+        min-width: 112px;
+        font-size: 0.75rem;
+    }
+
+    .seguimiento-card,
+    .ticket-card-layout {
+        padding: 16px 14px 20px !important;
+    }
+
+    .seguimiento-card .uiverse-back-btn {
+        width: 176px;
+        height: 44px;
+        font-size: 0.88rem;
+    }
+
+    .seguimiento-visual-panel .robot-svg {
+        width: 124px !important;
+    }
+
+    .form-consulta-interna label {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+}
