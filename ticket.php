@@ -17,7 +17,7 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registro de Ticket - HelpDesk</title>
-    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars(asset_url('assets/img/LogoHelpDesk.png'), ENT_QUOTES, 'UTF-8') ?>">
 
     <script>
         (function() {
@@ -27,9 +27,9 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
         })();
     </script>
 
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261208g">
-    <link rel="stylesheet" href="assets/css/estilos.css?v=20261209f">
-    <link rel="stylesheet" href="assets/css/toto-errores.css?v=20261209a">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/theme.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/estilos.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/toto-errores.css'), ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="pagina-publica">
     <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -46,8 +46,8 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <header class="seguimiento-topbar">
         <div class="seguimiento-topbar-inner">
             <a href="index.php" class="topbar-brand topbar-brand-lg" title="HelpDesk">
-                <img src="assets/img/LogoTitulo.png" alt="HelpDesk" class="logo-light">
-                <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk" class="logo-dark">
+                <img src="<?= htmlspecialchars(asset_url('assets/img/LogoTitulo.png'), ENT_QUOTES, 'UTF-8') ?>" alt="HelpDesk" class="logo-light">
+                <img src="<?= htmlspecialchars(asset_url('assets/img/LogoTitulo-dark.png'), ENT_QUOTES, 'UTF-8') ?>" alt="HelpDesk" class="logo-dark">
             </a>
 
             <button type="button" class="theme-toggle-btn theme-pill-switch" aria-label="Cambiar tema claro u oscuro" aria-pressed="false" title="Cambiar tema">
@@ -224,7 +224,7 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
         </div>
     </main>
 
-    <script src="assets/js/theme.js?v=20261204b"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/theme.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 
     <div class="ayuda-flotante-wrapper">
         <div id="popover-ayuda-ticket" class="popover-ayuda oculto" role="dialog" aria-label="Ayuda para registrar ticket">
@@ -236,7 +236,7 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
             <p>Describe el problema con claridad y, si lo deseas, adjunta una captura o PDF (máximo <strong>5 MB</strong>).</p>
         </div>
         <button type="button" id="btn-ayuda-ticket" class="btn-ayuda-flotante" aria-label="Ayuda sobre registro de ticket" aria-expanded="false" title="¿Necesitas ayuda?">
-            <img src="assets/img/ayuda-bot.png" alt="Ayuda HelpDesk">
+            <img src="<?= htmlspecialchars(asset_url('assets/img/ayuda-bot.png'), ENT_QUOTES, 'UTF-8') ?>" alt="Ayuda HelpDesk">
         </button>
     </div>
 
@@ -454,7 +454,7 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
             });
         })();
     </script>
-    <script src="assets/js/robot-hint.js?v=20261204a"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/robot-hint.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
     <script>
         if (window.initRobotIdleHint) {
             window.initRobotIdleHint({
@@ -476,6 +476,6 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
         ) ?>
     <?php endif; ?>
 
-    <script src="assets/js/toto-errores.js?v=20261209a"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/toto-errores.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 </html>

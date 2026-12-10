@@ -28,7 +28,9 @@ helpdesk-rag/
 │   ├── env.php                                # Carga de variables desde el archivo .env
 │   └── conexion.php                           # Conexión a MySQL mediante PDO
 ├── includes/
-│   └── seguridad.php                          # Funciones compartidas de sesión, validación y escape
+│   ├── seguridad.php                          # Funciones compartidas de sesión, validación y escape
+│   ├── toto_error.php                         # Componente reutilizable de mensajes de error con TOTO
+│   └── rate_limit_login.php                   # Control de intentos de acceso con bloqueo progresivo
 ├── acciones/
 │   ├── autenticar.php                         # Procesa el inicio de sesión
 │   ├── registrar_usuario.php                  # Procesa el registro público de solicitantes

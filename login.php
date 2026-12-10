@@ -60,7 +60,7 @@ $tiempoBloqueoInicial = $bloqueoSegundos > 0
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Acceso al Sistema - HelpDesk</title>
-    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars(asset_url('assets/img/LogoHelpDesk.png'), ENT_QUOTES, 'UTF-8') ?>">
 
     <script>
         (function() {
@@ -70,15 +70,15 @@ $tiempoBloqueoInicial = $bloqueoSegundos > 0
         })();
     </script>
 
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
-    <link rel="stylesheet" href="assets/css/auth.css?v=20261204g">
-    <link rel="stylesheet" href="assets/css/toto-errores.css?v=20261209b">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/theme.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/auth.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/toto-errores.css'), ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="auth-page">
 
     <div class="bg-stage" aria-hidden="true">
         <div class="bg-parallax" id="bgParallax">
-            <img src="assets/img/IA.png" alt="Robot de soporte técnico con ticket" class="bg-img" id="artImg" />
+            <img src="<?= htmlspecialchars(asset_url('assets/img/IA.png'), ENT_QUOTES, 'UTF-8') ?>" alt="Robot de soporte técnico con ticket" class="bg-img" id="artImg" />
         </div>
         <div class="bg-scrim"></div>
         <div class="bg-sunbeam"></div>
@@ -330,9 +330,9 @@ $tiempoBloqueoInicial = $bloqueoSegundos > 0
         ) ?>
     <?php endif; ?>
 
-    <script src="assets/js/theme.js?v=20261204b"></script>
-    <script src="assets/js/login-bg.js?v=20261204c"></script>
-    <script src="assets/js/auth.js?v=20261204b"></script>
-    <script src="assets/js/toto-errores.js?v=20261209b"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/theme.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/login-bg.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/auth.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/toto-errores.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 </html>

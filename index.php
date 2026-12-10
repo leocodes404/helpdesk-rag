@@ -1,5 +1,5 @@
 <?php
-// index.php - Landing Page Pública (Versión 2.0.0 - Arquitectura Cliente-Servidor)
+// index.php - Landing Page Pública (Arquitectura Cliente-Servidor)
 require_once __DIR__ . '/includes/seguridad.php';
 registrarManejadoresGlobales();
 iniciarSesionSegura();
@@ -10,8 +10,8 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HelpDesk - Gestión de Tickets y Soporte TI (v2.0.0)</title>
-    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
+    <title>HelpDesk - Gestión de Tickets y Soporte TI</title>
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars(asset_url('assets/img/LogoHelpDesk.png'), ENT_QUOTES, 'UTF-8') ?>">
 
     <!-- Script Anti-FOUC para prevenir parpadeo de tema -->
     <script>
@@ -23,8 +23,8 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
     </script>
 
     <!-- Sistema Global de Temas y Estilos de la Landing -->
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261208d">
-    <link rel="stylesheet" href="assets/css/landing.css?v=20261209k">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/theme.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/landing.css'), ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="landing-body landing-single-screen" id="top">
 
@@ -33,8 +33,8 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
         <div class="rs-topbar-grid">
             <div class="rs-topbar-left">
                 <a href="index.php" class="rs-brand-titulo" title="HelpDesk RAG">
-                    <img src="assets/img/LogoTitulo.png" alt="HelpDesk RAG" class="logo-light">
-                    <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk RAG" class="logo-dark">
+                    <img src="<?= htmlspecialchars(asset_url('assets/img/LogoTitulo.png'), ENT_QUOTES, 'UTF-8') ?>" alt="HelpDesk RAG" class="logo-light">
+                    <img src="<?= htmlspecialchars(asset_url('assets/img/LogoTitulo-dark.png'), ENT_QUOTES, 'UTF-8') ?>" alt="HelpDesk RAG" class="logo-dark">
                 </a>
             </div>
 
@@ -252,7 +252,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                         <div class="rs-hero-steam-grid">
                             <div class="rs-hero-steam-left">
                                 <div class="rs-hero-brand-row">
-                                    <img src="assets/img/LogoHelpDesk.png" alt="Logo HelpDesk RAG" class="rs-hero-logo-img">
+                                    <img src="<?= htmlspecialchars(asset_url('assets/img/LogoHelpDesk.png'), ENT_QUOTES, 'UTF-8') ?>" alt="Logo HelpDesk RAG" class="rs-hero-logo-img">
                                     <span class="rs-hero-brand-name">HelpDesk <span class="rs-brand-rag">RAG</span></span>
                                 </div>
 
@@ -411,7 +411,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                                         </div>
                                         <h3 class="rs-rag-ticket-title">Asistente IA — Módulo en construcción</h3>
                                         <p class="rs-rag-quote">
-                                            "En esta versión 2.0.0 (Cliente-Servidor) operan al 100 % el registro, triaje, resolución técnica, catálogos, usuarios y auditoría. La asistencia inteligente se integrará en la siguiente fase."
+                                            "En esta entrega Cliente-Servidor operan al 100 % el registro, triaje, resolución técnica, catálogos, usuarios y auditoría. La asistencia inteligente se integrará en la siguiente fase."
                                         </p>
 
                                         <div class="rs-rag-section-label">Alcance planificado</div>
@@ -525,7 +525,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
                     <section class="rs-hero-slide" data-slide="5" data-anim="pulse-stagger" aria-label="Respaldo tecnológico" aria-hidden="true" inert>
                         <div class="rs-slide-panel rs-slide-compact-panel">
                             <div class="rs-slide-head">
-                                <span class="rs-badge rs-badge-brand">ARQUITECTURA SÓLIDA · V2.0.0</span>
+                                <span class="rs-badge rs-badge-brand">ARQUITECTURA CLIENTE-SERVIDOR</span>
                                 <h2>Respaldo tecnológico del sistema</h2>
                                 <p>Construido con estándares limpios de arquitectura Cliente-Servidor para rapidez, seguridad e integridad.</p>
                             </div>
@@ -750,7 +750,7 @@ $sesionActiva = !empty($_SESSION['usuario_id']);
 
     <div class="rs-toast" id="rs-toast" role="status" aria-live="polite"></div>
 
-    <script src="assets/js/theme.js?v=20261204c"></script>
-    <script src="assets/js/landing.js?v=20261207b"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/theme.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/landing.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 </html>

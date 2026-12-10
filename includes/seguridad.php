@@ -493,6 +493,94 @@ function exigirPost(string $mensaje = 'Esta acción solo acepta solicitudes segu
 }
 
 /**
+ * Valida CSRF en una acción POST; si falla guarda alerta flash y redirige a la URL indicada.
+ */
+function exigirCsrfORedirigir(
+    string $urlDestino,
+    string $mensaje = 'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.'
+): void {
+    if (!validarCsrf()) {
+        guardarFlashError($mensaje, 'validacion', 'Sesión de formulario expirada', 'Validación');
+        header('Location: ' . $urlDestino);
+        exit;
+    }
+}
+
+/**
+ * Exige rol Administrador; de lo contrario guarda error 403 en sesión y redirige al panel.
+ */
+function exigirRolAdminORedirigir(
+    string $mensaje = 'Acceso denegado. Solo el Administrador puede realizar esta acción.',
+    string $urlDestino = '../panel.php'
+): void {
+    $roles = obtenerRolesSesion();
+    if (!$roles['es_admin']) {
+        guardarFlashError($mensaje, '403', 'Acceso restringido', 'Error 403 · Permisos');
+        header('Location: ' . $urlDestino);
+        exit;
+    }
+}
+
+/**
+ * Registra una excepción en error_log y guarda el flash de TOTO adecuado (bd, validacion PDO o servidor).
+ */
+function registrarYGuardarErrorAccion(
+    Throwable $e,
+    string $contexto,
+    string $mensajeFallback,
+    string $tituloValidacion = 'No se pudo completar la acción',
+    string $mensajeDuplicado = 'Ya existe un registro con esos datos.',
+    string $mensajeReferencia = 'La referencia seleccionada ya no es válida o está en uso.'
+): void {
+    registrarError($contexto, $e);
+
+    if (esErrorConexionBd($e)) {
+        guardarFlashError(
+            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
+            'bd',
+            'Sin conexión con la base de datos MySQL',
+            'Error 503 · Base de Datos'
+        );
+        return;
+    }
+
+    if ($e instanceof PDOException) {
+        guardarFlashError(
+            mensajeErrorPdo($e, $mensajeFallback, $mensajeDuplicado, $mensajeReferencia),
+            'validacion',
+            $tituloValidacion,
+            'Validación'
+        );
+        return;
+    }
+
+    guardarFlashError(
+        $mensajeFallback,
+        'servidor',
+        'Ocurrió un error interno en el servidor',
+        'Error HTTP 500'
+    );
+}
+
+/**
+ * Añade cache-busting automático (?v=<filemtime>) a un asset local si existe en disco.
+ */
+function asset_url(string $ruta): string {
+    $limpia       = ltrim(str_replace('\\', '/', $ruta), '/');
+    $rutaSinQuery = explode('?', $limpia, 2)[0];
+    $rutaCompleta = __DIR__ . '/../' . $rutaSinQuery;
+
+    if ($rutaSinQuery !== '' && is_file($rutaCompleta)) {
+        $mtime = @filemtime($rutaCompleta);
+        if ($mtime !== false) {
+            return $rutaSinQuery . '?v=' . $mtime;
+        }
+    }
+
+    return $ruta;
+}
+
+/**
  * Traduce códigos nativos de $_FILES['...']['error'] a mensajes claros para el usuario.
  */
 function mensajeErrorSubida(int $codigoError): string {

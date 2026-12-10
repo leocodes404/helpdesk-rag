@@ -1,4 +1,4 @@
-// assets/js/app.js - Interacciones del panel operativo (Versión 2.0.0 - Arquitectura Cliente-Servidor)
+// assets/js/app.js - Interacciones del panel operativo (Arquitectura Cliente-Servidor)
 document.addEventListener("DOMContentLoaded", () => {
     const enlaces = document.querySelectorAll(".menu-navegacion a");
     const vistas = document.querySelectorAll(".vista-modulo");
@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const clasificarEstado = (estadoRaw) => {
         const estado = normalizarTexto(estadoRaw);
         if (["registrado", "abierto", "pendiente"].includes(estado)) return "abierto";
-        if (["en atencion", "en proceso", "asignado", "en espera de usuario"].includes(estado)) return "proceso";
+        if (["en atencion", "en proceso"].includes(estado)) return "proceso";
         if (["resuelto", "cerrado"].includes(estado)) return "resuelto";
         return "otro";
     };

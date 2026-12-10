@@ -1,6 +1,6 @@
 /* ====================================================================
    HelpDesk RAG - Landing Page Stylesheet (Corporativo & Accesible WCAG)
-   Exclusivo para views/publico/index.php (Soporta Light & Dark Theme)
+   Exclusivo para index.php (Soporta Light & Dark Theme)
    ==================================================================== */
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
@@ -818,12 +818,12 @@ body.landing-body::after {
 }
 
 body.landing-body::before {
-    background-image: url('../img/fondo-landing-dia.jpg?v=20261209c');
+    background-image: url('../img/fondo-landing-dia.jpg?v=2.3.2');
     opacity: 1;
 }
 
 body.landing-body::after {
-    background-image: url('../img/fondo-landing-noche.jpg?v=20261209c');
+    background-image: url('../img/fondo-landing-noche.jpg?v=2.3.2');
     opacity: 0;
 }
 
@@ -3870,135 +3870,6 @@ html:has(body.landing-single-screen) {
     --rs-dock-clearance: calc(clamp(66px, 10.5vh, 92px) + clamp(10px, 1.6vh, 18px) + 12px);
 }
 
-/* Robot único (visible solo en vistas 0 y 7; oculto con fade-out en vistas 1..6) */
-@keyframes rsRobotIn {
-    from {
-        opacity: 0;
-        translate: 60px 0;
-    }
-    to {
-        opacity: 1;
-        translate: 0 0;
-    }
-}
-
-@keyframes rsRobotFloat {
-    50% {
-        translate: 0 -5px;
-    }
-}
-
-.rs-dark-robot-layer {
-    display: block;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 2;
-}
-
-.rs-dark-robot-glow {
-    position: absolute;
-    border-radius: 50%;
-    background: var(--robot-halo);
-    filter: blur(28px);
-    pointer-events: none;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
-}
-
-.rs-dark-robot-img {
-    position: absolute;
-    object-fit: contain;
-    pointer-events: none;
-    user-select: none;
-    filter: var(--robot-shadow);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
-}
-
-/* Vista 0 (Portada): robot grande anclado arriba-derecha, recortado por abajo y derecha */
-#rs-stage-root[data-active-slide="0"] .rs-dark-robot-img {
-    left: auto;
-    right: -4vw;
-    top: clamp(84px, 14vh, 130px);
-    bottom: auto;
-    width: min(37vw, 78vh);
-    height: auto;
-    aspect-ratio: 1500 / 2282;
-    transform: none;
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 0.3s ease, visibility 0s linear 0s;
-    animation: rsRobotIn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both,
-               rsRobotFloat 7s ease-in-out 1.3s infinite;
-}
-
-#rs-stage-root[data-active-slide="0"] .rs-dark-robot-glow {
-    left: auto;
-    right: 2vw;
-    top: clamp(110px, 18vh, 165px);
-    bottom: auto;
-    width: clamp(240px, 28vw, 420px);
-    height: clamp(240px, 34vh, 420px);
-    transform: none;
-    opacity: 0.45;
-    visibility: visible;
-    transition: opacity 0.35s ease, visibility 0s linear 0s;
-}
-
-/* Vista 7 (CTA final): robot centrado sobre el dock sin cubrir el CTA */
-#rs-stage-root[data-active-slide="7"] .rs-dark-robot-img {
-    left: 50%;
-    right: auto;
-    top: auto;
-    bottom: var(--rs-dock-clearance);
-    height: clamp(200px, 34%, 300px);
-    width: auto;
-    aspect-ratio: 1500 / 2282;
-    transform: translateX(-50%);
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 0.3s ease, visibility 0s linear 0s;
-    animation: rsRobotIn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both,
-               rsRobotFloat 7s ease-in-out 1.3s infinite;
-}
-
-#rs-stage-root[data-active-slide="7"] .rs-dark-robot-glow {
-    left: 50%;
-    right: auto;
-    top: auto;
-    bottom: calc(var(--rs-dock-clearance) + 28px);
-    width: 220px;
-    height: 190px;
-    transform: translateX(-50%);
-    opacity: 0.4;
-    visibility: visible;
-    transition: opacity 0.35s ease, visibility 0s linear 0s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .rs-dark-robot-img,
-    .rs-dark-robot-glow {
-        animation: none !important;
-        transition: none !important;
-    }
-
-    #rs-stage-root[data-active-slide="0"] .rs-dark-robot-img,
-    #rs-stage-root[data-active-slide="7"] .rs-dark-robot-img {
-        opacity: 1;
-        visibility: visible;
-    }
-
-    #rs-stage-root[data-active-slide="0"] .rs-dark-robot-glow,
-    #rs-stage-root[data-active-slide="7"] .rs-dark-robot-glow {
-        opacity: 0.4;
-        visibility: visible;
-    }
-}
-
 @media (max-width: 960px) {
     body.landing-single-screen {
         height: 100dvh;
@@ -4116,53 +3987,9 @@ html:has(body.landing-single-screen) {
         flex: 1 1 100%;
     }
 
-    /* Móvil (<= 820px): robot solo en vistas 0 y 7 */
+    /* Móvil (<= 820px): clearance sobre dock */
     #rs-stage-root {
         --rs-dock-clearance: calc(clamp(66px, 10.5vh, 92px) + 20px);
-    }
-
-    #rs-stage-root[data-active-slide="0"] .rs-dark-robot-img {
-        left: auto;
-        right: -6vw;
-        top: auto;
-        bottom: calc(var(--rs-dock-clearance) - 4%);
-        width: 44vw;
-        height: auto;
-        transform: none;
-    }
-
-    #rs-stage-root[data-active-slide="0"] .rs-dark-robot-glow {
-        left: auto;
-        right: -2vw;
-        top: auto;
-        bottom: var(--rs-dock-clearance);
-        width: 180px;
-        height: 180px;
-        transform: none;
-    }
-
-    #rs-stage-root[data-active-slide="7"] .rs-dark-robot-img {
-        left: 50%;
-        right: auto;
-        top: auto;
-        bottom: var(--rs-dock-clearance);
-        height: clamp(140px, 24%, 210px);
-        width: auto;
-        transform: translateX(-50%);
-    }
-
-    #rs-stage-root[data-active-slide="7"] .rs-dark-robot-glow {
-        width: 140px;
-        height: 140px;
-        bottom: var(--rs-dock-clearance);
-    }
-}
-
-/* En móviles angostos (<= 560px) ocultar el robot en vista 0 para no tapar los botones CTA */
-@media (max-width: 560px) {
-    #rs-stage-root[data-active-slide="0"] .rs-dark-robot-img,
-    #rs-stage-root[data-active-slide="0"] .rs-dark-robot-glow {
-        display: none;
     }
 }
 
@@ -4293,20 +4120,6 @@ html:has(body.landing-single-screen) {
 .rs-hero-slide[data-slide="0"] .rs-hero-card-sub,
 [data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-card-sub {
     color: var(--text-secondary);
-}
-
-/* --------------------------------------------------------------------------
-   Robot: Sombra de separación y halo radial (Light & Dark)
-   -------------------------------------------------------------------------- */
-.rs-dark-robot-img,
-[data-theme="dark"] .rs-dark-robot-img {
-    filter: var(--robot-shadow);
-}
-
-.rs-dark-robot-glow,
-[data-theme="dark"] .rs-dark-robot-glow {
-    background: var(--robot-halo);
-    filter: blur(28px);
 }
 
 /* --------------------------------------------------------------------------
@@ -4685,12 +4498,12 @@ body.landing-body::after {
    v14 · Fondo solo ciudad (sin robot) en vistas 1–7 de la landing
    ========================================================================== */
 body.landing-body:has(#rs-stage-root:not([data-active-slide="0"]))::before {
-    background-image: url('../img/fondo-ciudad-dia.jpg?v=20261209a');
+    background-image: url('../img/fondo-ciudad-dia.jpg?v=2.3.2');
     background-position: center bottom;
 }
 
 body.landing-body:has(#rs-stage-root:not([data-active-slide="0"]))::after {
-    background-image: url('../img/fondo-ciudad-noche.jpg?v=20261208i');
+    background-image: url('../img/fondo-ciudad-noche.jpg?v=2.3.2');
     background-position: center bottom;
 }
 

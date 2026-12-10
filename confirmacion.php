@@ -25,7 +25,7 @@ $errorMensaje  = (string)($flash['error'] ?? 'Ocurrió un error inesperado al pr
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $exito ? 'Ticket Registrado' : 'Error al Registrar' ?> - HelpDesk</title>
-    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars(asset_url('assets/img/LogoHelpDesk.png'), ENT_QUOTES, 'UTF-8') ?>">
 
     <script>
         (function() {
@@ -35,8 +35,8 @@ $errorMensaje  = (string)($flash['error'] ?? 'Ocurrió un error inesperado al pr
         })();
     </script>
 
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261204b">
-    <link rel="stylesheet" href="assets/css/estilos.css?v=20261208j">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/theme.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/estilos.css'), ENT_QUOTES, 'UTF-8') ?>">
 </head>
 <body class="pagina-publica">
     <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -47,8 +47,8 @@ $errorMensaje  = (string)($flash['error'] ?? 'Ocurrió un error inesperado al pr
     <header class="seguimiento-topbar">
         <div class="seguimiento-topbar-inner">
             <a href="index.php" class="topbar-brand topbar-brand-lg" title="HelpDesk">
-                <img src="assets/img/LogoTitulo.png" alt="HelpDesk" class="logo-light">
-                <img src="assets/img/LogoTitulo-dark.png" alt="HelpDesk" class="logo-dark">
+                <img src="<?= htmlspecialchars(asset_url('assets/img/LogoTitulo.png'), ENT_QUOTES, 'UTF-8') ?>" alt="HelpDesk" class="logo-light">
+                <img src="<?= htmlspecialchars(asset_url('assets/img/LogoTitulo-dark.png'), ENT_QUOTES, 'UTF-8') ?>" alt="HelpDesk" class="logo-dark">
             </a>
 
             <button type="button" class="theme-toggle-btn theme-pill-switch" aria-label="Cambiar tema claro u oscuro" aria-pressed="false" title="Cambiar tema">
@@ -190,7 +190,7 @@ $errorMensaje  = (string)($flash['error'] ?? 'Ocurrió un error inesperado al pr
         </div>
     </main>
 
-    <script src="assets/js/theme.js?v=20261204b"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/theme.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
     <?php if ($exito): ?>
     <script>
         (function() {

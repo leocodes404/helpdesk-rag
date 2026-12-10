@@ -5,29 +5,8 @@ registrarManejadoresGlobales();
 iniciarSesionSegura();
 exigirSesion();
 exigirPost('La gestión de usuarios solo acepta solicitudes seguras (POST) desde el panel.');
-
-$roles = obtenerRolesSesion();
-if (!$roles['es_admin']) {
-    guardarFlashError(
-        'Acceso denegado. Solo el Administrador puede gestionar usuarios.',
-        '403',
-        'Acceso restringido',
-        'Error 403 · Permisos'
-    );
-    header('Location: ../panel.php');
-    exit;
-}
-
-if (!validarCsrf()) {
-    guardarFlashError(
-        'Por seguridad, tu sesión de formulario expiró. Recarga la página e intenta nuevamente.',
-        'validacion',
-        'Sesión de formulario expirada',
-        'Validación'
-    );
-    header('Location: ../panel.php#modulo-usuarios');
-    exit;
-}
+exigirRolAdminORedirigir('Acceso denegado. Solo el Administrador puede gestionar usuarios.');
+exigirCsrfORedirigir('../panel.php#modulo-usuarios');
 
 $nombreCompleto = trim((string)($_POST['nombre_completo'] ?? ''));
 $correo         = strtolower(trim((string)($_POST['correo'] ?? '')));
@@ -93,45 +72,15 @@ try {
     ]);
 
     $_SESSION['panel_exito'] = 'Usuario registrado correctamente.';
-} catch (PDOException $e) {
-    registrarError('acciones/crear_usuario', $e);
-    if (esErrorConexionBd($e)) {
-        guardarFlashError(
-            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
-            'bd',
-            'Sin conexión con la base de datos MySQL',
-            'Error 503 · Base de Datos'
-        );
-    } else {
-        guardarFlashError(
-            mensajeErrorPdo(
-                $e,
-                'No se pudo registrar el usuario. Intenta nuevamente.',
-                'Ya existe un usuario registrado con ese correo electrónico.',
-                'El rol seleccionado ya no es válido en el sistema.'
-            ),
-            'validacion',
-            'No se pudo registrar el usuario',
-            'Validación'
-        );
-    }
 } catch (Throwable $e) {
-    registrarError('acciones/crear_usuario', $e);
-    if (esErrorConexionBd($e)) {
-        guardarFlashError(
-            'No se pudo conectar con la base de datos en este momento. Intenta nuevamente en unos minutos.',
-            'bd',
-            'Sin conexión con la base de datos MySQL',
-            'Error 503 · Base de Datos'
-        );
-    } else {
-        guardarFlashError(
-            'Ocurrió un error interno al registrar el usuario. Intenta nuevamente en unos minutos.',
-            'servidor',
-            'Ocurrió un error interno en el servidor',
-            'Error HTTP 500'
-        );
-    }
+    registrarYGuardarErrorAccion(
+        $e,
+        'acciones/crear_usuario',
+        'Ocurrió un error interno al registrar el usuario. Intenta nuevamente en unos minutos.',
+        'No se pudo registrar el usuario',
+        'Ya existe un usuario registrado con ese correo electrónico.',
+        'El rol seleccionado ya no es válido en el sistema.'
+    );
 }
 
 header('Location: ../panel.php#modulo-usuarios');

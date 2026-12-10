@@ -1,5 +1,5 @@
 <?php
-// panel.php - Panel de gestión operativa por roles (Versión 2.0.0 - Arquitectura Cliente-Servidor)
+// panel.php - Panel de gestión operativa por roles (Arquitectura Cliente-Servidor)
 require_once __DIR__ . '/includes/seguridad.php';
 require_once __DIR__ . '/includes/toto_error.php';
 registrarManejadoresGlobales();
@@ -33,16 +33,20 @@ $estados     = [];
 
 $pdo = obtenerConexion();
 
-// Catálogos dinámicos desde MySQL (11 tablas operativas)
-$servicios   = $pdo->query("SELECT id, nombre, descripcion, estado FROM Servicios ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
-$categorias  = $pdo->query(
-    "SELECT c.id, c.id_servicios, c.nombre, c.descripcion, s.nombre AS servicio_nombre
-     FROM Categorias c
-     INNER JOIN Servicios s ON c.id_servicios = s.id
-     ORDER BY c.id ASC"
-)->fetchAll(PDO::FETCH_ASSOC);
-$prioridades = $pdo->query("SELECT id, nivel, tiempoResolucionHoras, color FROM Prioridades ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
-$estados     = $pdo->query("SELECT id, nombre FROM Estados ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+// Catálogos dinámicos desde MySQL cargados únicamente para los roles que los utilizan
+if ($esAdmin || $esSupervisor) {
+    $servicios   = $pdo->query("SELECT id, nombre, descripcion, estado FROM Servicios ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+    $categorias  = $pdo->query(
+        "SELECT c.id, c.id_servicios, c.nombre, c.descripcion, s.nombre AS servicio_nombre
+         FROM Categorias c
+         INNER JOIN Servicios s ON c.id_servicios = s.id
+         ORDER BY c.id ASC"
+    )->fetchAll(PDO::FETCH_ASSOC);
+    $prioridades = $pdo->query("SELECT id, nivel, tiempoResolucionHoras, color FROM Prioridades ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+    $estados     = $pdo->query("SELECT id, nombre FROM Estados ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+} elseif ($esTecnico) {
+    $estados     = $pdo->query("SELECT id, nombre FROM Estados ORDER BY id ASC")->fetchAll(PDO::FETCH_ASSOC);
+}
 
 if ($esAdmin || $esSupervisor) {
     $tickets = $pdo->query(
@@ -167,7 +171,7 @@ foreach ($tickets as $t) {
     $est = strtolower(trim((string)($t['estado'] ?? '')));
     if (in_array($est, ['registrado', 'abierto', 'pendiente'], true)) {
         $abiertos++;
-    } elseif (in_array($est, ['en atencion', 'en atención', 'en proceso', 'asignado', 'en espera de usuario'], true)) {
+    } elseif (in_array($est, ['en atencion', 'en atención', 'en proceso'], true)) {
         $enProceso++;
     } elseif (in_array($est, ['resuelto', 'cerrado'], true)) {
         $resueltos++;
@@ -218,7 +222,7 @@ $claseEstadoBadge = static function (string $estado): string {
     if (in_array($norm, ['registrado', 'abierto', 'pendiente'], true)) {
         return 'badge-estado--abierto';
     }
-    if (in_array($norm, ['en atencion', 'en atención', 'en proceso', 'asignado', 'en espera de usuario'], true)) {
+    if (in_array($norm, ['en atencion', 'en atención', 'en proceso'], true)) {
         return 'badge-estado--proceso';
     }
     return 'badge-estado--resuelto';
@@ -392,7 +396,7 @@ $renderPrincipal = static function (array $cfg) use (
                     </div>
                 <?php else: ?>
                     <div class="estado-vacio-recientes">
-                        <img src="assets/img/robot-cuerpo-completo.png" alt="TOTO esperando tickets" class="empty-mascot">
+                        <img src="<?= htmlspecialchars(asset_url('assets/img/robot-cuerpo-completo.png'), ENT_QUOTES, 'UTF-8') ?>" alt="TOTO esperando tickets" class="empty-mascot">
                         No hay tickets registrados todavía para mostrar actividad reciente.
                     </div>
                 <?php endif; ?>
@@ -487,8 +491,8 @@ $renderPrincipal = static function (array $cfg) use (
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= e(obtenerTokenCsrf()) ?>">
-    <title>Panel de Gestión - HelpDesk (v2.0.0)</title>
-    <link rel="icon" type="image/png" href="assets/img/LogoHelpDesk.png">
+    <title>Panel de Gestión - HelpDesk</title>
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars(asset_url('assets/img/LogoHelpDesk.png'), ENT_QUOTES, 'UTF-8') ?>">
 
     <script>
         (function() {
@@ -498,9 +502,9 @@ $renderPrincipal = static function (array $cfg) use (
         })();
     </script>
 
-    <link rel="stylesheet" href="assets/css/theme.css?v=20261208e">
-    <link rel="stylesheet" href="assets/css/panel.css?v=20261208e">
-    <link rel="stylesheet" href="assets/css/toto-errores.css?v=20261209a">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/theme.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/panel.css'), ENT_QUOTES, 'UTF-8') ?>">
+    <link rel="stylesheet" href="<?= htmlspecialchars(asset_url('assets/css/toto-errores.css'), ENT_QUOTES, 'UTF-8') ?>">
     <style>
         .badge-en-construccion {
             display: inline-flex;
@@ -575,7 +579,7 @@ $renderPrincipal = static function (array $cfg) use (
     <aside class="barra-lateral barra-rail" id="barra-lateral">
         <div class="logo-erp">
             <a href="index.php" class="logo-erp-link" title="HelpDesk RAG - Ir al inicio">
-                <img src="assets/img/LogoHelpDesk.png" alt="HelpDesk RAG" class="logo-rail-icon">
+                <img src="<?= htmlspecialchars(asset_url('assets/img/LogoHelpDesk.png'), ENT_QUOTES, 'UTF-8') ?>" alt="HelpDesk RAG" class="logo-rail-icon">
                 <span class="logo-rail-brand">
                     <strong class="logo-rail-title">HelpDesk <span>RAG</span></strong>
                     <span class="rol-badge" id="rol-actual"><?= e($rolNombre) ?></span>
@@ -1226,7 +1230,7 @@ $renderPrincipal = static function (array $cfg) use (
                             </div>
                         <?php else: ?>
                             <div class="estado-vacio-recientes">
-                                <img src="assets/img/robot-cuerpo-completo.png" alt="TOTO esperando tickets" class="empty-mascot">
+                                <img src="<?= htmlspecialchars(asset_url('assets/img/robot-cuerpo-completo.png'), ENT_QUOTES, 'UTF-8') ?>" alt="TOTO esperando tickets" class="empty-mascot">
                                 <p style="margin: 0 0 14px;">No hay tickets asignados para atender en este momento.</p>
                             </div>
                         <?php endif; ?>
@@ -1345,7 +1349,7 @@ $renderPrincipal = static function (array $cfg) use (
                                 <span class="drag-grip" aria-hidden="true">⋮⋮</span>
                                 <div class="rag-mascot-header">
                                     <div class="rag-mascot-avatar">
-                                        <img src="assets/img/toto-asistente.png" alt="TOTO Asistente IA (En construcción)">
+                                        <img src="<?= htmlspecialchars(asset_url('assets/img/toto-asistente.png'), ENT_QUOTES, 'UTF-8') ?>" alt="TOTO Asistente IA (En construcción)">
                                     </div>
                                     <div class="rag-mascot-copy">
                                         <h3>Asistente IA (TOTO)</h3>
@@ -1513,11 +1517,11 @@ $renderPrincipal = static function (array $cfg) use (
                     </div>
 
                     <div class="modulo-construccion-card" role="note">
-                        <img src="assets/img/toto-asistente.png" alt="Módulo en construcción">
+                        <img src="<?= htmlspecialchars(asset_url('assets/img/toto-asistente.png'), ENT_QUOTES, 'UTF-8') ?>" alt="Módulo en construcción">
                         <span class="badge-en-construccion">Módulo en construcción</span>
                         <h3>Base de Conocimiento — Próximamente</h3>
                         <p>
-                            Este apartado permitirá gestionar manuales, guías técnicas y procedimientos oficiales que alimentarán al Asistente IA en la siguiente unidad del curso. En esta versión 2.0.0 (Cliente-Servidor) no realiza consultas ni registros.
+                            Este apartado permitirá gestionar manuales, guías técnicas y procedimientos oficiales que alimentarán al Asistente IA en la siguiente unidad del curso. En esta entrega Cliente-Servidor no realiza consultas ni registros.
                         </p>
                     </div>
                 </section>
@@ -2125,7 +2129,7 @@ $renderPrincipal = static function (array $cfg) use (
 
         <div class="toto-popover oculto" id="toto-panel-popover" role="dialog" aria-label="Guía rápida TOTO">
             <div class="toto-popover-top">
-                <img src="<?= e($totoPopoverImg) ?>" alt="TOTO" class="toto-popover-img">
+                <img src="<?= htmlspecialchars(asset_url($totoPopoverImg), ENT_QUOTES, 'UTF-8') ?>" alt="TOTO" class="toto-popover-img">
                 <div>
                     <p class="toto-popover-title"><?= e($totoPopoverTitulo) ?></p>
                     <p class="toto-popover-text"><?= e($totoPopoverTexto) ?></p>
@@ -2140,7 +2144,7 @@ $renderPrincipal = static function (array $cfg) use (
         </div>
 
         <button type="button" class="toto-fab" id="btn-toto-fab" aria-expanded="false" aria-controls="toto-panel-popover" title="Clic para guía rápida o arrastra para mover">
-            <img src="assets/img/ayuda-bot.png" alt="Abrir guía TOTO">
+            <img src="<?= htmlspecialchars(asset_url('assets/img/ayuda-bot.png'), ENT_QUOTES, 'UTF-8') ?>" alt="Abrir guía TOTO">
         </button>
     </div>
 
@@ -2157,8 +2161,8 @@ $renderPrincipal = static function (array $cfg) use (
     <script>
         window.HELPDESK_TICKETS = <?= json_encode($tickets, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
     </script>
-    <script src="assets/js/theme.js?v=20261204b"></script>
-    <script src="assets/js/app.js?v=20261208e"></script>
-    <script src="assets/js/toto-errores.js?v=20261209a"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/theme.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/app.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <script src="<?= htmlspecialchars(asset_url('assets/js/toto-errores.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
 </body>
 </html>
