@@ -794,19 +794,45 @@ h4,
 }
 
 body.landing-body {
-    background-color: #EAE3D5;
-    background-image: url('../img/fondo-ciudad-noche.jpg?v=20261208i');
-    background-size: cover;
-    background-position: center bottom;
-    background-repeat: no-repeat;
+    background-color: #8EC1E6;
+    background-image: none;
 }
 
 [data-theme="dark"] body.landing-body {
     background-color: #020a28;
-    background-image: url('../img/fondo-ciudad-noche.jpg?v=20261208i');
+    background-image: none;
+}
+
+/* Capas fijas para crossfade suave entre fondo de día (Light) y noche (Dark) */
+body.landing-body::before,
+body.landing-body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
     background-size: cover;
     background-position: center bottom;
     background-repeat: no-repeat;
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+}
+
+body.landing-body::before {
+    background-image: url('../img/fondo-landing-dia.jpg?v=20261209c');
+    opacity: 1;
+}
+
+body.landing-body::after {
+    background-image: url('../img/fondo-landing-noche.jpg?v=20261209c');
+    opacity: 0;
+}
+
+[data-theme="dark"] body.landing-body::before {
+    opacity: 0;
+}
+
+[data-theme="dark"] body.landing-body::after {
+    opacity: 1;
 }
 
 .rs-hero-banner {
@@ -824,12 +850,12 @@ body.landing-body {
 }
 
 .rs-hero-banner-overlay {
-    display: block;
+    display: none;
     position: fixed;
     inset: 0;
     pointer-events: none;
     z-index: 1;
-    background: linear-gradient(135deg, rgba(245, 241, 232, 0.56) 0%, rgba(234, 227, 213, 0.38) 55%, rgba(245, 241, 232, 0.28) 100%);
+    background: transparent;
     transition: background 0.35s ease;
 }
 
@@ -3844,7 +3870,24 @@ html:has(body.landing-single-screen) {
     --rs-dock-clearance: calc(clamp(66px, 10.5vh, 92px) + clamp(10px, 1.6vh, 18px) + 12px);
 }
 
-/* Robot persistente (visible en ambos temas, con resplandor adaptado) */
+/* Robot único (visible solo en vistas 0 y 7; oculto con fade-out en vistas 1..6) */
+@keyframes rsRobotIn {
+    from {
+        opacity: 0;
+        translate: 60px 0;
+    }
+    to {
+        opacity: 1;
+        translate: 0 0;
+    }
+}
+
+@keyframes rsRobotFloat {
+    50% {
+        translate: 0 -5px;
+    }
+}
+
 .rs-dark-robot-layer {
     display: block;
     position: absolute;
@@ -3856,109 +3899,103 @@ html:has(body.landing-single-screen) {
 
 .rs-dark-robot-glow {
     position: absolute;
-    left: 70%;
-    bottom: calc(var(--rs-dock-clearance) + 2%);
-    width: clamp(240px, 32vw, 460px);
-    height: clamp(240px, 44vh, 460px);
-    transform: translateX(-50%);
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(36, 86, 184, 0.85) 0%, rgba(59, 130, 246, 0.45) 40%, transparent 72%);
-    opacity: 0.25;
-    filter: blur(26px);
+    background: var(--robot-halo);
+    filter: blur(28px);
     pointer-events: none;
-    transition:
-        left 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
-        bottom 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
-        width 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
-        height 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
-        opacity 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
-        transform 0.7s cubic-bezier(0.6, 0.1, 0.2, 1);
-}
-
-[data-theme="dark"] .rs-dark-robot-glow {
-    background: radial-gradient(circle, rgba(99, 102, 241, 0.9) 0%, rgba(37, 99, 235, 0.52) 38%, transparent 72%);
-    opacity: 0.35;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
 }
 
 .rs-dark-robot-img {
     position: absolute;
-    left: 70%;
-    bottom: var(--rs-dock-clearance);
-    height: clamp(230px, 66%, 540px);
-    width: auto;
-    aspect-ratio: 3 / 4;
     object-fit: contain;
-    transform: translateX(-50%);
     pointer-events: none;
     user-select: none;
-    filter: drop-shadow(0 14px 26px rgba(12, 31, 74, 0.18));
-    transition:
-        left 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
-        bottom 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
-        height 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
-        opacity 0.7s cubic-bezier(0.6, 0.1, 0.2, 1),
-        transform 0.7s cubic-bezier(0.6, 0.1, 0.2, 1);
+    filter: var(--robot-shadow);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
 }
 
-[data-theme="dark"] .rs-dark-robot-img {
-    filter: drop-shadow(0 16px 32px rgba(2, 8, 32, 0.65));
+/* Vista 0 (Portada): robot grande anclado arriba-derecha, recortado por abajo y derecha */
+#rs-stage-root[data-active-slide="0"] .rs-dark-robot-img {
+    left: auto;
+    right: -4vw;
+    top: clamp(84px, 14vh, 130px);
+    bottom: auto;
+    width: min(37vw, 78vh);
+    height: auto;
+    aspect-ratio: 1500 / 2282;
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.3s ease, visibility 0s linear 0s;
+    animation: rsRobotIn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both,
+               rsRobotFloat 7s ease-in-out 1.3s infinite;
 }
 
-/* Posiciones del robot por vista (0: derecha grande, 1..6: alterna der/izq pequeño, 7: centrado) */
-#rs-stage-root[data-active-slide="1"] .rs-dark-robot-img,
-#rs-stage-root[data-active-slide="3"] .rs-dark-robot-img,
-#rs-stage-root[data-active-slide="5"] .rs-dark-robot-img {
-    left: 91%;
-    bottom: var(--rs-dock-clearance);
-    height: clamp(130px, 31%, 250px);
-    opacity: 0.92;
+#rs-stage-root[data-active-slide="0"] .rs-dark-robot-glow {
+    left: auto;
+    right: 2vw;
+    top: clamp(110px, 18vh, 165px);
+    bottom: auto;
+    width: clamp(240px, 28vw, 420px);
+    height: clamp(240px, 34vh, 420px);
+    transform: none;
+    opacity: 0.45;
+    visibility: visible;
+    transition: opacity 0.35s ease, visibility 0s linear 0s;
 }
 
-#rs-stage-root[data-active-slide="1"] .rs-dark-robot-glow,
-#rs-stage-root[data-active-slide="3"] .rs-dark-robot-glow,
-#rs-stage-root[data-active-slide="5"] .rs-dark-robot-glow {
-    left: 91%;
-    bottom: var(--rs-dock-clearance);
-    width: 210px;
-    height: 210px;
-}
-
-#rs-stage-root[data-active-slide="2"] .rs-dark-robot-img,
-#rs-stage-root[data-active-slide="4"] .rs-dark-robot-img,
-#rs-stage-root[data-active-slide="6"] .rs-dark-robot-img {
-    left: 9%;
-    bottom: var(--rs-dock-clearance);
-    height: clamp(130px, 31%, 250px);
-    opacity: 0.92;
-}
-
-#rs-stage-root[data-active-slide="2"] .rs-dark-robot-glow,
-#rs-stage-root[data-active-slide="4"] .rs-dark-robot-glow,
-#rs-stage-root[data-active-slide="6"] .rs-dark-robot-glow {
-    left: 9%;
-    bottom: var(--rs-dock-clearance);
-    width: 210px;
-    height: 210px;
-}
-
+/* Vista 7 (CTA final): robot centrado sobre el dock sin cubrir el CTA */
 #rs-stage-root[data-active-slide="7"] .rs-dark-robot-img {
     left: 50%;
+    right: auto;
+    top: auto;
     bottom: var(--rs-dock-clearance);
-    height: clamp(130px, 27%, 220px);
-    opacity: 0.96;
+    height: clamp(200px, 34%, 300px);
+    width: auto;
+    aspect-ratio: 1500 / 2282;
+    transform: translateX(-50%);
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.3s ease, visibility 0s linear 0s;
+    animation: rsRobotIn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s both,
+               rsRobotFloat 7s ease-in-out 1.3s infinite;
 }
 
 #rs-stage-root[data-active-slide="7"] .rs-dark-robot-glow {
     left: 50%;
-    bottom: var(--rs-dock-clearance);
+    right: auto;
+    top: auto;
+    bottom: calc(var(--rs-dock-clearance) + 28px);
     width: 220px;
     height: 190px;
+    transform: translateX(-50%);
+    opacity: 0.4;
+    visibility: visible;
+    transition: opacity 0.35s ease, visibility 0s linear 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
     .rs-dark-robot-img,
     .rs-dark-robot-glow {
+        animation: none !important;
         transition: none !important;
+    }
+
+    #rs-stage-root[data-active-slide="0"] .rs-dark-robot-img,
+    #rs-stage-root[data-active-slide="7"] .rs-dark-robot-img {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    #rs-stage-root[data-active-slide="0"] .rs-dark-robot-glow,
+    #rs-stage-root[data-active-slide="7"] .rs-dark-robot-glow {
+        opacity: 0.4;
+        visibility: visible;
     }
 }
 
@@ -4079,114 +4116,53 @@ html:has(body.landing-single-screen) {
         flex: 1 1 100%;
     }
 
-    /* Móvil (<= 820px): portada robot ~45% derecha por encima del dock; vistas siguientes ~22% sin tapar texto */
+    /* Móvil (<= 820px): robot solo en vistas 0 y 7 */
     #rs-stage-root {
         --rs-dock-clearance: calc(clamp(66px, 10.5vh, 92px) + 20px);
     }
 
     #rs-stage-root[data-active-slide="0"] .rs-dark-robot-img {
         left: auto;
-        right: 2%;
-        bottom: var(--rs-dock-clearance);
-        height: 45%;
+        right: -6vw;
+        top: auto;
+        bottom: calc(var(--rs-dock-clearance) - 4%);
+        width: 44vw;
+        height: auto;
         transform: none;
-        opacity: 0.92;
     }
 
     #rs-stage-root[data-active-slide="0"] .rs-dark-robot-glow {
         left: auto;
-        right: 0;
+        right: -2vw;
+        top: auto;
         bottom: var(--rs-dock-clearance);
-        width: 200px;
-        height: 200px;
+        width: 180px;
+        height: 180px;
         transform: none;
-    }
-
-    #rs-stage-root[data-active-slide="1"] .rs-dark-robot-img,
-    #rs-stage-root[data-active-slide="3"] .rs-dark-robot-img,
-    #rs-stage-root[data-active-slide="5"] .rs-dark-robot-img {
-        left: auto;
-        right: 3%;
-        bottom: var(--rs-dock-clearance);
-        height: 22%;
-        transform: none;
-        opacity: 0.65;
-    }
-
-    #rs-stage-root[data-active-slide="2"] .rs-dark-robot-img,
-    #rs-stage-root[data-active-slide="4"] .rs-dark-robot-img,
-    #rs-stage-root[data-active-slide="6"] .rs-dark-robot-img {
-        left: 3%;
-        right: auto;
-        bottom: var(--rs-dock-clearance);
-        height: 22%;
-        transform: none;
-        opacity: 0.65;
     }
 
     #rs-stage-root[data-active-slide="7"] .rs-dark-robot-img {
         left: 50%;
+        right: auto;
+        top: auto;
         bottom: var(--rs-dock-clearance);
-        height: 22%;
+        height: clamp(140px, 24%, 210px);
+        width: auto;
         transform: translateX(-50%);
-        opacity: 0.88;
     }
 
-    #rs-stage-root:not([data-active-slide="0"]) .rs-dark-robot-glow {
+    #rs-stage-root[data-active-slide="7"] .rs-dark-robot-glow {
         width: 140px;
         height: 140px;
         bottom: var(--rs-dock-clearance);
     }
 }
 
-/* ====================================================================
-   Robots direccionales por slide (Portada/CTA: frente, 1/3/5: izq, 2/4/6: der)
-   ==================================================================== */
-.rs-dark-robot-img.rs-robot-pose--front,
-.rs-dark-robot-img.rs-robot-pose--left,
-.rs-dark-robot-img.rs-robot-pose--right {
-    opacity: 0 !important;
-}
-
-/* Vista 0 (Portada) y Vista 7 (CTA final): de frente */
-#rs-stage-root[data-active-slide="0"] .rs-robot-pose--front {
-    opacity: 1 !important;
-}
-
-#rs-stage-root[data-active-slide="7"] .rs-robot-pose--front {
-    opacity: 0.96 !important;
-}
-
-/* Vistas 1, 3, 5 (robot a la derecha): mirando a la izquierda hacia el contenido */
-#rs-stage-root[data-active-slide="1"] .rs-robot-pose--left,
-#rs-stage-root[data-active-slide="3"] .rs-robot-pose--left,
-#rs-stage-root[data-active-slide="5"] .rs-robot-pose--left {
-    opacity: 0.92 !important;
-}
-
-/* Vistas 2, 4, 6 (Triaje y seguimiento, robot a la izquierda): mirando a la derecha */
-#rs-stage-root[data-active-slide="2"] .rs-robot-pose--right,
-#rs-stage-root[data-active-slide="4"] .rs-robot-pose--right,
-#rs-stage-root[data-active-slide="6"] .rs-robot-pose--right {
-    opacity: 0.92 !important;
-}
-
-@media (max-width: 820px) {
-    #rs-stage-root[data-active-slide="0"] .rs-robot-pose--front {
-        opacity: 0.92 !important;
-    }
-
-    #rs-stage-root[data-active-slide="7"] .rs-robot-pose--front {
-        opacity: 0.88 !important;
-    }
-
-    #rs-stage-root[data-active-slide="1"] .rs-robot-pose--left,
-    #rs-stage-root[data-active-slide="3"] .rs-robot-pose--left,
-    #rs-stage-root[data-active-slide="5"] .rs-robot-pose--left,
-    #rs-stage-root[data-active-slide="2"] .rs-robot-pose--right,
-    #rs-stage-root[data-active-slide="4"] .rs-robot-pose--right,
-    #rs-stage-root[data-active-slide="6"] .rs-robot-pose--right {
-        opacity: 0.65 !important;
+/* En móviles angostos (<= 560px) ocultar el robot en vista 0 para no tapar los botones CTA */
+@media (max-width: 560px) {
+    #rs-stage-root[data-active-slide="0"] .rs-dark-robot-img,
+    #rs-stage-root[data-active-slide="0"] .rs-dark-robot-glow {
+        display: none;
     }
 }
 
@@ -4232,17 +4208,17 @@ html:has(body.landing-single-screen) {
                         0 0 18px rgba(6, 182, 212, 0.40),
                         0 8px 20px rgba(15, 23, 42, 0.18);
 
-    /* Overlay blanco al 38% detrás del bloque de texto izquierdo (Light Mode) */
-    --hero-text-overlay: rgba(255, 255, 255, 0.38);
-    --hero-text-overlay-border: rgba(255, 255, 255, 0.55);
+    /* Overlay glassmorphism limpio detrás del bloque de texto izquierdo (Light Mode) */
+    --hero-text-overlay: rgba(255, 255, 255, 0.72);
+    --hero-text-overlay-border: rgba(255, 255, 255, 0.70);
+    --hero-text-shadow: 0 8px 32px rgba(15, 23, 42, 0.12);
 
-    /* Sombra y halo radial detrás del robot sobre fondo celeste */
-    --robot-shadow: drop-shadow(0 16px 24px rgba(15, 23, 42, 0.28))
-                    drop-shadow(0 4px 10px rgba(59, 91, 219, 0.22));
+    /* Sombra y halo blanco/cian suave detrás del robot sobre cielo de día */
+    --robot-shadow: drop-shadow(0 14px 22px rgba(15, 23, 42, 0.22));
     --robot-halo: radial-gradient(
         circle,
-        rgba(15, 23, 42, 0.22) 0%,
-        rgba(59, 91, 219, 0.18) 42%,
+        rgba(255, 255, 255, 0.50) 0%,
+        rgba(34, 211, 238, 0.18) 45%,
         transparent 72%
     );
 }
@@ -4292,9 +4268,17 @@ html:has(body.landing-single-screen) {
     border-radius: 20px;
     background: var(--hero-text-overlay);
     border: 1px solid var(--hero-text-overlay-border);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    transition: background-color 0.35s ease, border-color 0.35s ease;
+    box-shadow: var(--hero-text-shadow, none);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    :root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left,
+    [data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left {
+        background: rgba(255, 255, 255, 0.92);
+    }
 }
 
 /* Evitar doble halo en dark mode ahora que .rs-hero-steam-left tiene su propio overlay */
@@ -4322,7 +4306,6 @@ html:has(body.landing-single-screen) {
 .rs-dark-robot-glow,
 [data-theme="dark"] .rs-dark-robot-glow {
     background: var(--robot-halo);
-    opacity: 0.9;
     filter: blur(28px);
 }
 
@@ -4408,4 +4391,1166 @@ html:has(body.landing-single-screen) {
 [data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-pos="0"]::after {
     border-color: var(--accent-cyan);
     opacity: 0.75;
+}
+
+
+/* ==========================================================================
+   v13: Fondos Ilustrados 2D (Día/Noche) + Contraste Hero + Dock Espaciado +
+        Paleta Navbar 3 Niveles + Vista 7 Centrada + Viento Ambiental Sutil
+   ========================================================================== */
+
+/* 1. Asegurar fondo fijo 100dvh sin marco externo y posición óptima del robot ilustrado */
+body.landing-body::before,
+body.landing-body::after {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-size: cover;
+    background-position: right bottom;
+    background-repeat: no-repeat;
+}
+
+/* En Dark Mode aligerar el velo lateral para disfrutar la ilustración nocturna */
+[data-theme="dark"] .rs-hero-banner-overlay {
+    background: linear-gradient(90deg, rgba(2, 8, 32, 0.52) 0%, rgba(2, 8, 32, 0.16) 52%, transparent 100%);
+}
+
+/* 2. Bloque Título + Slogan: alto contraste en Light y Dark + deja libre al robot a la derecha */
+:root,
+[data-theme="light"] {
+    --hero-text-overlay: rgba(10, 22, 48, 0.84);
+    --hero-text-overlay-border: rgba(56, 189, 248, 0.36);
+    --hero-text-shadow: 0 20px 48px rgba(10, 22, 48, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="dark"] {
+    --hero-text-overlay: rgba(7, 15, 36, 0.78);
+    --hero-text-overlay-border: rgba(96, 165, 250, 0.32);
+    --hero-text-shadow: 0 24px 54px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+@media (min-width: 961px) {
+    .rs-hero-slide[data-slide="0"] .rs-hero-steam-left {
+        max-width: min(560px, 50vw);
+    }
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-brand-name,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-brand-name,
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-title,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-title {
+    color: #F8FAFC;
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-brand-rag,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-brand-rag {
+    color: #60A5FA;
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .text-gradient,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .text-gradient {
+    background: linear-gradient(90deg, #60A5FA 0%, #38BDF8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-card-sub,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-card-sub {
+    color: rgba(241, 245, 249, 0.88);
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-btn-secondary,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-btn-secondary {
+    background: rgba(255, 255, 255, 0.12);
+    color: #F8FAFC;
+    border: 1px solid rgba(255, 255, 255, 0.30);
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-btn-secondary:hover,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.20);
+    border-color: #38BDF8;
+    color: #FFFFFF;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    :root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left,
+    [data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left {
+        background: rgba(10, 22, 48, 0.96);
+    }
+}
+
+/* 3. Dock / Carrusel inferior: cápsula flotante con ancho completo y flechas bien separadas */
+#rs-stage-root .rs-bubble-carousel-wrapper {
+    max-width: 740px;
+    width: 100%;
+}
+
+#rs-stage-root .rs-bubble-carousel-stage {
+    width: 100%;
+    max-width: 740px;
+    padding: 6px 20px;
+    gap: 20px;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.26);
+}
+
+[data-theme="dark"] #rs-stage-root .rs-bubble-carousel-stage {
+    background: rgba(7, 15, 36, 0.86);
+    border: 1px solid rgba(96, 165, 250, 0.34);
+    box-shadow:
+        0 14px 36px rgba(2, 6, 23, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+#rs-stage-root .rs-bubble-carousel {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble {
+    background: rgba(30, 41, 59, 0.96);
+    color: #F1F5F9;
+    border: 1.5px solid rgba(148, 163, 184, 0.44);
+    box-shadow: 0 4px 14px rgba(2, 6, 23, 0.48);
+}
+
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-pos]:not([data-pos="hidden"]):hover {
+    background: rgba(37, 99, 235, 0.35);
+    color: #FFFFFF;
+    border-color: #22D3EE;
+    box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.32), 0 8px 20px rgba(2, 6, 23, 0.55);
+}
+
+#rs-stage-root .rs-carousel-arrow,
+[data-theme="dark"] #rs-stage-root .rs-carousel-arrow {
+    background: rgba(30, 41, 59, 0.96);
+    border: 1.5px solid rgba(148, 163, 184, 0.44);
+    color: #F8FAFC;
+}
+
+#rs-stage-root .rs-carousel-arrow:hover,
+[data-theme="dark"] #rs-stage-root .rs-carousel-arrow:hover {
+    background: #2563EB;
+    border-color: #22D3EE;
+    color: #FFFFFF;
+}
+
+@media (max-width: 760px) {
+    #rs-stage-root .rs-bubble-carousel-stage {
+        padding: 4px 10px;
+        gap: 10px;
+    }
+}
+
+/* 4. Paleta de 3 niveles en los botones del Navbar */
+.rs-navbar-actions a[href="seguimiento.php"].rs-nav-register {
+    background: rgba(255, 255, 255, 0.92);
+    color: #0E7490;
+    border: 1.5px solid rgba(6, 182, 212, 0.48);
+}
+
+.rs-navbar-actions a[href="seguimiento.php"].rs-nav-register:hover {
+    background: #ECFEFF;
+    color: #155E75;
+    border-color: #06B6D4;
+}
+
+[data-theme="dark"] .rs-navbar-actions a[href="seguimiento.php"].rs-nav-register {
+    background: rgba(8, 47, 73, 0.55);
+    color: #E0F2FE;
+    border: 1px solid rgba(34, 211, 238, 0.45);
+}
+
+[data-theme="dark"] .rs-navbar-actions a[href="seguimiento.php"].rs-nav-register:hover {
+    background: rgba(14, 116, 144, 0.45);
+    color: #FFFFFF;
+    border-color: #22D3EE;
+}
+
+.rs-navbar-actions a[href="ticket.php"].rs-nav-register {
+    background: #E0ECFF;
+    color: #1D4ED8;
+    border: 1.5px solid #93C5FD;
+}
+
+.rs-navbar-actions a[href="ticket.php"].rs-nav-register:hover {
+    background: #DBEAFE;
+    color: #1E40AF;
+    border-color: #3B82F6;
+}
+
+[data-theme="dark"] .rs-navbar-actions a[href="ticket.php"].rs-nav-register {
+    background: rgba(37, 99, 235, 0.24);
+    color: #DBEAFE;
+    border: 1px solid rgba(96, 165, 250, 0.50);
+}
+
+[data-theme="dark"] .rs-navbar-actions a[href="ticket.php"].rs-nav-register:hover {
+    background: rgba(37, 99, 235, 0.40);
+    color: #FFFFFF;
+    border-color: #60A5FA;
+}
+
+.rs-navbar-actions .rs-nav-login,
+[data-theme="dark"] .rs-navbar-actions .rs-nav-login {
+    background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 100%);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.38);
+}
+
+.rs-navbar-actions .rs-nav-login:hover,
+[data-theme="dark"] .rs-navbar-actions .rs-nav-login:hover {
+    background: linear-gradient(135deg, #1D4ED8 0%, #0284C7 100%);
+    box-shadow: 0 10px 26px rgba(14, 165, 233, 0.45);
+}
+
+/* 5. Vista 7 centrada verticalmente sin robot superpuesto */
+.rs-hero-slide[data-slide="7"] {
+    align-items: center !important;
+    padding-top: 0 !important;
+}
+
+/* 6. Animación ambiental sutil de viento (hojas en Día / destellos cian en Noche) */
+.rs-ambient-wind {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2;
+}
+
+.rs-ambient-wind span {
+    position: absolute;
+    right: -24px;
+    width: 10px;
+    height: 6px;
+    border-radius: 999px 0 999px 0;
+    background: rgba(132, 189, 86, 0.72);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+    opacity: 0;
+    animation: rsWindDrift 13s linear infinite;
+}
+
+[data-theme="dark"] .rs-ambient-wind span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(56, 189, 248, 0.85);
+    box-shadow: 0 0 10px rgba(34, 211, 238, 0.85);
+}
+
+.rs-ambient-wind span:nth-child(1) { top: 24%; animation-duration: 14s; animation-delay: 0s; }
+.rs-ambient-wind span:nth-child(2) { top: 42%; animation-duration: 17s; animation-delay: 3.5s; }
+.rs-ambient-wind span:nth-child(3) { top: 58%; animation-duration: 12s; animation-delay: 1.8s; }
+.rs-ambient-wind span:nth-child(4) { top: 70%; animation-duration: 16s; animation-delay: 6.2s; }
+.rs-ambient-wind span:nth-child(5) { top: 34%; animation-duration: 19s; animation-delay: 9s; }
+.rs-ambient-wind span:nth-child(6) { top: 64%; animation-duration: 15s; animation-delay: 11s; }
+
+@keyframes rsWindDrift {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+        opacity: 0;
+    }
+    12% {
+        opacity: 0.78;
+    }
+    55% {
+        transform: translate3d(-46vw, 22px, 0) rotate(-140deg);
+        opacity: 0.65;
+    }
+    88% {
+        opacity: 0.5;
+    }
+    100% {
+        transform: translate3d(-96vw, -16px, 0) rotate(-300deg);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rs-ambient-wind {
+        display: none;
+    }
+}
+
+
+/* ==========================================================================
+   v14 · Fondo solo ciudad (sin robot) en vistas 1–7 de la landing
+   ========================================================================== */
+body.landing-body:has(#rs-stage-root:not([data-active-slide="0"]))::before {
+    background-image: url('../img/fondo-ciudad-dia.jpg?v=20261209a');
+    background-position: center bottom;
+}
+
+body.landing-body:has(#rs-stage-root:not([data-active-slide="0"]))::after {
+    background-image: url('../img/fondo-ciudad-noche.jpg?v=20261208i');
+    background-position: center bottom;
+}
+
+#rs-stage-root:not([data-active-slide="0"]) .rs-ambient-wind {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+/* ===== v14 · Dock glass minimal ===== */
+:root, [data-theme="light"] {
+  --dk-bg: rgba(255, 255, 255, .92);
+  --dk-line: rgba(15, 23, 42, .10);
+  --dk-shadow: 0 14px 40px rgba(15, 23, 42, .20);
+  --dk-icon: #475569;                    /* 7,6:1 sobre blanco */
+  --dk-hover: rgba(59, 91, 219, .12);
+  --dk-scrim: rgba(15, 23, 42, 0);
+}
+[data-theme="dark"] {
+  --dk-bg: linear-gradient(180deg, rgba(24, 33, 64, .94), rgba(7, 12, 30, .96));
+  --dk-line: rgba(255, 255, 255, .14);
+  --dk-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+  --dk-icon: #E2E8F0;
+  --dk-hover: rgba(255, 255, 255, .12);
+  --dk-scrim: rgba(2, 8, 32, .55);
+}
+
+/* Neutralizar el fondo de cápsula de v13 en .rs-bubble-carousel-stage para evitar doble cápsula */
+#rs-stage-root .rs-bubble-carousel-stage,
+[data-theme="dark"] #rs-stage-root .rs-bubble-carousel-stage {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 1) Cápsula desactivada en v15 (botones flotantes independientes) */
+#rs-stage-root .rs-bubble-carousel-wrapper::before { content: none; }
+
+/* 2) Velo inferior: calma el fondo detrás del dock */
+#rs-stage-root::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none;
+  height: calc(var(--rs-dock-clearance) + 56px);
+  background: linear-gradient(to top, var(--dk-scrim), transparent);
+}
+
+/* 3) Íconos: sin chip, color claro, trazo más firme */
+#rs-stage-root .rs-emoji-bubble,
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble {
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: var(--dk-icon);
+  transition: transform 320ms cubic-bezier(.22, 1, .36, 1), opacity 260ms ease,
+              background-color 240ms ease, color 240ms ease, translate 200ms ease;
+}
+#rs-stage-root .rs-bubble-svg { stroke-width: 2.1; }
+
+#rs-stage-root .rs-emoji-bubble[data-pos]:not([data-pos="0"]):not([data-pos="hidden"]):hover,
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-pos]:not([data-pos="0"]):not([data-pos="hidden"]):hover {
+  background: var(--dk-hover);
+  color: var(--dock-icon-hover);
+  border-color: transparent;
+  box-shadow: none;
+  translate: 0 -2px;
+}
+
+/* 4) Activo: degradado índigo + glow cian, anillo fino fijo */
+#rs-stage-root .rs-emoji-bubble[data-pos="0"],
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-pos="0"] {
+  color: #fff;
+  background: linear-gradient(135deg, #5B7CFA 0%, #3B5BDB 55%, #2B4ACB 100%);
+  border: 1px solid rgba(255, 255, 255, .35);
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, .20), 0 10px 28px rgba(59, 91, 219, .55);
+}
+#rs-stage-root .rs-emoji-bubble[data-pos="0"]::after,
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-pos="0"]::after {
+  inset: -8px; border: 1px solid rgba(34, 211, 238, .55); animation: none; opacity: 1;
+}
+
+/* 5) Flechas ghost */
+#rs-stage-root .rs-carousel-arrow,
+[data-theme="dark"] #rs-stage-root .rs-carousel-arrow {
+  background: var(--dk-hover); border: 1px solid var(--dk-line); box-shadow: none; color: var(--dk-icon);
+}
+#rs-stage-root .rs-carousel-arrow:hover,
+[data-theme="dark"] #rs-stage-root .rs-carousel-arrow:hover {
+  background: #3B5BDB; border-color: transparent; color: #fff;
+}
+
+/* 6) Solo escritorio: los extremos no se funden con el fondo */
+@media (min-width: 769px) {
+  #rs-stage-root .rs-emoji-bubble[data-pos="-1"], #rs-stage-root .rs-emoji-bubble[data-pos="1"] { opacity: 1; }
+  #rs-stage-root .rs-emoji-bubble[data-pos="-2"], #rs-stage-root .rs-emoji-bubble[data-pos="2"] { opacity: .95; }
+  #rs-stage-root .rs-emoji-bubble[data-pos="-3"], #rs-stage-root .rs-emoji-bubble[data-pos="3"] { opacity: .85; }
+  #rs-stage-root .rs-emoji-bubble[data-pos="-2"] .rs-bubble-svg,
+  #rs-stage-root .rs-emoji-bubble[data-pos="2"] .rs-bubble-svg  { transform: scale(1.12); }
+  #rs-stage-root .rs-emoji-bubble[data-pos="-3"] .rs-bubble-svg,
+  #rs-stage-root .rs-emoji-bubble[data-pos="3"] .rs-bubble-svg  { transform: scale(1.18); }
+}
+
+
+/* ===== v15 · Botones flotantes independientes ===== */
+:root, [data-theme="light"] {
+  --fb-bg: rgba(255, 255, 255, .94);
+  --fb-line: rgba(15, 23, 42, .12);
+  --fb-shadow: 0 8px 22px rgba(15, 23, 42, .24), 0 2px 6px rgba(15, 23, 42, .12);
+  --fb-icon: #334155;                       /* 10:1 sobre blanco */
+  --fb-hover-bg: #FFFFFF;
+  --fb-hover-line: rgba(59, 91, 219, .55);
+}
+[data-theme="dark"] {
+  --fb-bg: rgba(15, 23, 42, .90);
+  --fb-line: rgba(255, 255, 255, .18);
+  --fb-shadow: 0 10px 26px rgba(0, 0, 0, .60), 0 2px 6px rgba(0, 0, 0, .35);
+  --fb-icon: #E2E8F0;
+  --fb-hover-bg: rgba(30, 41, 59, .98);
+  --fb-hover-line: rgba(34, 211, 238, .60);
+}
+
+/* 1) Sin barra contenedora */
+#rs-stage-root .rs-bubble-carousel-wrapper::before { content: none; }
+
+/* 2) Cada botón (y cada flecha) flota con su propio fondo */
+#rs-stage-root .rs-emoji-bubble,
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble,
+#rs-stage-root .rs-carousel-arrow,
+[data-theme="dark"] #rs-stage-root .rs-carousel-arrow {
+  background: var(--fb-bg);
+  border: 1px solid var(--fb-line);
+  box-shadow: var(--fb-shadow);
+  color: var(--fb-icon);
+}
+#rs-stage-root .rs-emoji-bubble[data-pos]:not([data-pos="0"]):not([data-pos="hidden"]):hover,
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-pos]:not([data-pos="0"]):not([data-pos="hidden"]):hover {
+  background: var(--fb-hover-bg);
+  border-color: var(--fb-hover-line);
+  color: var(--dock-icon-hover);
+  box-shadow: var(--fb-shadow);
+  animation-play-state: paused;
+  translate: none;
+}
+
+/* 3) Activo: más separación al no haber barra detrás */
+#rs-stage-root .rs-emoji-bubble[data-pos="0"],
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-pos="0"] {
+  box-shadow: 0 0 0 4px rgba(34, 211, 238, .22), 0 12px 30px rgba(59, 91, 219, .60);
+}
+
+/* 4) Opcional: flotación muy sutil, desfasada por posición (solo escritorio) */
+@media (min-width: 769px) and (prefers-reduced-motion: no-preference) {
+  #rs-stage-root .rs-emoji-bubble[data-pos]:not([data-pos="hidden"]) { animation: rsDockFloat 6s ease-in-out infinite; }
+  #rs-stage-root .rs-emoji-bubble[data-pos="-3"] { animation-delay: -.5s; }
+  #rs-stage-root .rs-emoji-bubble[data-pos="-2"] { animation-delay: -1.5s; }
+  #rs-stage-root .rs-emoji-bubble[data-pos="-1"] { animation-delay: -2.5s; }
+  #rs-stage-root .rs-emoji-bubble[data-pos="0"]  { animation-delay: -3.5s; }
+  #rs-stage-root .rs-emoji-bubble[data-pos="1"]  { animation-delay: -4.5s; }
+  #rs-stage-root .rs-emoji-bubble[data-pos="2"]  { animation-delay: -5.5s; }
+  #rs-stage-root .rs-emoji-bubble[data-pos="3"]  { animation-delay: -6.5s; }
+}
+@keyframes rsDockFloat { 50% { translate: 0 -3px; } }
+
+
+/* ==========================================================================
+   v16 · Carrusel inferior: círculo neutro, color SOLO en la figura interior
+   ========================================================================== */
+#rs-stage-root .rs-emoji-bubble[data-slide-index="0"] {
+  --cb-icon-light: #3B5BDB;
+  --cb-icon-dark: #60A5FA;
+  --cb-icon-glow: rgba(96, 165, 250, 0.55);
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index="1"] {
+  --cb-icon-light: #059669;
+  --cb-icon-dark: #34D399;
+  --cb-icon-glow: rgba(52, 211, 153, 0.55);
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index="2"] {
+  --cb-icon-light: #D97706;
+  --cb-icon-dark: #FBBF24;
+  --cb-icon-glow: rgba(251, 191, 36, 0.55);
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index="3"] {
+  --cb-icon-light: #7C3AED;
+  --cb-icon-dark: #A78BFA;
+  --cb-icon-glow: rgba(167, 139, 250, 0.55);
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index="4"] {
+  --cb-icon-light: #0891B2;
+  --cb-icon-dark: #22D3EE;
+  --cb-icon-glow: rgba(34, 211, 238, 0.55);
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index="5"] {
+  --cb-icon-light: #DB2777;
+  --cb-icon-dark: #F472B6;
+  --cb-icon-glow: rgba(244, 114, 182, 0.55);
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index="6"] {
+  --cb-icon-light: #0284C7;
+  --cb-icon-dark: #38BDF8;
+  --cb-icon-glow: rgba(56, 189, 248, 0.55);
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index="7"] {
+  --cb-icon-light: #E11D48;
+  --cb-icon-dark: #FB7185;
+  --cb-icon-glow: rgba(251, 113, 133, 0.55);
+}
+
+/* Estado inactivo: fondo, borde y sombra 100% neutros; solo la figura toma color */
+#rs-stage-root .rs-emoji-bubble[data-slide-index] {
+  background: var(--fb-bg);
+  border: 1px solid var(--fb-line);
+  box-shadow: var(--fb-shadow);
+  color: var(--cb-icon-light);
+}
+
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-slide-index] {
+  background: var(--fb-bg);
+  border: 1px solid var(--fb-line);
+  box-shadow: var(--fb-shadow);
+  color: var(--cb-icon-dark);
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index] .rs-bubble-svg {
+  transition: transform 220ms ease, filter 220ms ease, stroke-width 220ms ease;
+}
+
+/* Hover sobre inactivos: círculo sigue neutro y la figura interior resalta */
+#rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos]:not([data-pos="0"]):not([data-pos="hidden"]):hover {
+  background: #FFFFFF;
+  border-color: rgba(15, 23, 42, 0.22);
+  color: var(--cb-icon-light);
+  box-shadow: var(--fb-shadow);
+  animation-play-state: paused;
+  translate: 0 -2px;
+}
+
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos]:not([data-pos="0"]):not([data-pos="hidden"]):hover {
+  background: rgba(30, 41, 59, 0.96);
+  border-color: rgba(255, 255, 255, 0.30);
+  color: var(--cb-icon-dark);
+  box-shadow: var(--fb-shadow);
+  animation-play-state: paused;
+  translate: 0 -2px;
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos]:not([data-pos="0"]):not([data-pos="hidden"]):hover .rs-bubble-svg {
+  transform: scale(1.10);
+  filter: drop-shadow(0 0 6px var(--cb-icon-glow));
+}
+
+/* Estado activo (centro): círculo limpio neutro (blanco en Día / oscuro en Noche),
+   anillo neutro sutil y el color aplicado únicamente a la figura interior */
+#rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos="0"] {
+  background: #FFFFFF;
+  color: var(--cb-icon-light);
+  border: 1.5px solid rgba(15, 23, 42, 0.16);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.48), 0 12px 28px rgba(15, 23, 42, 0.28);
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos="0"]:hover {
+  background: #FFFFFF;
+  color: var(--cb-icon-light);
+  border-color: rgba(15, 23, 42, 0.24);
+}
+
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos="0"] {
+  background: rgba(15, 23, 42, 0.96);
+  color: var(--cb-icon-dark);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08), 0 14px 32px rgba(0, 0, 0, 0.68);
+}
+
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos="0"]:hover {
+  background: rgba(22, 32, 54, 0.98);
+  color: var(--cb-icon-dark);
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos="0"] .rs-bubble-svg {
+  stroke-width: 2.3;
+  filter: drop-shadow(0 0 6px var(--cb-icon-glow));
+}
+
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos="0"] .rs-bubble-svg {
+  stroke-width: 2.3;
+  filter: drop-shadow(0 0 9px var(--cb-icon-glow));
+}
+
+#rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos="0"]::after {
+  inset: -8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  animation: none;
+  opacity: 0.9;
+}
+
+[data-theme="dark"] #rs-stage-root .rs-emoji-bubble[data-slide-index][data-pos="0"]::after {
+  inset: -8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  animation: none;
+  opacity: 0.9;
+}
+
+
+/* ==========================================================================
+   v17 · Escena viva del fondo (Césped con brisa + Hojas en vuelo · Light/Dark)
+   Solo visible en la portada del robot mirando la ciudad (Slide 0)
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+  --grass-dark: #3D5224;
+  --grass-mid: #5F7A32;
+  --grass-light: #81A043;
+  --grass-tip: #A6C658;
+  --grass-outline: #1D2812;
+  --flower-petal: #FFFBEB;
+  --flower-core: #F59E0B;
+  --leaf-c1: #7CB342;
+  --leaf-c2: #9CCC65;
+  --leaf-c3: #558B2F;
+  --leaf-c4: #AED581;
+  --leaf-outline: #1E2C13;
+  --leaf-vein: rgba(255, 255, 255, 0.45);
+  --leaf-shadow: drop-shadow(0 3px 4px rgba(15, 23, 42, 0.22));
+}
+
+[data-theme="dark"] {
+  --grass-dark: #1A271B;
+  --grass-mid: #2C402B;
+  --grass-light: #3F5A39;
+  --grass-tip: #56794C;
+  --grass-outline: #09110E;
+  --flower-petal: #CBD5E1;
+  --flower-core: #94A3B8;
+  --leaf-c1: #3C6A4A;
+  --leaf-c2: #508562;
+  --leaf-c3: #2B4E38;
+  --leaf-c4: #659E78;
+  --leaf-outline: #0B1612;
+  --leaf-vein: rgba(186, 230, 253, 0.32);
+  --leaf-shadow: drop-shadow(0 0 6px rgba(56, 189, 248, 0.28));
+}
+
+/* Contenedor de césped vivo (debajo del contenido y el carrusel) */
+.rs-living-grass {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+  opacity: 1;
+  transition: opacity 0.38s ease;
+}
+
+#rs-stage-root:not([data-active-slide="0"]) .rs-living-grass {
+  opacity: 0;
+}
+
+.rs-grass-cluster {
+  position: absolute;
+  bottom: -6px;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 -2px 6px rgba(10, 20, 12, 0.20));
+}
+
+[data-theme="dark"] .rs-grass-cluster {
+  filter: drop-shadow(0 -2px 10px rgba(2, 6, 23, 0.55));
+}
+
+.rs-grass-center {
+  left: 30%;
+  width: clamp(260px, 34vw, 520px);
+  height: clamp(104px, 19vh, 210px);
+}
+
+.rs-grass-front-right {
+  right: 11%;
+  width: clamp(180px, 23vw, 350px);
+  height: clamp(72px, 12.5vh, 140px);
+}
+
+.rs-grass-right {
+  right: -10px;
+  width: clamp(210px, 26vw, 420px);
+  height: clamp(175px, 32vh, 340px);
+}
+
+/* Estilo ilustrado 2D con contorno sutil para fusionarse con el fondo */
+.rs-living-grass .g-dark,
+.rs-living-grass .g-mid,
+.rs-living-grass .g-light,
+.rs-living-grass .g-tip {
+  stroke: var(--grass-outline);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  transition: fill 0.45s ease, stroke 0.45s ease;
+}
+
+.rs-living-grass .g-dark  { fill: var(--grass-dark); }
+.rs-living-grass .g-mid   { fill: var(--grass-mid); }
+.rs-living-grass .g-light { fill: var(--grass-light); }
+.rs-living-grass .g-tip   { fill: var(--grass-tip); }
+
+.rs-living-grass .g-stem {
+  stroke: var(--grass-mid);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  fill: none;
+  transition: stroke 0.45s ease;
+}
+
+.rs-living-grass .g-petal {
+  fill: var(--flower-petal);
+  stroke: var(--grass-outline);
+  stroke-width: 0.9;
+  transition: fill 0.45s ease;
+}
+
+.rs-living-grass .g-core {
+  fill: var(--flower-core);
+  transition: fill 0.45s ease;
+}
+
+/* Movimiento orgánico de brisa por capas y ráfagas */
+.rs-living-grass .rs-sway {
+  transform-box: view-box;
+  will-change: transform;
+}
+
+.rs-living-grass .rs-sway-slow {
+  animation: rsGrassSwaySlow 5.8s ease-in-out infinite;
+}
+
+.rs-living-grass .rs-sway-med {
+  animation: rsGrassSwayMed 4.6s ease-in-out -1.4s infinite;
+}
+
+.rs-living-grass .rs-sway-breeze {
+  animation: rsGrassSwayBreeze 4.1s ease-in-out -0.7s infinite;
+}
+
+.rs-living-grass .rs-sway-gust {
+  animation: rsGrassSwayGust 5.2s cubic-bezier(0.37, 0, 0.63, 1) -2.1s infinite;
+}
+
+.rs-living-grass .rs-sway-gust-alt {
+  animation: rsGrassSwayGust 4.8s cubic-bezier(0.37, 0, 0.63, 1) -3.4s infinite;
+}
+
+@keyframes rsGrassSwaySlow {
+  0%, 100% { transform: rotate(-2.2deg) skewX(-1deg); }
+  38%      { transform: rotate(3.4deg) skewX(2deg); }
+  68%      { transform: rotate(0.6deg) skewX(0.4deg); }
+  84%      { transform: rotate(2.8deg) skewX(1.6deg); }
+}
+
+@keyframes rsGrassSwayMed {
+  0%, 100% { transform: rotate(-3.2deg) skewX(-1.5deg); }
+  32%      { transform: rotate(4.8deg) skewX(2.8deg); }
+  62%      { transform: rotate(-0.8deg) skewX(-0.5deg); }
+  82%      { transform: rotate(3.8deg) skewX(2.1deg); }
+}
+
+@keyframes rsGrassSwayBreeze {
+  0%, 100% { transform: rotate(-3.8deg) skewX(-2deg); }
+  28%      { transform: rotate(5.6deg) skewX(3.4deg); }
+  56%      { transform: rotate(1.2deg) skewX(0.8deg); }
+  76%      { transform: rotate(6.4deg) skewX(3.8deg); }
+}
+
+@keyframes rsGrassSwayGust {
+  0%, 100% { transform: rotate(-4.5deg) skewX(-2.2deg); }
+  24%      { transform: rotate(7.2deg) skewX(4.4deg); }
+  48%      { transform: rotate(1.8deg) skewX(1deg); }
+  70%      { transform: rotate(8.2deg) skewX(5deg); }
+  88%      { transform: rotate(-1.5deg) skewX(-0.8deg); }
+}
+
+/* Ocultar el bloque izquierdo en pantallas angostas para no tapar controles móviles */
+@media (max-width: 760px) {
+  .rs-grass-center {
+    left: 14%;
+    width: 72vw;
+    height: 13vh;
+  }
+  .rs-grass-right {
+    width: 44vw;
+    height: 22vh;
+  }
+  .rs-grass-front-right {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Hojas ilustradas en movimiento (tanto Light Mode como Dark Mode)
+   ========================================================================== */
+.rs-leaf-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.rs-ambient-wind {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+/* Anular reglas anteriores de span simple (v13) para nuestras hojas SVG */
+.rs-ambient-wind .rs-wind-leaf,
+[data-theme="dark"] .rs-ambient-wind .rs-wind-leaf {
+  position: absolute;
+  right: -48px;
+  width: 24px;
+  height: 15px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--leaf-c1);
+  filter: var(--leaf-shadow);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: rsLeafDriftA 14s linear infinite;
+}
+
+.rs-ambient-wind .rs-wind-leaf svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  animation: rsLeafFlutter 2.6s ease-in-out infinite alternate;
+}
+
+/* 12 hojas distribuidas en distintas alturas, tamaños, colores y retrasos negativos (visibles de inmediato) */
+.rs-ambient-wind .rs-wind-leaf.l1  { top: 14%; width: 22px; height: 14px; color: var(--leaf-c1); animation: rsLeafDriftA 14.5s linear -2.0s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l2  { top: 26%; width: 26px; height: 18px; color: var(--leaf-c2); animation: rsLeafDriftB 16.5s linear -6.2s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l3  { top: 38%; width: 19px; height: 12px; color: var(--leaf-c3); animation: rsLeafDriftA 12.8s linear -9.4s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l4  { top: 50%; width: 25px; height: 17px; color: var(--leaf-c4); animation: rsLeafDriftB 15.2s linear -1.5s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l5  { top: 62%; width: 23px; height: 14px; color: var(--leaf-c1); animation: rsLeafDriftA 13.4s linear -11.0s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l6  { top: 72%; width: 21px; height: 15px; color: var(--leaf-c2); animation: rsLeafDriftB 17.0s linear -4.8s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l7  { top: 20%; width: 18px; height: 12px; color: var(--leaf-c4); animation: rsLeafDriftB 18.2s linear -13.5s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l8  { top: 45%; width: 28px; height: 19px; color: var(--leaf-c1); animation: rsLeafDriftA 15.8s linear -7.6s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l9  { top: 56%; width: 20px; height: 13px; color: var(--leaf-c3); animation: rsLeafDriftB 11.9s linear -3.2s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l10 { top: 68%; width: 24px; height: 16px; color: var(--leaf-c2); animation: rsLeafDriftA 14.0s linear -8.8s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l11 { top: 32%; width: 17px; height: 11px; color: var(--leaf-c3); animation: rsLeafDriftA 19.0s linear -15.2s infinite; }
+.rs-ambient-wind .rs-wind-leaf.l12 { top: 78%; width: 22px; height: 15px; color: var(--leaf-c4); animation: rsLeafDriftB 13.2s linear -5.6s infinite; }
+
+.rs-ambient-wind .rs-wind-leaf:nth-of-type(even) svg {
+  animation-duration: 2.1s;
+  animation-delay: -0.9s;
+}
+
+@keyframes rsLeafDriftA {
+  0%   { transform: translate3d(2vw, -10px, 0) rotate(12deg); opacity: 0; }
+  8%   { opacity: 0.92; }
+  28%  { transform: translate3d(-28vw, 34px, 0) rotate(-68deg); opacity: 0.90; }
+  52%  { transform: translate3d(-55vw, -16px, 0) rotate(-155deg); opacity: 0.84; }
+  78%  { transform: translate3d(-84vw, 28px, 0) rotate(-255deg); opacity: 0.72; }
+  93%  { opacity: 0.40; }
+  100% { transform: translate3d(-110vw, -8px, 0) rotate(-330deg); opacity: 0; }
+}
+
+@keyframes rsLeafDriftB {
+  0%   { transform: translate3d(2vw, 14px, 0) rotate(-18deg); opacity: 0; }
+  9%   { opacity: 0.88; }
+  26%  { transform: translate3d(-24vw, -26px, 0) rotate(58deg); opacity: 0.88; }
+  54%  { transform: translate3d(-58vw, 30px, 0) rotate(162deg); opacity: 0.82; }
+  80%  { transform: translate3d(-86vw, -20px, 0) rotate(265deg); opacity: 0.68; }
+  94%  { opacity: 0.35; }
+  100% { transform: translate3d(-110vw, 18px, 0) rotate(345deg); opacity: 0; }
+}
+
+@keyframes rsLeafFlutter {
+  0%   { transform: scaleY(1) skewX(0deg); }
+  50%  { transform: scaleY(0.56) skewX(8deg); }
+  100% { transform: scaleY(0.95) skewX(-6deg); }
+}
+
+/* Luciérnagas/destellos ambientales suaves exclusivamente en Dark Mode */
+.rs-night-firefly {
+  display: none;
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7DD3FC;
+  box-shadow: 0 0 8px 2px rgba(56, 189, 248, 0.78), 0 0 14px rgba(186, 230, 253, 0.45);
+  pointer-events: none;
+  opacity: 0;
+}
+
+[data-theme="dark"] .rs-night-firefly {
+  display: block;
+  animation: rsFireflyFloat 7.5s ease-in-out infinite;
+}
+
+[data-theme="dark"] .rs-night-firefly.f1 { right: 8%;  bottom: 24%; animation-duration: 6.8s; animation-delay: -1.2s; }
+[data-theme="dark"] .rs-night-firefly.f2 { right: 16%; bottom: 34%; animation-duration: 8.2s; animation-delay: -3.6s; width: 4px; height: 4px; }
+[data-theme="dark"] .rs-night-firefly.f3 { right: 27%; bottom: 16%; animation-duration: 7.4s; animation-delay: -5.1s; background: #A7F3D0; box-shadow: 0 0 9px 2px rgba(52, 211, 153, 0.75); }
+[data-theme="dark"] .rs-night-firefly.f4 { right: 42%; bottom: 19%; animation-duration: 9.0s; animation-delay: -2.4s; width: 4px; height: 4px; }
+[data-theme="dark"] .rs-night-firefly.f5 { right: 54%; bottom: 14%; animation-duration: 7.1s; animation-delay: -4.2s; background: #A7F3D0; box-shadow: 0 0 9px 2px rgba(52, 211, 153, 0.72); }
+[data-theme="dark"] .rs-night-firefly.f6 { right: 12%; bottom: 44%; animation-duration: 8.6s; animation-delay: -0.7s; width: 3.5px; height: 3.5px; }
+
+@keyframes rsFireflyFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.75); opacity: 0.12; }
+  30%      { transform: translate3d(-18px, -22px, 0) scale(1.15); opacity: 0.92; }
+  65%      { transform: translate3d(12px, -34px, 0) scale(0.90); opacity: 0.45; }
+  85%      { transform: translate3d(-8px, -12px, 0) scale(1.10); opacity: 0.85; }
+}
+
+/* En equipos con "movimiento reducido" activo en Windows, mantener brisa muy suave en vez de ocultar */
+@media (prefers-reduced-motion: reduce) {
+  .rs-ambient-wind {
+    display: block;
+  }
+  .rs-living-grass .rs-sway {
+    animation-duration: 11s;
+  }
+  .rs-ambient-wind .rs-wind-leaf {
+    animation-duration: 24s;
+  }
+}
+
+
+/* ==========================================================================
+   v18 · Rectángulo difuminado sin bordes alrededor de todo el texto (Light & Dark)
+   Cubre de forma uniforme logo, título, eslogan, descripción y botones con un
+   desenfoque medio visible (sin oscurecer el fondo) y bordes suavemente
+   desvanecidos en los 4 lados mediante mask-composite para no ver cortes.
+   ========================================================================== */
+
+/* Evitar que Slide 0 activo cree un backdrop-root que bloquee backdrop-filter */
+.rs-hero-slide[data-slide="0"].is-active {
+  transform: none;
+  will-change: auto;
+}
+
+/* Contenedor de texto sin caja, sin borde y sin sombra */
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left,
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left {
+  position: relative;
+  z-index: auto;
+  isolation: auto;
+  padding: clamp(16px, 2vw, 24px);
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Mantener todo el contenido de texto y botones siempre por encima del difuminado */
+.rs-hero-slide[data-slide="0"] .rs-hero-steam-left > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Capa 1 (transición exterior rectangular): suaviza el paso del fondo nítido al bloque difuminado */
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::before,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::before,
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::before {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: -52px -64px -44px -52px;
+  z-index: 0;
+  pointer-events: none;
+  background: transparent;
+  backdrop-filter: blur(4.5px);
+  -webkit-backdrop-filter: blur(4.5px);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 6%, #000 14%, #000 86%, rgba(0, 0, 0, 0.35) 94%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.35) 7%, #000 16%, #000 84%, rgba(0, 0, 0, 0.35) 93%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.35) 6%, #000 14%, #000 86%, rgba(0, 0, 0, 0.35) 94%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.35) 7%, #000 16%, #000 84%, rgba(0, 0, 0, 0.35) 93%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* Capa 2 (cuadrado difuminado uniforme detrás de todo el texto):
+   se nota con claridad para separar las letras sin borrar la ciudad ni oscurecer */
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::after,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: -26px -34px -22px -28px;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(9px) saturate(114%);
+  -webkit-backdrop-filter: blur(9px) saturate(114%);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 5%, #000 11%, #000 89%, rgba(0, 0, 0, 0.45) 95%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 6%, #000 13%, #000 87%, rgba(0, 0, 0, 0.45) 94%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 5%, #000 11%, #000 89%, rgba(0, 0, 0, 0.45) 95%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 6%, #000 13%, #000 87%, rgba(0, 0, 0, 0.45) 94%, transparent 100%);
+  mask-composite: intersect;
+}
+
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: -26px -34px -22px -28px;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(15, 28, 58, 0.04);
+  backdrop-filter: blur(9px) saturate(114%);
+  -webkit-backdrop-filter: blur(9px) saturate(114%);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 5%, #000 11%, #000 89%, rgba(0, 0, 0, 0.45) 95%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 6%, #000 13%, #000 87%, rgba(0, 0, 0, 0.45) 94%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.45) 5%, #000 11%, #000 89%, rgba(0, 0, 0, 0.45) 95%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.45) 6%, #000 13%, #000 87%, rgba(0, 0, 0, 0.45) 94%, transparent 100%);
+  mask-composite: intersect;
+}
+
+/* Quitar el velo oscuro lateral en Dark Mode (Slide 0) para no oscurecer la escena */
+[data-theme="dark"] #rs-stage-root[data-active-slide="0"] .rs-hero-banner-overlay {
+  background: transparent;
+}
+
+/* Tipografía nítida en Light Mode sobre el rectángulo difuminado claro */
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-logo-img,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-logo-img {
+  filter: drop-shadow(0 5px 12px rgba(12, 31, 74, 0.18));
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-brand-name,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-brand-name,
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-title,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-title {
+  color: #0B1B3B;
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.72), 0 1px 2px rgba(255, 255, 255, 0.50);
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-brand-rag,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-brand-rag {
+  color: #2563EB;
+  text-shadow: 0 2px 12px rgba(255, 255, 255, 0.65);
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .text-gradient,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .text-gradient {
+  background: linear-gradient(90deg, #1D4ED8 0%, #2563EB 52%, #0284C7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #1D4ED8;
+  text-shadow: none;
+  filter: drop-shadow(0 1px 8px rgba(255, 255, 255, 0.60));
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-card-sub,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-card-sub {
+  color: #0F2447;
+  font-weight: 500;
+  text-shadow: 0 1px 12px rgba(255, 255, 255, 0.80), 0 1px 2px rgba(255, 255, 255, 0.55);
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-btn-secondary,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-btn-secondary {
+  background: rgba(255, 255, 255, 0.78);
+  color: #0F172A;
+  border: 1.5px solid rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+}
+
+:root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-btn-secondary:hover,
+[data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-btn-secondary:hover {
+  background: #FFFFFF;
+  color: #1D4ED8;
+  border-color: #60A5FA;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.18);
+}
+
+/* Tipografía nítida en Dark Mode sobre el rectángulo difuminado nocturno */
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-brand-name,
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-title {
+  color: #FFFFFF;
+  text-shadow: 0 2px 16px rgba(2, 8, 32, 0.62), 0 1px 3px rgba(2, 8, 32, 0.52);
+}
+
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-brand-rag {
+  color: #60A5FA;
+  text-shadow: 0 2px 14px rgba(2, 8, 32, 0.58);
+}
+
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .text-gradient {
+  background: linear-gradient(90deg, #60A5FA 0%, #38BDF8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #60A5FA;
+  filter: drop-shadow(0 2px 12px rgba(2, 8, 32, 0.52));
+}
+
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-hero-card-sub {
+  color: rgba(248, 250, 252, 0.96);
+  text-shadow: 0 1px 14px rgba(2, 8, 32, 0.72), 0 1px 3px rgba(2, 8, 32, 0.58);
+}
+
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-btn-secondary {
+  background: rgba(255, 255, 255, 0.12);
+  color: #F8FAFC;
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+[data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left .rs-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: #38BDF8;
+  color: #FFFFFF;
+}
+
+/* Ajuste en pantallas medianas y móviles */
+@media (max-width: 960px) {
+  :root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::before,
+  [data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::before,
+  [data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::before {
+    inset: -28px -22px;
+  }
+  :root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::after,
+  [data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::after,
+  [data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::after {
+    inset: -14px -12px;
+  }
+}
+
+/* Fallback sin backdrop-filter */
+@supports not (backdrop-filter: blur(1px)) {
+  :root .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::after,
+  [data-theme="light"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::after {
+    background: rgba(255, 255, 255, 0.56);
+  }
+  [data-theme="dark"] .rs-hero-slide[data-slide="0"] .rs-hero-steam-left::after {
+    background: rgba(15, 28, 58, 0.44);
+  }
 }

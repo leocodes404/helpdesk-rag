@@ -28,7 +28,7 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
     </script>
 
     <link rel="stylesheet" href="assets/css/theme.css?v=20261208g">
-    <link rel="stylesheet" href="assets/css/estilos.css?v=20261208j">
+    <link rel="stylesheet" href="assets/css/estilos.css?v=20261209f">
     <link rel="stylesheet" href="assets/css/toto-errores.css?v=20261209a">
 </head>
 <body class="pagina-publica">
@@ -74,12 +74,16 @@ $servicios = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <main class="contenedor-publico contenedor-seguimiento">
         <div class="seguimiento-card ticket-card-layout">
-            <a href="index.php" class="card-back-arrow" aria-label="Volver al inicio" title="Volver al inicio">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <line x1="19" y1="12" x2="5" y2="12"></line>
-                    <polyline points="12 19 5 12 12 5"></polyline>
-                </svg>
-                <span>Volver al inicio</span>
+            <!-- From Uiverse.io by AKAspidey01 - https://uiverse.io/AKAspidey01/orange-donkey-78
+                 MIT License, Copyright (c) AKAspidey01 (Sai Ganesh) -->
+            <a href="index.php" class="uiverse-back-btn" aria-label="Volver al inicio" title="Volver al inicio">
+                <div class="uiverse-back-slider" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" height="20px" width="20px">
+                        <path d="M224 480h640a32 32 0 1 1 0 64H224a32 32 0 0 1 0-64z" fill="#FFFFFF"></path>
+                        <path d="m237.248 512 265.408 265.344a32 32 0 0 1-45.312 45.312l-288-288a32 32 0 0 1 0-45.312l288-288a32 32 0 1 1 45.312 45.312L237.248 512z" fill="#FFFFFF"></path>
+                    </svg>
+                </div>
+                <span class="uiverse-back-label">Volver al inicio</span>
             </a>
 
             <div class="seguimiento-visual-panel">

@@ -744,9 +744,9 @@ input[type="file"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    *:not(.robot-svg):not(.robot-svg *),
-    *::before,
-    *::after {
+    *:not(.robot-svg):not(.robot-svg *):not(.uiverse-back-btn):not(.uiverse-back-btn *),
+    *:not(.uiverse-back-btn):not(.uiverse-back-btn *)::before,
+    *:not(.uiverse-back-btn):not(.uiverse-back-btn *)::after {
         scroll-behavior: auto !important;
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
@@ -3828,10 +3828,10 @@ body.pagina-publica {
    v10: Fondo de ciudad nocturna 4K en formularios públicos (Light & Dark Mode)
    ========================================================================== */
 body.pagina-publica {
-    background-color: #D8E6F8;
+    background-color: #8EC1E6;
     background-image:
-        linear-gradient(135deg, rgba(238, 244, 253, 0.72) 0%, rgba(216, 230, 248, 0.56) 55%, rgba(238, 244, 253, 0.62) 100%),
-        url('../img/fondo-ciudad-noche.jpg?v=20261208i') !important;
+        linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(238, 244, 253, 0.08) 55%, rgba(255, 255, 255, 0.12) 100%),
+        url('../img/fondo-ciudad-dia.jpg?v=20261209a') !important;
     background-size: cover !important;
     background-position: center bottom !important;
     background-repeat: no-repeat !important;
@@ -3865,4 +3865,139 @@ body.pagina-publica .seguimiento-card {
     background: rgba(11, 19, 36, 0.80) !important;
     backdrop-filter: blur(16px) saturate(130%);
     -webkit-backdrop-filter: blur(16px) saturate(130%);
+}
+
+
+/* ==========================================================================
+   From Uiverse.io by AKAspidey01 - https://uiverse.io/AKAspidey01/orange-donkey-78
+   MIT License, Copyright (c) AKAspidey01 (Sai Ganesh)
+   Adaptado a CSS vanilla para "Volver al inicio" en ticket.php y seguimiento.php
+   ========================================================================== */
+.uiverse-back-btn {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 196px;
+    height: 48px;
+    border-radius: 16px;
+    background-color: #FFFFFF;
+    color: #0F172A;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    border: 1px solid rgba(59, 91, 219, 0.18);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    cursor: pointer;
+    overflow: hidden;
+    user-select: none;
+    transition: box-shadow 450ms ease, border-color 450ms ease, transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.uiverse-back-btn:hover {
+    text-decoration: none;
+    color: #0F172A;
+    border-color: rgba(59, 91, 219, 0.45);
+    box-shadow: 0 8px 24px rgba(59, 91, 219, 0.24);
+}
+
+.uiverse-back-btn:active {
+    transform: scale(0.985);
+}
+
+.uiverse-back-btn:focus-visible {
+    outline: 2px solid #60A5FA;
+    outline-offset: 2px;
+}
+
+.uiverse-back-slider {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 44px;
+    height: 38px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #4C6EF5 0%, #3B5BDB 58%, #2B4ACB 100%);
+    box-shadow: 0 4px 12px rgba(59, 91, 219, 0.32);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    overflow: hidden;
+    will-change: width;
+    transition: width 620ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 480ms ease,
+                border-radius 480ms ease;
+}
+
+/* Destello luminoso que acompaña el llenado progresivo de izquierda a derecha */
+.uiverse-back-slider::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        110deg,
+        transparent 20%,
+        rgba(255, 255, 255, 0.32) 48%,
+        rgba(147, 197, 253, 0.16) 56%,
+        transparent 80%
+    );
+    transform: translateX(-120%);
+    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+}
+
+.uiverse-back-slider svg {
+    position: relative;
+    z-index: 2;
+    transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 196px ancho - 2px bordes - 8px márgenes (4px izq + 4px der) = 186px exactos para interpolación fluida px -> px */
+.uiverse-back-btn:hover .uiverse-back-slider,
+.uiverse-back-btn:focus-visible .uiverse-back-slider {
+    width: 186px;
+    box-shadow: 0 6px 20px rgba(59, 91, 219, 0.44);
+}
+
+.uiverse-back-btn:hover .uiverse-back-slider::after,
+.uiverse-back-btn:focus-visible .uiverse-back-slider::after {
+    transform: translateX(120%);
+}
+
+.uiverse-back-btn:hover .uiverse-back-slider svg,
+.uiverse-back-btn:focus-visible .uiverse-back-slider svg {
+    transform: translateX(-4px);
+}
+
+.uiverse-back-label {
+    margin: 0;
+    transform: translateX(18px);
+    position: relative;
+    z-index: 5;
+    white-space: nowrap;
+    transition: opacity 340ms ease 100ms, transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.uiverse-back-btn:hover .uiverse-back-label,
+.uiverse-back-btn:focus-visible .uiverse-back-label {
+    opacity: 0;
+    transform: translateX(30px);
+}
+
+[data-theme="dark"] .uiverse-back-btn {
+    background-color: rgba(15, 23, 42, 0.88);
+    color: #F8FAFC;
+    border-color: rgba(96, 165, 250, 0.28);
+    box-shadow: 0 6px 18px rgba(2, 6, 23, 0.45);
+}
+
+[data-theme="dark"] .uiverse-back-btn:hover {
+    color: #FFFFFF;
+    border-color: rgba(34, 211, 238, 0.48);
+    box-shadow: 0 8px 24px rgba(59, 91, 219, 0.38);
 }
