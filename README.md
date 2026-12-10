@@ -28,11 +28,11 @@ helpdesk-rag/
 │   ├── env.php                                # Carga de variables desde el archivo .env
 │   └── conexion.php                           # Conexión a MySQL mediante PDO
 ├── includes/
-│   ├── seguridad.php                          # Funciones compartidas de sesión, validación y escape
+│   ├── seguridad.php                          # Sesiones, CSRF, escape HTML, manejo de errores y cache-busting
 │   ├── toto_error.php                         # Componente reutilizable de mensajes de error con TOTO
 │   └── rate_limit_login.php                   # Control de intentos de acceso con bloqueo progresivo
 ├── acciones/
-│   ├── autenticar.php                         # Procesa el inicio de sesión
+│   ├── autenticar.php                         # Procesa el inicio de sesión y valida el límite de intentos
 │   ├── registrar_usuario.php                  # Procesa el registro público de solicitantes
 │   ├── logout.php                             # Cierra la sesión activa
 │   ├── guardar_ticket.php                     # Registra un ticket nuevo y guarda su adjunto
@@ -49,9 +49,22 @@ helpdesk-rag/
 ├── api/
 │   └── consultar_ticket.php                   # Devuelve en JSON los datos del ticket consultado
 ├── assets/
-│   ├── css/                                   # Hojas de estilo y tema claro/oscuro
-│   ├── js/                                    # Scripts de interfaz, filtros y consultas
-│   └── img/                                   # Imágenes, logos e íconos del sistema
+│   ├── css/
+│   │   ├── theme.css                          # Variables de tema claro y oscuro
+│   │   ├── landing.css                        # Estilos de la página de inicio
+│   │   ├── estilos.css                        # Estilos de vistas públicas (ticket, confirmación, seguimiento)
+│   │   ├── auth.css                           # Estilos de la pantalla de inicio de sesión y registro
+│   │   ├── panel.css                          # Estilos del panel interno
+│   │   └── toto-errores.css                   # Estilos y animaciones de errores con TOTO
+│   ├── js/
+│   │   ├── theme.js                           # Cambio y persistencia del modo claro/oscuro
+│   │   ├── landing.js                         # Carrusel e interacciones de la página de inicio
+│   │   ├── auth.js                            # Validaciones y pestañas del login/registro
+│   │   ├── login-bg.js                        # Fondo animado del login
+│   │   ├── app.js                             # Navegación, filtros y acciones del panel
+│   │   ├── robot-hint.js                      # Globo de ayuda de la mascota en formularios públicos
+│   │   └── toto-errores.js                    # Modales, errores en línea y cuenta regresiva de bloqueo
+│   └── img/                                   # Imágenes, logos, fondos e ilustraciones de TOTO
 ├── database/
 │   └── Script_HelpDesk_ClienteServidor.sql    # Script único con la base de datos y datos de prueba
 └── uploads/
