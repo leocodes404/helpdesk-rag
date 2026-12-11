@@ -49,7 +49,6 @@ if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
 
 require_once __DIR__ . '/../config/conexion.php';
 
-$pdo = null;
 $rutaDestino = null;
 
 try {
@@ -65,8 +64,8 @@ try {
         $idSolicitante = (int)$usuarioExistente['id'];
     } else {
         $partes       = explode(' ', $nombre, 2);
-        $primerNombre = $partes[0];
-        $apellido     = $partes[1] ?? 'General';
+        $primerNombre = mb_substr($partes[0], 0, 100);
+        $apellido     = mb_substr($partes[1] ?? 'General', 0, 100);
         $hashSeguro   = password_hash(bin2hex(random_bytes(16)), PASSWORD_DEFAULT);
 
         $insUsr = $pdo->prepare(
@@ -107,16 +106,31 @@ try {
         $idCategoria = (int)$catFila['id'];
     }
 
-    // 3. Correlativo TCK-XXXX con bloqueo pesimista FOR UPDATE
+    // 3. Correlativo TCK-XXXX con bloqueo pesimista FOR UPDATE y auto-sincronización si está vacía o desfasada
     $stmtSeq = $pdo->prepare("SELECT ultimo_numero FROM SecuenciaTickets WHERE id = 1 FOR UPDATE");
     $stmtSeq->execute();
     $seqFila = $stmtSeq->fetch(PDO::FETCH_ASSOC);
+
+    $stmtMax = $pdo->query(
+        "SELECT COALESCE(MAX(CAST(SUBSTRING(codigo_ticket, 5) AS UNSIGNED)), 0)
+         FROM Tickets
+         WHERE codigo_ticket REGEXP '^TCK-[0-9]+$'"
+    );
+    $maxActualTickets = (int)$stmtMax->fetchColumn();
+
     if (!$seqFila) {
-        throw new RuntimeException('SecuenciaTickets no inicializada (id = 1).');
+        $siguiente = $maxActualTickets + 1;
+        $insSeq = $pdo->prepare(
+            "INSERT INTO SecuenciaTickets (id, ultimo_numero) VALUES (1, :num)
+             ON DUPLICATE KEY UPDATE ultimo_numero = GREATEST(ultimo_numero, VALUES(ultimo_numero))"
+        );
+        $insSeq->execute([':num' => $siguiente]);
+    } else {
+        $baseNumero = max((int)$seqFila['ultimo_numero'], $maxActualTickets);
+        $siguiente  = $baseNumero + 1;
+        $updSeq = $pdo->prepare("UPDATE SecuenciaTickets SET ultimo_numero = :num WHERE id = 1");
+        $updSeq->execute([':num' => $siguiente]);
     }
-    $siguiente = (int)$seqFila['ultimo_numero'] + 1;
-    $updSeq = $pdo->prepare("UPDATE SecuenciaTickets SET ultimo_numero = :num WHERE id = 1");
-    $updSeq->execute([':num' => $siguiente]);
     $codigoTicket = sprintf('TCK-%04d', $siguiente);
 
     // 4. Insertar ticket principal (Prioridad Media = 2, Estado Registrado = 1)
@@ -221,7 +235,7 @@ try {
     header('Location: ../confirmacion.php');
     exit;
 } catch (InvalidArgumentException $e) {
-    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     if ($rutaDestino && is_file($rutaDestino)) {
@@ -229,7 +243,7 @@ try {
     }
     $redirigirError($e->getMessage(), 'validacion', 'Revisa los datos del ticket', 'Validación');
 } catch (PDOException $e) {
-    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     if ($rutaDestino && is_file($rutaDestino)) {
@@ -244,19 +258,29 @@ try {
             'Error 503 · Base de Datos'
         );
     }
+    $sqlState   = (string)$e->getCode();
+    $driverCode = (int)($e->errorInfo[1] ?? 0);
+    if ($sqlState === '23000' || in_array($driverCode, [1062, 1451, 1452], true)) {
+        $redirigirError(
+            mensajeErrorPdo(
+                $e,
+                'No fue posible registrar tu incidencia en este momento. Intenta nuevamente en unos minutos.',
+                'Ya existe un registro duplicado para esta solicitud. Intenta nuevamente.',
+                'El servicio o la categoría seleccionada ya no es válida. Recarga el formulario e intenta nuevamente.'
+            ),
+            'validacion',
+            'No se pudo registrar tu ticket',
+            'Validación'
+        );
+    }
     $redirigirError(
-        mensajeErrorPdo(
-            $e,
-            'No fue posible registrar tu incidencia en este momento. Intenta nuevamente en unos minutos.',
-            'Ya existe un registro duplicado para esta solicitud. Intenta nuevamente.',
-            'El servicio o la categoría seleccionada ya no es válida. Recarga el formulario e intenta nuevamente.'
-        ),
-        'validacion',
-        'No se pudo registrar tu ticket',
-        'Validación'
+        'Ocurrió un error interno al registrar tu incidencia. Intenta nuevamente en unos minutos.',
+        'servidor',
+        'Ocurrió un error interno en el servidor',
+        'Error HTTP 500'
     );
 } catch (Throwable $e) {
-    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     if ($rutaDestino && is_file($rutaDestino)) {

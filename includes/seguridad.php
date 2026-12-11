@@ -545,11 +545,25 @@ function registrarYGuardarErrorAccion(
     }
 
     if ($e instanceof PDOException) {
+        $sqlState   = (string)$e->getCode();
+        $driverCode = (int)($e->errorInfo[1] ?? 0);
+        $esRestriccion = ($sqlState === '23000') || in_array($driverCode, [1062, 1451, 1452], true);
+
+        if ($esRestriccion) {
+            guardarFlashError(
+                mensajeErrorPdo($e, $mensajeFallback, $mensajeDuplicado, $mensajeReferencia),
+                'validacion',
+                $tituloValidacion,
+                'Validación'
+            );
+            return;
+        }
+
         guardarFlashError(
-            mensajeErrorPdo($e, $mensajeFallback, $mensajeDuplicado, $mensajeReferencia),
-            'validacion',
-            $tituloValidacion,
-            'Validación'
+            $mensajeFallback,
+            'servidor',
+            'Ocurrió un error interno en el servidor',
+            'Error HTTP 500'
         );
         return;
     }

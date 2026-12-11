@@ -28,7 +28,6 @@ if ($idTicket <= 0 || $diagnostico === '' || $solucion === '') {
 }
 
 require_once __DIR__ . '/../config/conexion.php';
-$pdo = null;
 
 try {
     $pdo = obtenerConexion();
@@ -125,12 +124,12 @@ try {
     $pdo->commit();
     $_SESSION['panel_exito'] = 'Atención y diagnóstico del ticket guardados correctamente.';
 } catch (InvalidArgumentException $e) {
-    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     guardarFlashError($e->getMessage(), 'validacion', 'Transición o datos no válidos', 'Validación');
 } catch (Throwable $e) {
-    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     registrarYGuardarErrorAccion(

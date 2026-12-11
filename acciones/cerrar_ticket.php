@@ -24,7 +24,6 @@ if ($idTicket <= 0) {
 }
 
 require_once __DIR__ . '/../config/conexion.php';
-$pdo = null;
 
 try {
     $pdo = obtenerConexion();
@@ -63,12 +62,12 @@ try {
     $pdo->commit();
     $_SESSION['panel_exito'] = 'Ticket cerrado definitivamente.';
 } catch (InvalidArgumentException $e) {
-    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     guardarFlashError($e->getMessage(), 'validacion', 'No se pudo cerrar el ticket', 'Validación');
 } catch (Throwable $e) {
-    if ($pdo instanceof PDO && $pdo->inTransaction()) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
     registrarYGuardarErrorAccion(
