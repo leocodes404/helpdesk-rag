@@ -169,12 +169,21 @@
                                 <td>{{ $srv->descripcion ?: '—' }}</td>
                                 <td><span class="badge-estado {{ $srvActivo ? 'badge-estado--resuelto' : 'badge-estado--abierto' }}">{{ $srv->estado }}</span></td>
                                 <td>
-                                    <form action="{{ route('panel.servicios.toggle', $srv) }}" method="POST">
-                                        @csrf
-                                        <button type="submit" class="{{ $srvActivo ? 'btn-tabla-desactivar' : 'btn-tabla-activar' }}">
-                                            {{ $srvActivo ? 'Desactivar' : 'Activar' }}
+                                    <div class="kb-acciones-cell">
+                                        <button type="button"
+                                                class="btn-secundario btn-sm-inline btn-editar-servicio"
+                                                data-servicio-id="{{ $srv->id }}"
+                                                data-servicio-nombre="{{ $srv->nombre }}"
+                                                data-servicio-descripcion="{{ $srv->descripcion ?? '' }}">
+                                            Editar
                                         </button>
-                                    </form>
+                                        <form action="{{ route('panel.servicios.toggle', $srv) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="{{ $srvActivo ? 'btn-tabla-desactivar' : 'btn-tabla-activar' }}">
+                                                {{ $srvActivo ? 'Desactivar' : 'Activar' }}
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -208,12 +217,22 @@
                                 <td>{{ $cat->servicio?->nombre ?? '' }}</td>
                                 <td><span class="badge-estado {{ $catActiva ? 'badge-estado--resuelto' : 'badge-estado--abierto' }}">{{ $cat->estado }}</span></td>
                                 <td>
-                                    <form action="{{ route('panel.categorias.toggle', $cat) }}" method="POST">
-                                        @csrf
-                                        <button type="submit" class="{{ $catActiva ? 'btn-tabla-desactivar' : 'btn-tabla-activar' }}">
-                                            {{ $catActiva ? 'Desactivar' : 'Activar' }}
+                                    <div class="kb-acciones-cell">
+                                        <button type="button"
+                                                class="btn-secundario btn-sm-inline btn-editar-categoria"
+                                                data-categoria-id="{{ $cat->id }}"
+                                                data-categoria-servicio-id="{{ (int) $cat->id_servicios }}"
+                                                data-categoria-nombre="{{ $cat->nombre }}"
+                                                data-categoria-descripcion="{{ $cat->descripcion ?? '' }}">
+                                            Editar
                                         </button>
-                                    </form>
+                                        <form action="{{ route('panel.categorias.toggle', $cat) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="{{ $catActiva ? 'btn-tabla-desactivar' : 'btn-tabla-activar' }}">
+                                                {{ $catActiva ? 'Desactivar' : 'Activar' }}
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -254,12 +273,22 @@
                                 </td>
                                 <td><span class="badge-estado {{ $prioActiva ? 'badge-estado--resuelto' : 'badge-estado--abierto' }}">{{ $prio->estado }}</span></td>
                                 <td>
-                                    <form action="{{ route('panel.prioridades.toggle', $prio) }}" method="POST">
-                                        @csrf
-                                        <button type="submit" class="{{ $prioActiva ? 'btn-tabla-desactivar' : 'btn-tabla-activar' }}">
-                                            {{ $prioActiva ? 'Desactivar' : 'Activar' }}
+                                    <div class="kb-acciones-cell">
+                                        <button type="button"
+                                                class="btn-secundario btn-sm-inline btn-editar-prioridad"
+                                                data-prioridad-id="{{ $prio->id }}"
+                                                data-prioridad-nivel="{{ $prio->nivel }}"
+                                                data-prioridad-horas="{{ (int) $prio->tiempoResolucionHoras }}"
+                                                data-prioridad-color="{{ $prio->color ?: '#2563EB' }}">
+                                            Editar
                                         </button>
-                                    </form>
+                                        <form action="{{ route('panel.prioridades.toggle', $prio) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="{{ $prioActiva ? 'btn-tabla-desactivar' : 'btn-tabla-activar' }}">
+                                                {{ $prioActiva ? 'Desactivar' : 'Activar' }}
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach
@@ -293,4 +322,77 @@
             </div>
         </div>
     </div>
+
+    <!-- Modales de edición de catálogos -->
+    <dialog id="modal-servicio-editor" class="panel-dialog">
+        <h3>Editar Servicio TI</h3>
+        <form action="#" method="POST" id="form-servicio-editor">
+            @csrf
+            @method('PUT')
+            <div class="grupo-input">
+                <label for="edit-srv-nombre">Nombre del Servicio</label>
+                <input type="text" id="edit-srv-nombre" name="nombre_servicio" maxlength="100" required>
+            </div>
+            <div class="grupo-input">
+                <label for="edit-srv-desc">Descripción</label>
+                <input type="text" id="edit-srv-desc" name="descripcion_servicio" maxlength="500">
+            </div>
+            <div class="kb-acciones-cell" style="justify-content: flex-end; margin-top: 12px;">
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-servicio-editor').close();">Cancelar</button>
+                <button type="submit" class="btn-primario">Guardar Cambios</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="modal-categoria-editor" class="panel-dialog">
+        <h3>Editar Categoría</h3>
+        <form action="#" method="POST" id="form-categoria-editor">
+            @csrf
+            @method('PUT')
+            <div class="grupo-input">
+                <label for="edit-cat-servicio">Servicio Asociado</label>
+                <select id="edit-cat-servicio" name="id_servicio" required>
+                    @foreach ($servicios as $srv)
+                        <option value="{{ $srv->id }}">{{ $srv->nombre }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="grupo-input">
+                <label for="edit-cat-nombre">Nombre de Categoría</label>
+                <input type="text" id="edit-cat-nombre" name="nombre_categoria" maxlength="100" required>
+            </div>
+            <div class="grupo-input">
+                <label for="edit-cat-desc">Descripción</label>
+                <input type="text" id="edit-cat-desc" name="descripcion_categoria" maxlength="500">
+            </div>
+            <div class="kb-acciones-cell" style="justify-content: flex-end; margin-top: 12px;">
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-categoria-editor').close();">Cancelar</button>
+                <button type="submit" class="btn-primario">Guardar Cambios</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="modal-prioridad-editor" class="panel-dialog">
+        <h3>Editar Nivel de Prioridad</h3>
+        <form action="#" method="POST" id="form-prioridad-editor">
+            @csrf
+            @method('PUT')
+            <div class="grupo-input">
+                <label for="edit-prio-nivel">Nombre del Nivel</label>
+                <input type="text" id="edit-prio-nivel" name="nombre_prioridad" maxlength="30" required>
+            </div>
+            <div class="grupo-input">
+                <label for="edit-prio-horas">Tiempo de Respuesta SLA (Horas)</label>
+                <input type="number" id="edit-prio-horas" name="horas_sla" min="1" max="720" required>
+            </div>
+            <div class="grupo-input">
+                <label for="edit-prio-color">Color Identificador</label>
+                <input type="color" id="edit-prio-color" name="color_prioridad" value="#2563EB" required>
+            </div>
+            <div class="kb-acciones-cell" style="justify-content: flex-end; margin-top: 12px;">
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-prioridad-editor').close();">Cancelar</button>
+                <button type="submit" class="btn-primario">Guardar Cambios</button>
+            </div>
+        </form>
+    </dialog>
 </section>

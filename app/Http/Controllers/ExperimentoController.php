@@ -232,6 +232,7 @@ class ExperimentoController extends Controller
             'id' => (int) $ev->id,
             'id_caso_experimento' => (int) $ev->id_caso_experimento,
             'modo_evaluacion' => (string) $ev->modo_evaluacion,
+            'servicio_sugerido' => is_array($resp) ? (string) ($resp['servicio_sugerido'] ?? '') : '',
             'categoria_sugerida' => (string) ($ev->categoria_sugerida ?? ''),
             'prioridad_sugerida' => (string) ($ev->prioridad_sugerida ?? ''),
             'clasificacion_correcta' => $ev->clasificacion_correcta,

@@ -22,6 +22,7 @@
     <!-- Sistema Global de Temas y Estilos de la Landing -->
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/theme.css') }}">
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/landing.css') }}">
+    <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/toto-chat.css') }}">
 </head>
 <body class="landing-body landing-single-screen" id="top">
 
@@ -745,6 +746,8 @@
     </main>
 
     <div class="rs-toast" id="rs-toast" role="status" aria-live="polite"></div>
+
+    <x-toto-chat vista="inicio" />
 
     <script src="{{ UiHelper::asset('assets/js/theme.js') }}"></script>
     <script src="{{ UiHelper::asset('assets/js/landing.js') }}"></script>

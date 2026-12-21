@@ -24,6 +24,7 @@
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/theme.css') }}">
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/auth.css') }}">
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/toto-errores.css') }}">
+    <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/toto-chat.css') }}">
 </head>
 <body class="auth-page">
 
@@ -279,6 +280,8 @@
             :bloqueo-segundos="$bloqueoSegundos"
         />
     @endif
+
+    <x-toto-chat vista="login" />
 
     <script src="{{ UiHelper::asset('assets/js/theme.js') }}"></script>
     <script src="{{ UiHelper::asset('assets/js/login-bg.js') }}"></script>

@@ -65,6 +65,9 @@ class PanelController extends Controller
                 'diagnosticoSolucion',
                 'evidencias',
                 'evaluacionesIa.tecnico',
+                'historialEstados.estadoAnterior',
+                'historialEstados.estadoNuevo',
+                'historialEstados.usuarioAccion',
             ])->orderByDesc('horaCreacion')->get();
 
             $tecnicos = Usuario::where('estado', 'Activo')
@@ -139,6 +142,9 @@ class PanelController extends Controller
                 'diagnosticoSolucion',
                 'evidencias',
                 'evaluacionesIa.tecnico',
+                'historialEstados.estadoAnterior',
+                'historialEstados.estadoNuevo',
+                'historialEstados.usuarioAccion',
             ])
                 ->where('id_tecnico_asignado', $usuario->id)
                 ->orderByDesc('horaCreacion')

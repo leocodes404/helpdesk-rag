@@ -5,6 +5,7 @@ namespace App\Services\Ia;
 use App\Exceptions\RagServiceException;
 use App\Models\Categoria;
 use App\Models\EvaluacionIa;
+use App\Models\Servicio;
 use App\Models\Ticket;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -38,6 +39,11 @@ class GeminiRagService
     ): array {
         $ticket->loadMissing(['solicitante', 'servicio', 'categoria']);
 
+        $serviciosCatalogo = Servicio::where('estado', 'Activo')
+            ->orderBy('id')
+            ->pluck('nombre')
+            ->all();
+
         $categoriasCatalogo = Categoria::where('estado', 'Activo')
             ->orderBy('id')
             ->pluck('nombre')
@@ -55,6 +61,7 @@ class GeminiRagService
             'id_ticket' => (int) $ticket->id,
             'id_caso_experimento' => null,
             'id_usuario_tecnico' => $idUsuarioTecnico,
+            'servicios_catalogo' => $serviciosCatalogo,
             'categorias_catalogo' => $categoriasCatalogo,
         ]);
     }
@@ -93,14 +100,21 @@ class GeminiRagService
             $fuentesRecuperadas = $this->recuperador->recuperar($textoBusqueda, $idCategoria, 3);
         }
 
+        $serviciosCatalogo = is_array($entrada['servicios_catalogo'] ?? null)
+            ? $entrada['servicios_catalogo']
+            : Servicio::where('estado', 'Activo')->orderBy('id')->pluck('nombre')->all();
+
         $categoriasCatalogo = is_array($entrada['categorias_catalogo'] ?? null)
             ? $entrada['categorias_catalogo']
             : Categoria::where('estado', 'Activo')->orderBy('id')->pluck('nombre')->all();
 
+        $servicioActual = isset($entrada['servicio']) ? (string) $entrada['servicio'] : null;
+
         $prompt = $this->construirPrompt(
             $consultaAnonimizada,
-            isset($entrada['servicio']) ? (string) $entrada['servicio'] : null,
+            $servicioActual,
             isset($entrada['categoria']) ? (string) $entrada['categoria'] : null,
+            $serviciosCatalogo,
             $categoriasCatalogo,
             $modo,
             $fuentesRecuperadas
@@ -110,7 +124,7 @@ class GeminiRagService
         $textoCrudo = $this->llamarGeminiApi($apiKey, $modelo, $prompt);
         $latenciaMs = max(1, (int) round((hrtime(true) - $inicioNs) / 1_000_000));
 
-        $parseada = $this->parsearRespuestaJson($textoCrudo, $modo, $fuentesRecuperadas);
+        $parseada = $this->parsearRespuestaJson($textoCrudo, $modo, $fuentesRecuperadas, $servicioActual);
 
         $fuentesResumen = array_map(static fn (array $f): array => [
             'id' => $f['id'],
@@ -139,6 +153,7 @@ class GeminiRagService
         return [
             'evaluacion_id' => (int) $evaluacion->id,
             'modo_evaluacion' => $modo,
+            'servicio_sugerido' => $parseada['servicio_sugerido'],
             'categoria_sugerida' => $parseada['categoria_sugerida'],
             'prioridad_sugerida' => $parseada['prioridad_sugerida'],
             'posible_causa' => $parseada['posible_causa'],
@@ -172,6 +187,7 @@ class GeminiRagService
     }
 
     /**
+     * @param array<int, string> $serviciosCatalogo
      * @param array<int, string> $categoriasCatalogo
      * @param array<int, array<string, mixed>> $fuentes
      */
@@ -179,20 +195,27 @@ class GeminiRagService
         string $consultaAnonimizada,
         ?string $servicio,
         ?string $categoria,
+        array $serviciosCatalogo,
         array $categoriasCatalogo,
         string $modo,
         array $fuentes
     ): string {
+        $listaServicios = ! empty($serviciosCatalogo)
+            ? implode(', ', $serviciosCatalogo)
+            : 'Cuentas y Accesos, Correo Institucional, Redes y Conectividad, Plataformas Académicas, Equipos e Impresoras';
+
         $listaCategorias = ! empty($categoriasCatalogo)
             ? implode(', ', $categoriasCatalogo)
             : 'Restablecimiento de contraseña, Alta o baja de permisos, Cuota de correo llena, Configuración en cliente o móvil, Sin acceso a Wi-Fi / eduroam, Lentitud o intermitencia de red, Acceso VPN y red de laboratorios, Error en Aula Virtual o Matrícula, Consulta funcional de Intranet, Impresoras en red y cola de impresión, Software académico y licencias, Falla de hardware o proyector en aula';
 
         $contextoMeta = "Servicio reportado: " . ($servicio ?: 'No especificado')
             . "\nCategoría actual: " . ($categoria ?: 'No especificada')
+            . "\nServicios institucionales válidos: {$listaServicios}"
             . "\nCategorías institucionales válidas: {$listaCategorias}";
 
         $esquemaJson = <<<'JSON'
 {
+  "servicio_sugerido": "Nombre exacto de un servicio institucional válido",
   "categoria_sugerida": "Nombre exacto de una categoría institucional válida",
   "prioridad_sugerida": "Baja | Media | Alta | Crítica",
   "posible_causa": "Diagnóstico técnico conciso y fundamentado",
@@ -252,8 +275,234 @@ JSON;
         return true;
     }
 
-    private function llamarGeminiApi(string $apiKey, string $modelo, string $prompt): string
+    /**
+     * Responde dudas de uso de la plataforma HelpDesk RAG en el mini-chat guía de TOTO.
+     * IMPORTANTE: NO persiste en EvaluacionesIA para no alterar métricas del dashboard ni del experimento.
+     *
+     * @param array<int, array{emisor?:string,texto?:string}> $historial
+     * @param array<int, array<string, mixed>> $articulosKb
+     * @return array{respuesta:string,ruta_sugerida:?string,etiqueta_boton:?string,fuentes_citadas:array<int,string>,modelo_ia:string,latencia_ms:int}
+     */
+    public function responderGuiaWeb(
+        string $mensaje,
+        string $rol,
+        string $vistaActual,
+        array $historial = [],
+        array $articulosKb = []
+    ): array {
+        $apiKey = $this->obtenerApiKeyValidada();
+        $modelo = $this->obtenerModeloConfigurado();
+
+        $rolesValidos = ['Invitado', 'Solicitante', 'Tecnico', 'Supervisor', 'Administrador'];
+        $rolSeguro = in_array($rol, $rolesValidos, true) ? $rol : 'Invitado';
+        $esInterno = in_array($rolSeguro, ['Tecnico', 'Supervisor', 'Administrador'], true);
+
+        $mensajeAnon = $this->anonimizador->anonimizar(trim($mensaje));
+        $vistaLimpia = trim($vistaActual) !== '' ? trim($vistaActual) : 'inicio';
+
+        $turnosRecientes = array_slice($historial, -4);
+        $lineasHistorial = [];
+        foreach ($turnosRecientes as $turno) {
+            if (! is_array($turno)) {
+                continue;
+            }
+            $emisor = strtolower(trim((string) ($turno['emisor'] ?? 'usuario'))) === 'toto' ? 'TOTO' : 'Usuario';
+            $textoTurno = $this->anonimizador->anonimizar(trim((string) ($turno['texto'] ?? '')));
+            if ($textoTurno !== '') {
+                $lineasHistorial[] = "{$emisor}: " . mb_substr($textoTurno, 0, 280);
+            }
+        }
+        $bloqueHistorial = ! empty($lineasHistorial)
+            ? implode("\n", $lineasHistorial)
+            : 'Sin mensajes previos.';
+
+        // Seguridad estricta por rol: nunca exponer artículos internos ni funciones administrativas a Invitado/Solicitante
+        $kbPermitida = $esInterno ? array_slice($articulosKb, 0, 2) : [];
+
+        $prompt = $this->construirPromptGuiaWeb(
+            $mensajeAnon,
+            $rolSeguro,
+            $vistaLimpia,
+            $bloqueHistorial,
+            $kbPermitida
+        );
+
+        $inicioNs = hrtime(true);
+        $textoCrudo = $this->llamarGeminiApi($apiKey, $modelo, $prompt, 0.3, 450);
+        $latenciaMs = max(1, (int) round((hrtime(true) - $inicioNs) / 1_000_000));
+
+        $parseada = $this->parsearRespuestaGuiaWeb($textoCrudo, $esInterno, $kbPermitida);
+
+        return [
+            'respuesta' => $parseada['respuesta'],
+            'ruta_sugerida' => $parseada['ruta_sugerida'],
+            'etiqueta_boton' => $parseada['etiqueta_boton'],
+            'fuentes_citadas' => $parseada['fuentes_citadas'],
+            'modelo_ia' => $modelo,
+            'latencia_ms' => $latenciaMs,
+        ];
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $kbPermitida
+     */
+    private function construirPromptGuiaWeb(
+        string $mensajeAnon,
+        string $rol,
+        string $vistaActual,
+        string $bloqueHistorial,
+        array $kbPermitida
+    ): string {
+        $guiaPublica = <<<'TXT'
+- Registrar un ticket: pulsar "Registrar Ticket" (2 pasos: Paso 1 nombre completo, correo institucional, servicio afectado y categoría; Paso 2 descripción del problema y evidencia opcional JPG/PNG/WEBP/PDF hasta 5 MB). Al enviar se genera un código único TCK-XXXX en pantalla de confirmación que conviene guardar.
+- Consultar ticket: pulsar "Consultar Ticket", ingresar el código TCK-XXXX y el mismo correo institucional usado al registrar para ver estado actual, técnico asignado, solución aplicada e historial cronológico.
+- Crear cuenta / Acceso: pulsar "Acceder" y elegir la pestaña "Crear Cuenta" (2 pasos; crea una cuenta con rol Solicitante para ver sus propios tickets en el panel).
+- Bloqueo temporal de login: tras 5 intentos fallidos de contraseña el acceso se bloquea temporalmente con cuenta regresiva progresiva (30 s, 2 min o 5 min); solo debe esperar a que termine el contador o verificar sus credenciales.
+TXT;
+
+        $guiaRol = $guiaPublica;
+        $rutasPermitidas = '"inicio", "ticket", "seguimiento", "login"';
+
+        if ($rol === 'Solicitante') {
+            $rutasPermitidas = '"inicio", "ticket", "seguimiento"';
+        } elseif ($rol === 'Tecnico') {
+            $guiaRol .= "\n- Panel Técnico (Atención y Resolución): solo ves los tickets asignados a tu cuenta. Haz clic en 'Atender →' en un ticket para ver su detalle, evidencias y bitácora.\n"
+                . "- Comentarios de seguimiento: dentro del detalle del ticket puedes usar 'Agregar comentario de seguimiento (sin cerrar el ticket)' para registrar avances en el historial manteniendo el estado actual.\n"
+                . "- Asistente RAG (TOTO) del ticket: en el panel derecho de Atención pulsa 'Consultar Asistente RAG (TOTO)' (opcionalmente con una consulta adicional). Luego registra tu veredicto humano inmutable ('Aceptar', 'Modificar' o 'Descartar') y usa 'Copiar a diagnóstico y solución' si deseas prellenar el formulario.\n"
+                . "- Resolver ticket: pulsa 'Modificar / Registrar Solución', completa Diagnóstico Técnico y Solución Aplicada, cambia el estado a 'Resuelto' y guarda.\n"
+                . "- Base de Conocimiento: disponible en el menú lateral en modo solo lectura para consultar manuales institucionales.";
+            $rutasPermitidas = '"inicio", "ticket", "seguimiento", "panel_atencion", "panel_conocimiento"';
+        } elseif ($rol === 'Supervisor') {
+            $guiaRol .= "\n- Resumen y Bandeja de Tickets: en 'Resumen' ves los KPIs en vivo; en 'Bandeja' filtras tickets por estado/búsqueda.\n"
+                . "- Triaje y Asignación: pulsa 'Asignar →' o 'Reasignar →' en un ticket; en tickets 'Registrado' puedes pulsar 'Sugerir con IA' para obtener sugerencia de servicio, categoría y prioridad antes de confirmar la asignación a un técnico activo.\n"
+                . "- Cierre o Devolución: en tickets 'Resuelto' puedes pulsar 'Cerrar Ticket' (cierre definitivo con fecha de cierre) o 'Devolver' (regresa a 'En Atención' con observación obligatoria).\n"
+                . "- Base de Conocimiento: puedes crear ('+ Nuevo Artículo'), editar (incrementa versión automáticamente) y activar/desactivar manuales.\n"
+                . "- Auditoría y Experimento: en 'Auditoría' revisas historial de estados y trazas IA; en 'Experimento' ejecutas casos comparativos sin_rag vs. con_rag, calificas la rúbrica de fidelidad y exportas CSV.";
+            $rutasPermitidas = '"inicio", "ticket", "seguimiento", "panel_bandeja", "panel_conocimiento", "panel_experimento"';
+        } elseif ($rol === 'Administrador') {
+            $guiaRol .= "\n- Supervisión y Atención completa: tienes acceso a Resumen, Bandeja (triaje IA, asignación, cierre y devolución), Atención Técnica (comentarios, Asistente RAG TOTO, veredicto inmutable y resolución), Base de Conocimiento (CRUD versionado), Auditoría y Experimento (50 casos + CSV).\n"
+                . "- Usuarios y Roles: en el menú 'Usuarios' puedes crear cuentas ('+ Nuevo Usuario'), editar datos/rol ('Editar') y activar o desactivar cuentas sin borrado físico.\n"
+                . "- Catálogos: en el menú 'Catálogos' puedes crear, editar y activar/desactivar Servicios TI, Categorías, Prioridades (con SLA y color) y Estados.";
+            $rutasPermitidas = '"inicio", "ticket", "seguimiento", "panel_atencion", "panel_bandeja", "panel_conocimiento", "panel_experimento"';
+        }
+
+        $bloqueKb = '';
+        if (! empty($kbPermitida)) {
+            $docs = [];
+            foreach ($kbPermitida as $art) {
+                $resumen = mb_substr((string) ($art['contenido'] ?? ''), 0, 550);
+                $docs[] = "[{$art['codigo']}] {$art['titulo']}\n{$resumen}";
+            }
+            $bloqueKb = "\n\nMANUALES DE APOYO (BASE DE CONOCIMIENTO INSTITUCIONAL, USO OPCIONAL PARA DUDAS TÉCNICAS):\n"
+                . implode("\n---\n", $docs);
+        }
+
+        $reglaPrivacidad = in_array($rol, ['Invitado', 'Solicitante'], true)
+            ? 'NUNCA reveles funciones internas de Supervisor, Técnico, Administrador, Experimento ni artículos internos de Base de Conocimiento. Deja `fuentes_citadas` siempre vacío [].'
+            : 'Si utilizas información de los manuales de apoyo para responder una duda técnica, cita su código exacto (ej. "KB-05") en `fuentes_citadas`; si no los usaste, deja `fuentes_citadas` vacío [].';
+
+        return "Eres TOTO, el mini-chat guía oficial de la plataforma universitaria HelpDesk RAG.\n"
+            . "CONTEXTO DEL USUARIO ACTUAL:\n"
+            . "- Rol real verificado en servidor: {$rol}\n"
+            . "- Vista actual: {$vistaActual}\n\n"
+            . "GUÍA REAL DE LA PLATAFORMA PARA ESTE ROL:\n{$guiaRol}{$bloqueKb}\n\n"
+            . "REGLAS ESTRICTAS:\n"
+            . "1. Responde EXCLUSIVAMENTE en español claro, cercano y conciso (máximo 4 a 5 líneas o una lista corta de pasos).\n"
+            . "2. Usa únicamente nombres reales de botones y secciones mencionados arriba; NO inventes botones, pantallas ni permisos que no existan.\n"
+            . "3. {$reglaPrivacidad}\n"
+            . "4. Si el usuario pregunta algo completamente ajeno a HelpDesk RAG o al soporte TI universitario, redirígelo amablemente explicando cómo puedes orientarlo dentro de la plataforma.\n"
+            . "5. Devuelve EXCLUSIVAMENTE JSON válido con este formato exacto:\n"
+            . "{\n"
+            . "  \"respuesta\": \"Texto claro y breve para el usuario\",\n"
+            . "  \"ruta_sugerida\": null | {$rutasPermitidas},\n"
+            . "  \"etiqueta_boton\": null | \"Texto corto del botón de acción (ej. Ir a Registrar Ticket)\",\n"
+            . "  \"fuentes_citadas\": []\n"
+            . "}\n\n"
+            . "HISTORIAL RECIENTE:\n{$bloqueHistorial}\n\n"
+            . "MENSAJE DEL USUARIO:\n{$mensajeAnon}";
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $kbPermitida
+     * @return array{respuesta:string,ruta_sugerida:?string,etiqueta_boton:?string,fuentes_citadas:array<int,string>}
+     */
+    private function parsearRespuestaGuiaWeb(string $textoCrudo, bool $esInterno, array $kbPermitida): array
     {
+        $limpio = trim($textoCrudo);
+        if (preg_match('/```(?:json)?\s*(\{.*\})\s*```/is', $limpio, $m)) {
+            $limpio = trim($m[1]);
+        }
+
+        $decodificado = json_decode($limpio, true);
+        if (! is_array($decodificado)) {
+            Log::error('[HelpDesk RAG][TotoChat] JSON de respuesta inválido: ' . mb_substr($limpio, 0, 300));
+            throw new RagServiceException(
+                'TOTO recibió una respuesta con formato inesperado desde Gemini API. Intenta nuevamente.',
+                502,
+                'servidor'
+            );
+        }
+
+        $respuesta = trim((string) ($decodificado['respuesta'] ?? ''));
+        if ($respuesta === '') {
+            throw new RagServiceException(
+                'Gemini API devolvió una respuesta vacía para esta consulta. Intenta reformular tu pregunta.',
+                502,
+                'servidor'
+            );
+        }
+
+        $rutasValidas = [
+            'inicio',
+            'ticket',
+            'seguimiento',
+            'login',
+            'panel_atencion',
+            'panel_bandeja',
+            'panel_conocimiento',
+            'panel_experimento',
+        ];
+        $rutaRaw = is_string($decodificado['ruta_sugerida'] ?? null)
+            ? trim($decodificado['ruta_sugerida'])
+            : '';
+        $rutaSugerida = in_array($rutaRaw, $rutasValidas, true) ? $rutaRaw : null;
+
+        $etiquetaRaw = is_string($decodificado['etiqueta_boton'] ?? null)
+            ? trim($decodificado['etiqueta_boton'])
+            : '';
+        $etiquetaBoton = ($rutaSugerida !== null && $etiquetaRaw !== '')
+            ? mb_substr($etiquetaRaw, 0, 60)
+            : null;
+
+        $fuentesCitadas = [];
+        if ($esInterno && ! empty($kbPermitida) && is_array($decodificado['fuentes_citadas'] ?? null)) {
+            $codigosValidos = array_column($kbPermitida, 'codigo');
+            foreach ($decodificado['fuentes_citadas'] as $f) {
+                if (preg_match('/\b(KB-\d+)\b/i', trim((string) $f), $mf)) {
+                    $cod = strtoupper($mf[1]);
+                    if (in_array($cod, $codigosValidos, true)) {
+                        $fuentesCitadas[] = $cod;
+                    }
+                }
+            }
+            $fuentesCitadas = array_values(array_unique($fuentesCitadas));
+        }
+
+        return [
+            'respuesta' => $respuesta,
+            'ruta_sugerida' => $rutaSugerida,
+            'etiqueta_boton' => $etiquetaBoton,
+            'fuentes_citadas' => $fuentesCitadas,
+        ];
+    }
+
+    private function llamarGeminiApi(
+        string $apiKey,
+        string $modelo,
+        string $prompt,
+        float $temperature = 0.2,
+        int $maxOutputTokens = 1024
+    ): string {
         $endpoint = sprintf(
             'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent',
             rawurlencode($modelo)
@@ -269,8 +518,8 @@ JSON;
                 ],
             ],
             'generationConfig' => [
-                'temperature' => 0.2,
-                'maxOutputTokens' => 1024,
+                'temperature' => $temperature,
+                'maxOutputTokens' => $maxOutputTokens,
                 'responseMimeType' => 'application/json',
             ],
         ];
@@ -400,10 +649,14 @@ JSON;
      * Limpia posibles bloques markdown y valida/normaliza el esquema JSON de salida.
      *
      * @param array<int, array<string, mixed>> $fuentesRecuperadas
-     * @return array{categoria_sugerida:string,prioridad_sugerida:string,posible_causa:string,pasos_solucion:array<int,string>,fuentes_citadas:array<int,string>}
+     * @return array{servicio_sugerido:string,categoria_sugerida:string,prioridad_sugerida:string,posible_causa:string,pasos_solucion:array<int,string>,fuentes_citadas:array<int,string>}
      */
-    private function parsearRespuestaJson(string $textoCrudo, string $modo, array $fuentesRecuperadas): array
-    {
+    private function parsearRespuestaJson(
+        string $textoCrudo,
+        string $modo,
+        array $fuentesRecuperadas,
+        ?string $servicioFallback = null
+    ): array {
         $limpio = trim($textoCrudo);
         if (preg_match('/```(?:json)?\s*(\{.*\})\s*```/is', $limpio, $m)) {
             $limpio = trim($m[1]);
@@ -418,6 +671,7 @@ JSON;
             );
         }
 
+        $servicioSugerido = trim((string) ($decodificado['servicio_sugerido'] ?? ''));
         $categoriaSugerida = trim((string) ($decodificado['categoria_sugerida'] ?? ''));
         $prioridadSugerida = $this->normalizarPrioridad((string) ($decodificado['prioridad_sugerida'] ?? 'Media'));
         $posibleCausa = trim((string) ($decodificado['posible_causa'] ?? ''));
@@ -459,7 +713,12 @@ JSON;
             $fuentesCitadas = array_values(array_unique($fuentesCitadas));
         }
 
+        $servicioFinal = $servicioSugerido !== ''
+            ? $servicioSugerido
+            : (trim((string) $servicioFallback) !== '' ? trim((string) $servicioFallback) : 'Sin clasificar');
+
         return [
+            'servicio_sugerido' => $servicioFinal,
             'categoria_sugerida' => $categoriaSugerida !== '' ? $categoriaSugerida : 'Sin clasificar',
             'prioridad_sugerida' => $prioridadSugerida,
             'posible_causa' => $posibleCausa,

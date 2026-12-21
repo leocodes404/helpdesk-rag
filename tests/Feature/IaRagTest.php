@@ -117,6 +117,7 @@ class IaRagTest extends TestCase
     public function test_ia_recomendar_guarda_traza_y_bloquea_ticket_no_asignado_a_tecnico(): void
     {
         $fakePayloadJson = json_encode([
+            'servicio_sugerido' => 'Redes y Conectividad',
             'categoria_sugerida' => 'Sin acceso a Wi-Fi / eduroam',
             'prioridad_sugerida' => 'Alta',
             'posible_causa' => 'Agotamiento temporal del pool DHCP o perfil eduroam desactualizado.',
@@ -162,6 +163,8 @@ class IaRagTest extends TestCase
                 'ok' => true,
                 'data' => [
                     'modo_evaluacion' => 'con_rag',
+                    'servicio_sugerido' => 'Redes y Conectividad',
+                    'categoria_sugerida' => 'Sin acceso a Wi-Fi / eduroam',
                     'prioridad_sugerida' => 'Alta',
                     'modelo_ia' => 'gemini-2.5-flash',
                     'decision_tecnico' => 'pendiente',
@@ -226,6 +229,7 @@ class IaRagTest extends TestCase
     public function test_ia_clasificar_en_triaje_funciona_para_supervisor_y_bloquea_tecnico_y_solicitante(): void
     {
         $fakePayloadJson = json_encode([
+            'servicio_sugerido' => 'Plataformas Académicas',
             'categoria_sugerida' => 'Error en Aula Virtual o Matrícula',
             'prioridad_sugerida' => 'Crítica',
             'posible_causa' => 'Conflicto de sesión SSO o archivo PDF superior a 20 MB.',
@@ -260,8 +264,10 @@ class IaRagTest extends TestCase
             ->assertJson([
                 'ok' => true,
                 'data' => [
+                    'servicio_sugerido' => 'Plataformas Académicas',
                     'categoria_sugerida' => 'Error en Aula Virtual o Matrícula',
                     'prioridad_sugerida' => 'Crítica',
+                    'id_servicio_sugerido' => 4,
                     'id_prioridad_sugerida' => 4,
                 ],
             ]);

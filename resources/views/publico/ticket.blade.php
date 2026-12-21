@@ -28,6 +28,7 @@
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/theme.css') }}">
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/estilos.css') }}">
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/toto-errores.css') }}">
+    <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/toto-chat.css') }}">
 </head>
 <body class="pagina-publica">
     <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -91,7 +92,7 @@
                             <line x1="12" y1="8" x2="12.01" y2="8"></line>
                         </svg>
                     </span>
-                    <p class="robot-speech-text">¿Tienes dudas? Toca el ícono de información en la esquina inferior derecha.</p>
+                    <p class="robot-speech-text">¿Tienes dudas? Abre el mini-chat de TOTO en la esquina inferior derecha.</p>
                     <button type="button" id="btn-cerrar-robot-hint-ticket" class="robot-speech-close" aria-label="Cerrar aviso">&times;</button>
                 </div>
 
@@ -230,39 +231,10 @@
 
     <script src="{{ UiHelper::asset('assets/js/theme.js') }}"></script>
 
-    <div class="ayuda-flotante-wrapper">
-        <div id="popover-ayuda-ticket" class="popover-ayuda oculto" role="dialog" aria-label="Ayuda para registrar ticket">
-            <div class="popover-ayuda-header">
-                <strong>¿Cómo registrar tu ticket?</strong>
-                <button type="button" id="btn-cerrar-ayuda-ticket" class="popover-ayuda-cerrar" aria-label="Cerrar ayuda">&times;</button>
-            </div>
-            <p>Ingresa tu <strong>correo institucional</strong> vigente para poder consultar el avance de tu ticket.</p>
-            <p>Describe el problema con claridad y, si lo deseas, adjunta una captura o PDF (máximo <strong>5 MB</strong>).</p>
-        </div>
-        <button type="button" id="btn-ayuda-ticket" class="btn-ayuda-flotante" aria-label="Ayuda sobre registro de ticket" aria-expanded="false" title="¿Necesitas ayuda?">
-            <img src="{{ UiHelper::asset('assets/img/ayuda-bot.png') }}" alt="Ayuda HelpDesk">
-        </button>
-    </div>
+    <x-toto-chat vista="ticket" help-btn-id="btn-ayuda-ticket" />
 
     <script>
         window.HELPDESK_CATEGORIAS_SERVICIO = @json($categoriasPorServicio);
-
-        (function() {
-            const btnAyuda = document.getElementById('btn-ayuda-ticket');
-            const popoverAyuda = document.getElementById('popover-ayuda-ticket');
-            const btnCerrar = document.getElementById('btn-cerrar-ayuda-ticket');
-            if (!btnAyuda || !popoverAyuda) return;
-
-            const toggleAyuda = (forceClose) => {
-                const isHidden = forceClose ? true : !popoverAyuda.classList.contains('oculto');
-                popoverAyuda.classList.toggle('oculto', isHidden);
-                btnAyuda.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
-            };
-
-            btnAyuda.addEventListener('click', () => toggleAyuda(false));
-            if (btnCerrar) btnCerrar.addEventListener('click', () => toggleAyuda(true));
-            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleAyuda(true); });
-        })();
 
         (function() {
             const form = document.getElementById('form-registro-ticket');

@@ -19,6 +19,7 @@
 
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/theme.css') }}">
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/estilos.css') }}">
+    <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/toto-chat.css') }}">
 </head>
 <body class="pagina-publica">
     <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -171,6 +172,8 @@
             </div>
         </div>
     </main>
+
+    <x-toto-chat vista="confirmacion" />
 
     <script src="{{ UiHelper::asset('assets/js/theme.js') }}"></script>
     @if ($exito)

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Categoria;
 use App\Models\DiagnosticoSolucion;
 use App\Models\Estado;
 use App\Models\HistorialEstado;
+use App\Models\Prioridad;
 use App\Models\Rol;
+use App\Models\Servicio;
 use App\Models\Ticket;
 use App\Models\Usuario;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -293,5 +296,131 @@ class HelpDeskFlujoTest extends TestCase
         $this->get('/ruta-inexistente-prueba-404')
             ->assertStatus(404)
             ->assertSee('toto-error-hero');
+    }
+
+    public function test_comentarios_de_seguimiento_sin_cerrar_ticket_y_control_de_propiedad(): void
+    {
+        $tecnicoJuan = Usuario::where('email', 'tecnico@institucion.edu.pe')->firstOrFail();
+        $tecnicoRodrigo = Usuario::where('email', 'rodrigo.benitez@institucion.edu.pe')->firstOrFail();
+        $solicitante = Usuario::where('email', 'carlos.mendoza@institucion.edu.pe')->firstOrFail();
+
+        $ticketEnAtencion = Ticket::where('codigo_ticket', 'TCK-0005')->firstOrFail(); // En Atención, asignado a Juan
+        $ticketCerrado = Ticket::where('id_estado', Estado::CERRADO)->firstOrFail();
+
+        // 1. Solicitante bloqueado (403)
+        $this->actingAs($solicitante)->post('/panel/tickets/comentar', [
+            'ticket_id' => $ticketEnAtencion->id,
+            'comentario' => 'Comentario no autorizado desde solicitante.',
+        ])->assertStatus(403);
+
+        // 2. Técnico distinto al asignado bloqueado (403)
+        $this->actingAs($tecnicoRodrigo)->post('/panel/tickets/comentar', [
+            'ticket_id' => $ticketEnAtencion->id,
+            'comentario' => 'Comentario de técnico no asignado.',
+        ])->assertStatus(403);
+
+        // 3. Técnico asignado comenta sin cambiar el estado (En Atención -> En Atención)
+        $conteoAntes = HistorialEstado::where('id_ticket', $ticketEnAtencion->id)->count();
+        $this->actingAs($tecnicoJuan)->post('/panel/tickets/comentar', [
+            'ticket_id' => $ticketEnAtencion->id,
+            'comentario' => 'Se coordinó prueba de conexión en el aula 204 a las 15:00.',
+        ])->assertRedirect(route('panel') . '#modulo-tecnico')
+          ->assertSessionHas('panel_exito');
+
+        $ticketEnAtencion->refresh();
+        $this->assertSame(Estado::EN_ATENCION, (int) $ticketEnAtencion->id_estado);
+        $this->assertSame($conteoAntes + 1, HistorialEstado::where('id_ticket', $ticketEnAtencion->id)->count());
+
+        $ultimoHist = HistorialEstado::where('id_ticket', $ticketEnAtencion->id)->orderByDesc('id')->firstOrFail();
+        $this->assertSame(Estado::EN_ATENCION, (int) $ultimoHist->id_estado_anterior);
+        $this->assertSame(Estado::EN_ATENCION, (int) $ultimoHist->id_estado_nuevo);
+        $this->assertSame('Se coordinó prueba de conexión en el aula 204 a las 15:00.', $ultimoHist->comentario_cambio);
+
+        // 4. Ticket Cerrado rechaza nuevos comentarios
+        $admin = Usuario::where('email', 'lucia.paredes@institucion.edu.pe')->firstOrFail();
+        $this->actingAs($admin)->post('/panel/tickets/comentar', [
+            'ticket_id' => $ticketCerrado->id,
+            'comentario' => 'Intento de comentar un ticket cerrado.',
+        ])->assertRedirect(route('panel') . '#modulo-tecnico')
+          ->assertSessionHas('flash_error');
+    }
+
+    public function test_edicion_crud_usuarios_y_catalogos_con_rbac_y_proteccion_auto_rol(): void
+    {
+        $admin = Usuario::where('email', 'lucia.paredes@institucion.edu.pe')->firstOrFail();
+        $supervisor = Usuario::where('email', 'diego.salazar@institucion.edu.pe')->firstOrFail();
+        $solicitante = Usuario::where('email', 'carlos.mendoza@institucion.edu.pe')->firstOrFail();
+
+        $servicio = Servicio::firstOrFail();
+        $categoria = Categoria::firstOrFail();
+        $prioridad = Prioridad::firstOrFail();
+
+        // 1. Bloqueo RBAC (403) para Supervisor y Solicitante en rutas PUT de administración
+        $this->actingAs($supervisor)->put('/panel/usuarios/' . $solicitante->id, [
+            'nombre' => 'NoPermitido',
+            'apellido' => 'Test',
+            'id_rol' => Rol::SOLICITANTE,
+        ])->assertStatus(403);
+
+        $this->actingAs($supervisor)->put('/panel/catalogos/servicios/' . $servicio->id, [
+            'nombre_servicio' => 'Servicio Editado Sin Permiso',
+        ])->assertStatus(403);
+
+        // 2. Admin no puede degradar su propio rol mientras está logueado
+        $this->actingAs($admin)->put('/panel/usuarios/' . $admin->id, [
+            'nombre' => $admin->nombre,
+            'apellido' => $admin->apellido,
+            'id_rol' => Rol::SOLICITANTE,
+        ])->assertRedirect(route('panel') . '#modulo-usuarios')
+          ->assertSessionHas('flash_error');
+
+        $admin->refresh();
+        $this->assertSame(Rol::ADMINISTRADOR, (int) $admin->id_Rol);
+
+        // 3. Edición válida de Usuario
+        $this->actingAs($admin)->put('/panel/usuarios/' . $solicitante->id, [
+            'nombre' => 'Carlos Alberto',
+            'apellido' => 'Mendoza Quispe',
+            'telefono' => '943555666',
+            'id_rol' => Rol::SOLICITANTE,
+        ])->assertRedirect(route('panel') . '#modulo-usuarios')
+          ->assertSessionHas('panel_exito');
+
+        $solicitante->refresh();
+        $this->assertSame('Carlos Alberto', $solicitante->nombre);
+        $this->assertSame('943555666', $solicitante->telefono);
+
+        // 4. Edición válida de Servicio
+        $this->actingAs($admin)->put('/panel/catalogos/servicios/' . $servicio->id, [
+            'nombre_servicio' => 'Cuentas y Accesos TI',
+            'descripcion_servicio' => 'Gestión actualizada de cuentas institucionales y LDAP.',
+        ])->assertRedirect(route('panel') . '#modulo-catalogos')
+          ->assertSessionHas('panel_exito');
+
+        $servicio->refresh();
+        $this->assertSame('Cuentas y Accesos TI', $servicio->nombre);
+
+        // 5. Edición válida de Categoría
+        $this->actingAs($admin)->put('/panel/catalogos/categorias/' . $categoria->id, [
+            'id_servicio' => $categoria->id_servicios,
+            'nombre_categoria' => 'Restablecimiento de clave institucional',
+            'descripcion_categoria' => 'Recuperación de acceso en directorio institucional.',
+        ])->assertRedirect(route('panel') . '#modulo-catalogos')
+          ->assertSessionHas('panel_exito');
+
+        $categoria->refresh();
+        $this->assertSame('Restablecimiento de clave institucional', $categoria->nombre);
+
+        // 6. Edición válida de Prioridad
+        $this->actingAs($admin)->put('/panel/catalogos/prioridades/' . $prioridad->id, [
+            'nombre_prioridad' => $prioridad->nivel,
+            'horas_sla' => 36,
+            'color_prioridad' => '#16A34A',
+        ])->assertRedirect(route('panel') . '#modulo-catalogos')
+          ->assertSessionHas('panel_exito');
+
+        $prioridad->refresh();
+        $this->assertSame(36, (int) $prioridad->tiempoResolucionHoras);
+        $this->assertSame('#16A34A', $prioridad->color);
     }
 }

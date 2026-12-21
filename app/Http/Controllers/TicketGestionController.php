@@ -210,6 +210,79 @@ class TicketGestionController extends Controller
             ->with('panel_exito', 'Diagnóstico, solución y estado del ticket actualizados correctamente.');
     }
 
+    public function comentar(Request $request): RedirectResponse
+    {
+        $comentario = trim((string) $request->input('comentario', ''));
+        $actor = $request->user();
+        $hashDestino = ($actor->esSupervisor() && ! $actor->esAdmin()) ? 'modulo-supervisor' : 'modulo-tecnico';
+
+        $validator = Validator::make([
+            'ticket_id' => $request->input('ticket_id'),
+            'comentario' => $comentario,
+        ], [
+            'ticket_id' => ['required', 'integer', 'exists:Tickets,id'],
+            'comentario' => ['required', 'string', 'min:3', 'max:1000'],
+        ], [
+            'ticket_id.required' => 'Selecciona un ticket válido antes de comentar.',
+            'comentario.required' => 'Escribe un comentario de seguimiento.',
+            'comentario.min' => 'El comentario debe tener al menos 3 caracteres.',
+            'comentario.max' => 'El comentario no debe superar los 1000 caracteres.',
+        ]);
+
+        if ($validator->fails()) {
+            return $this->redirigirError($hashDestino, 'Comentario inválido', $validator->errors()->first());
+        }
+
+        $ticketId = (int) $request->input('ticket_id');
+        $errorNegocio = null;
+        $prohibido = false;
+
+        DB::transaction(function () use ($ticketId, $actor, $comentario, &$errorNegocio, &$prohibido): void {
+            $ticket = Ticket::where('id', $ticketId)->lockForUpdate()->first();
+
+            if (! $ticket) {
+                $errorNegocio = 'El ticket indicado no existe.';
+                return;
+            }
+
+            if ($actor->esTecnico() && ! $actor->esAdmin() && ! $actor->esSupervisor()) {
+                if ((int) $ticket->id_tecnico_asignado !== (int) $actor->id) {
+                    $prohibido = true;
+                    return;
+                }
+            }
+
+            if ((int) $ticket->id_estado === Estado::CERRADO) {
+                $errorNegocio = 'Este ticket ya se encuentra Cerrado y no admite nuevos comentarios.';
+                return;
+            }
+
+            $estadoActual = (int) $ticket->id_estado;
+
+            HistorialEstado::create([
+                'id_ticket' => $ticket->id,
+                'id_usuario_accion' => $actor->id,
+                'id_estado_anterior' => $estadoActual,
+                'id_estado_nuevo' => $estadoActual,
+                'comentario_cambio' => $comentario,
+            ]);
+
+            $ticket->horaModificar = now();
+            $ticket->save();
+        });
+
+        if ($prohibido) {
+            abort(403, 'Solo puedes registrar comentarios en tickets asignados a tu cuenta.');
+        }
+
+        if ($errorNegocio !== null) {
+            return $this->redirigirError($hashDestino, 'Operación no permitida', $errorNegocio);
+        }
+
+        return redirect(route('panel') . '#' . $hashDestino)
+            ->with('panel_exito', 'Comentario de seguimiento registrado en el historial sin modificar el estado del ticket.');
+    }
+
     public function cerrar(Request $request): RedirectResponse
     {
         $accion = strtolower(trim((string) $request->input('accion', 'cerrar')));

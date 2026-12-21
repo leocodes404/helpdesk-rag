@@ -190,6 +190,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const solucionPrevia = fila.getAttribute("data-ticket-solucion") || "";
         const estadoId = fila.getAttribute("data-ticket-estado-id") || "";
         const evidenciasRaw = fila.getAttribute("data-ticket-evidencias") || "[]";
+        const historialRaw = fila.getAttribute("data-ticket-historial") || "[]";
 
         if (!id) return;
 
@@ -212,6 +213,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const inputSol = document.getElementById("solucion");
         const selectEstado = document.getElementById("nuevo_estado");
         const evidenciasWrap = document.getElementById("tck-evidencias-wrap");
+        const historialWrap = document.getElementById("tck-historial-wrap");
+        const formComentario = document.getElementById("form-comentario-ticket");
+        const inputComentarioTicketId = document.getElementById("comentario-ticket-id");
+        const inputComentarioTexto = document.getElementById("comentario-seguimiento-input");
 
         if (tckNum && codigo) tckNum.textContent = codigo;
         if (tckTitulo) tckTitulo.textContent = titulo;
@@ -290,6 +295,56 @@ document.addEventListener("DOMContentLoaded", () => {
                     evidenciasWrap.appendChild(link);
                 });
             }
+        }
+
+        if (historialWrap) {
+            historialWrap.textContent = "";
+            let movimientos = [];
+            try {
+                const parsedHist = JSON.parse(historialRaw);
+                if (Array.isArray(parsedHist)) movimientos = parsedHist;
+            } catch {
+                movimientos = [];
+            }
+
+            if (movimientos.length === 0) {
+                const vacioH = document.createElement("span");
+                vacioH.className = "tarjeta-meta";
+                vacioH.textContent = "Sin movimientos registrados.";
+                historialWrap.appendChild(vacioH);
+            } else {
+                movimientos.forEach((m) => {
+                    const item = document.createElement("div");
+                    item.className = "tck-historial-item";
+
+                    const head = document.createElement("div");
+                    head.className = "tck-historial-item-head";
+
+                    const trans = document.createElement("strong");
+                    trans.textContent = m.estado_anterior && m.estado_anterior !== m.estado_nuevo
+                        ? `${m.estado_anterior} → ${m.estado_nuevo}`
+                        : `${m.estado_nuevo || "Seguimiento"} (Comentario)`;
+                    head.appendChild(trans);
+
+                    const meta = document.createElement("span");
+                    meta.textContent = `${m.usuario || "Sistema"} · ${m.fecha || ""}`;
+                    head.appendChild(meta);
+
+                    item.appendChild(head);
+
+                    const body = document.createElement("div");
+                    body.textContent = m.comentario || "Sin detalle adicional.";
+                    item.appendChild(body);
+
+                    historialWrap.appendChild(item);
+                });
+            }
+        }
+
+        if (inputComentarioTicketId) inputComentarioTicketId.value = id;
+        if (inputComentarioTexto) inputComentarioTexto.value = "";
+        if (formComentario) {
+            formComentario.classList.toggle("oculto", esCerrado);
         }
 
         document.querySelectorAll(".fila-ticket-seleccionable").forEach((r) => r.classList.remove("seleccionada"));
@@ -1040,6 +1095,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const iaModeloChip = document.getElementById("ia-modelo-chip");
     const iaLatenciaChip = document.getElementById("ia-latencia-chip");
     const iaPrioChip = document.getElementById("ia-prio-chip");
+    const iaSrvTexto = document.getElementById("ia-srv-texto");
     const iaCatTexto = document.getElementById("ia-cat-texto");
     const iaPosibleCausa = document.getElementById("ia-posible-causa");
     const iaPasosLista = document.getElementById("ia-pasos-lista");
@@ -1191,6 +1247,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     iaPrioChip.className = `badge-prio ${clasePrioridad(prio)}`;
                     iaPrioChip.textContent = prio;
                 }
+                if (iaSrvTexto) iaSrvTexto.textContent = d.servicio_sugerido || "-";
                 if (iaCatTexto) iaCatTexto.textContent = d.categoria_sugerida || "-";
                 if (iaPosibleCausa) iaPosibleCausa.textContent = d.posible_causa || "-";
 
@@ -1305,6 +1362,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const supIaBox = document.getElementById("sup-ia-sugerencia-box");
     const supIaError = document.getElementById("sup-ia-error");
     const supIaMeta = document.getElementById("sup-ia-meta");
+    const supIaSrv = document.getElementById("sup-ia-servicio");
     const supIaCat = document.getElementById("sup-ia-categoria");
     const supIaPrio = document.getElementById("sup-ia-prioridad");
     const supIaCausa = document.getElementById("sup-ia-causa");
@@ -1367,6 +1425,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const d = json.data;
                 supSugerenciaActual = d;
                 if (supIaMeta) supIaMeta.textContent = `${d.modelo_ia || "gemini"} · ${d.latencia_ms || 0} ms`;
+                if (supIaSrv) supIaSrv.textContent = d.servicio_sugerido || "-";
                 if (supIaCat) supIaCat.textContent = d.categoria_sugerida || "-";
                 if (supIaPrio) supIaPrio.textContent = d.prioridad_sugerida || "Media";
                 if (supIaCausa) supIaCausa.textContent = d.posible_causa || "-";
@@ -1915,6 +1974,96 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
     }
+
+    // Modales de edición CRUD (Usuarios, Servicios, Categorías, Prioridades) y devolución de tickets
+    document.addEventListener("click", (e) => {
+        const btnDevolver = e.target.closest(".btn-devolver-ticket");
+        if (btnDevolver) {
+            const modalDev = document.getElementById("modal-devolver-ticket");
+            const inpId = document.getElementById("devolver-ticket-id");
+            const spanCod = document.getElementById("devolver-tck-codigo");
+            const inpCom = document.getElementById("devolver-comentario");
+            if (inpId) inpId.value = btnDevolver.getAttribute("data-ticket-id") || "";
+            if (spanCod) spanCod.textContent = btnDevolver.getAttribute("data-ticket-codigo") || "";
+            if (inpCom) inpCom.value = "";
+            if (modalDev) modalDev.showModal();
+            return;
+        }
+
+        const btnEditUsu = e.target.closest(".btn-editar-usuario");
+        if (btnEditUsu) {
+            const modalUsu = document.getElementById("modal-usuario-editor");
+            const formUsu = document.getElementById("form-usuario-editor");
+            const id = btnEditUsu.getAttribute("data-usuario-id") || "";
+            if (formUsu && routes.usuarioUpdateTemplate) {
+                formUsu.action = routes.usuarioUpdateTemplate.replace("__ID__", encodeURIComponent(id));
+            }
+            const setVal = (elId, v) => {
+                const el = document.getElementById(elId);
+                if (el) el.value = v || "";
+            };
+            const emailEl = document.getElementById("modal-usuario-email");
+            if (emailEl) emailEl.textContent = btnEditUsu.getAttribute("data-usuario-email") || "";
+            setVal("edit-usu-nombre", btnEditUsu.getAttribute("data-usuario-nombre"));
+            setVal("edit-usu-apellido", btnEditUsu.getAttribute("data-usuario-apellido"));
+            setVal("edit-usu-telefono", btnEditUsu.getAttribute("data-usuario-telefono"));
+            setVal("edit-usu-rol", btnEditUsu.getAttribute("data-usuario-rol-id"));
+            setVal("edit-usu-password", "");
+            if (modalUsu) modalUsu.showModal();
+            return;
+        }
+
+        const btnEditSrv = e.target.closest(".btn-editar-servicio");
+        if (btnEditSrv) {
+            const modalSrv = document.getElementById("modal-servicio-editor");
+            const formSrv = document.getElementById("form-servicio-editor");
+            const id = btnEditSrv.getAttribute("data-servicio-id") || "";
+            if (formSrv && routes.servicioUpdateTemplate) {
+                formSrv.action = routes.servicioUpdateTemplate.replace("__ID__", encodeURIComponent(id));
+            }
+            const inpNom = document.getElementById("edit-srv-nombre");
+            const inpDesc = document.getElementById("edit-srv-desc");
+            if (inpNom) inpNom.value = btnEditSrv.getAttribute("data-servicio-nombre") || "";
+            if (inpDesc) inpDesc.value = btnEditSrv.getAttribute("data-servicio-descripcion") || "";
+            if (modalSrv) modalSrv.showModal();
+            return;
+        }
+
+        const btnEditCat = e.target.closest(".btn-editar-categoria");
+        if (btnEditCat) {
+            const modalCat = document.getElementById("modal-categoria-editor");
+            const formCat = document.getElementById("form-categoria-editor");
+            const id = btnEditCat.getAttribute("data-categoria-id") || "";
+            if (formCat && routes.categoriaUpdateTemplate) {
+                formCat.action = routes.categoriaUpdateTemplate.replace("__ID__", encodeURIComponent(id));
+            }
+            const selSrv = document.getElementById("edit-cat-servicio");
+            const inpNom = document.getElementById("edit-cat-nombre");
+            const inpDesc = document.getElementById("edit-cat-desc");
+            if (selSrv) selSrv.value = btnEditCat.getAttribute("data-categoria-servicio-id") || "";
+            if (inpNom) inpNom.value = btnEditCat.getAttribute("data-categoria-nombre") || "";
+            if (inpDesc) inpDesc.value = btnEditCat.getAttribute("data-categoria-descripcion") || "";
+            if (modalCat) modalCat.showModal();
+            return;
+        }
+
+        const btnEditPrio = e.target.closest(".btn-editar-prioridad");
+        if (btnEditPrio) {
+            const modalPrio = document.getElementById("modal-prioridad-editor");
+            const formPrio = document.getElementById("form-prioridad-editor");
+            const id = btnEditPrio.getAttribute("data-prioridad-id") || "";
+            if (formPrio && routes.prioridadUpdateTemplate) {
+                formPrio.action = routes.prioridadUpdateTemplate.replace("__ID__", encodeURIComponent(id));
+            }
+            const inpNiv = document.getElementById("edit-prio-nivel");
+            const inpHrs = document.getElementById("edit-prio-horas");
+            const inpCol = document.getElementById("edit-prio-color");
+            if (inpNiv) inpNiv.value = btnEditPrio.getAttribute("data-prioridad-nivel") || "";
+            if (inpHrs) inpHrs.value = btnEditPrio.getAttribute("data-prioridad-horas") || "24";
+            if (inpCol) inpCol.value = btnEditPrio.getAttribute("data-prioridad-color") || "#2563EB";
+            if (modalPrio) modalPrio.showModal();
+        }
+    });
 
     // Inicializar vista activa según hash
     if (vistas.length) {

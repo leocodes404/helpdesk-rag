@@ -71,6 +71,7 @@
                                         'modelo' => (string) $ev->modelo_ia,
                                         'latencia_ms' => (int) $ev->latencia_ms,
                                         'decision' => (string) $ev->decision_tecnico,
+                                        'servicio_sugerido' => is_array($resp) ? (string) ($resp['servicio_sugerido'] ?? '') : '',
                                         'categoria_sugerida' => (string) ($ev->categoria_sugerida ?? ''),
                                         'prioridad_sugerida' => (string) ($ev->prioridad_sugerida ?? ''),
                                         'posible_causa' => is_array($resp) ? (string) ($resp['posible_causa'] ?? '') : '',
@@ -79,6 +80,13 @@
                                         'fecha' => $ev->horaCreacion?->format('Y-m-d H:i') ?? '',
                                     ];
                                 })->values()->all();
+                                $histJson = $t->historialEstados->map(fn ($h) => [
+                                    'estado_anterior' => (string) ($h->estadoAnterior?->nombre ?? 'Inicio'),
+                                    'estado_nuevo' => (string) ($h->estadoNuevo?->nombre ?? ''),
+                                    'comentario' => (string) ($h->comentario_cambio ?? ''),
+                                    'usuario' => (string) ($h->usuarioAccion?->nombre_completo ?? 'Sistema'),
+                                    'fecha' => $h->hora_creacion?->format('Y-m-d H:i') ?? '',
+                                ])->values()->all();
                             @endphp
                             <tr class="fila-ticket-seleccionable"
                                 data-ticket-row
@@ -98,7 +106,8 @@
                                 data-ticket-solucion="{{ $t->diagnosticoSolucion?->solucionAplicada ?? '' }}"
                                 data-ticket-estado-id="{{ (int) $t->id_estado }}"
                                 data-ticket-evidencias="{{ json_encode($evJson, JSON_UNESCAPED_UNICODE) }}"
-                                data-ticket-evaluaciones="{{ json_encode($evalsJson, JSON_UNESCAPED_UNICODE) }}">
+                                data-ticket-evaluaciones="{{ json_encode($evalsJson, JSON_UNESCAPED_UNICODE) }}"
+                                data-ticket-historial="{{ json_encode($histJson, JSON_UNESCAPED_UNICODE) }}">
                                 <td class="celda-nowrap">
                                     <strong>{{ $t->codigo_ticket }}</strong>
                                     <div class="celda-subfecha">{{ $t->horaCreacion?->format('Y-m-d H:i') ?? '' }}</div>
@@ -188,6 +197,21 @@
                     <p class="detalle-bloque-label">Evidencias adjuntas</p>
                     <div class="tck-evidencias-box" id="tck-evidencias-wrap">Sin evidencias adjuntas.</div>
 
+                    <p class="detalle-bloque-label">Bitácora de seguimiento y comentarios</p>
+                    <div class="tck-historial-lista" id="tck-historial-wrap">
+                        <span class="tarjeta-meta">Sin movimientos registrados.</span>
+                    </div>
+
+                    <form action="{{ route('panel.tickets.comentar') }}" method="POST" id="form-comentario-ticket" class="tck-comentario-form">
+                        @csrf
+                        <input type="hidden" name="ticket_id" id="comentario-ticket-id" value="">
+                        <div class="grupo-input">
+                            <label for="comentario-seguimiento-input">Agregar comentario de seguimiento (sin cerrar el ticket)</label>
+                            <textarea id="comentario-seguimiento-input" name="comentario" rows="2" minlength="3" maxlength="1000" required placeholder="Registra un avance técnico, coordinación o nota de seguimiento..."></textarea>
+                        </div>
+                        <button type="submit" class="btn-secundario btn-sm-inline">Guardar Comentario</button>
+                    </form>
+
                     <div class="detalle-acciones-cta">
                         <span class="tarjeta-meta" id="tck-cta-ayuda">¿Listo para atender o actualizar el estado?</span>
                         <button type="button" class="btn-primario" id="btn-ir-modificar-ticket">Modificar / Registrar Solución</button>
@@ -264,7 +288,11 @@
                         <span class="badge-prio badge-prio--media" id="ia-prio-chip">Media</span>
                     </div>
 
-                    <p class="ia-cat-sugerida"><strong>Categoría sugerida:</strong> <span id="ia-cat-texto">-</span></p>
+                    <p class="ia-cat-sugerida">
+                        <strong>Servicio sugerido:</strong> <span id="ia-srv-texto">-</span>
+                        &nbsp;·&nbsp;
+                        <strong>Categoría sugerida:</strong> <span id="ia-cat-texto">-</span>
+                    </p>
 
                     <h4>Posible causa técnica</h4>
                     <div class="caja-propuesta" id="ia-posible-causa"></div>

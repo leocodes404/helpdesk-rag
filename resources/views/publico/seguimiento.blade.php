@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/theme.css') }}">
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/estilos.css') }}">
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/toto-errores.css') }}">
+    <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/toto-chat.css') }}">
 </head>
 <body class="pagina-publica">
     <svg class="public-bg-curves" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
@@ -83,7 +84,7 @@
                             <line x1="12" y1="8" x2="12.01" y2="8"></line>
                         </svg>
                     </span>
-                    <p class="robot-speech-text">¿No sabes qué ingresar? Mira el ícono de información en la esquina inferior derecha.</p>
+                    <p class="robot-speech-text">¿No sabes qué ingresar? Pregúntale a TOTO en la esquina inferior derecha.</p>
                     <button type="button" id="btn-cerrar-robot-hint" class="robot-speech-close" aria-label="Cerrar aviso">&times;</button>
                 </div>
 
@@ -489,36 +490,8 @@
         }
     </script>
 
-    <div class="ayuda-flotante-wrapper">
-        <div id="popover-ayuda-seguimiento" class="popover-ayuda oculto" role="dialog" aria-label="Ayuda para consultar ticket">
-            <div class="popover-ayuda-header">
-                <strong>¿Cómo consultar tu ticket?</strong>
-                <button type="button" id="btn-cerrar-ayuda" class="popover-ayuda-cerrar" aria-label="Cerrar ayuda">&times;</button>
-            </div>
-            <p>Ingresa el código correlativo asignado al registrar tu incidencia (ejemplo: <strong>TCK-0011</strong>).</p>
-            <p>Usa el mismo <strong>correo institucional</strong> con el que enviaste el reporte para verificar su estado en vivo.</p>
-        </div>
-        <button type="button" id="btn-ayuda-seguimiento" class="btn-ayuda-flotante" aria-label="Ayuda sobre consulta de ticket" aria-expanded="false" title="¿Necesitas ayuda?">
-            <img src="{{ UiHelper::asset('assets/img/ayuda-bot.png') }}" alt="Ayuda HelpDesk">
-        </button>
-    </div>
+    <x-toto-chat vista="seguimiento" help-btn-id="btn-ayuda-seguimiento" />
 
-    <script>
-        (function() {
-            const btnAyuda = document.getElementById('btn-ayuda-seguimiento');
-            const popoverAyuda = document.getElementById('popover-ayuda-seguimiento');
-            const btnCerrar = document.getElementById('btn-cerrar-ayuda');
-            if (!btnAyuda || !popoverAyuda) return;
-            const toggleAyuda = (forceClose) => {
-                const isHidden = forceClose ? true : !popoverAyuda.classList.contains('oculto');
-                popoverAyuda.classList.toggle('oculto', isHidden);
-                btnAyuda.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
-            };
-            btnAyuda.addEventListener('click', () => toggleAyuda(false));
-            if (btnCerrar) btnCerrar.addEventListener('click', () => toggleAyuda(true));
-            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleAyuda(true); });
-        })();
-    </script>
     <script src="{{ UiHelper::asset('assets/js/robot-hint.js') }}"></script>
     <script>
         if (window.initRobotIdleHint) {

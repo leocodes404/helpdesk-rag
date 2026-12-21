@@ -76,12 +76,20 @@
                             <td><span class="badge-estado {{ UiHelper::claseEstado($estadoTxt) }}">{{ $estadoTxt }}</span></td>
                             <td>
                                 @if ($estadoIdRow === 3)
-                                    <form action="{{ route('panel.tickets.cerrar') }}" method="POST" style="display: inline;">
-                                        @csrf
-                                        <input type="hidden" name="ticket_id" value="{{ $t->id }}">
-                                        <input type="hidden" name="accion" value="cerrar">
-                                        <button type="submit" class="btn-abrir-asignacion btn-cerrar-caso">Cerrar Ticket</button>
-                                    </form>
+                                    <div class="kb-acciones-cell">
+                                        <form action="{{ route('panel.tickets.cerrar') }}" method="POST" style="display: inline;">
+                                            @csrf
+                                            <input type="hidden" name="ticket_id" value="{{ $t->id }}">
+                                            <input type="hidden" name="accion" value="cerrar">
+                                            <button type="submit" class="btn-abrir-asignacion btn-cerrar-caso">Cerrar Ticket</button>
+                                        </form>
+                                        <button type="button"
+                                                class="btn-secundario btn-sm-inline btn-devolver-ticket"
+                                                data-ticket-id="{{ $t->id }}"
+                                                data-ticket-codigo="{{ $t->codigo_ticket }}">
+                                            Devolver
+                                        </button>
+                                    </div>
                                 @elseif ($estadoIdRow === 4)
                                     <span class="tarjeta-meta">Cerrado</span>
                                 @else
@@ -146,6 +154,7 @@
                     <span class="ia-meta-chip" id="sup-ia-meta">-</span>
                 </div>
                 <div class="ia-sugerencia-grid">
+                    <div><span class="meta-label">Servicio sugerido</span><strong id="sup-ia-servicio">-</strong></div>
                     <div><span class="meta-label">Categoría sugerida</span><strong id="sup-ia-categoria">-</strong></div>
                     <div><span class="meta-label">Prioridad sugerida</span><strong id="sup-ia-prioridad">-</strong></div>
                 </div>
@@ -186,4 +195,23 @@
             </form>
         </div>
     </div>
+
+    <!-- Modal para devolver un ticket Resuelto -> En Atención con comentario obligatorio -->
+    <dialog id="modal-devolver-ticket" class="panel-dialog">
+        <h3>Devolver Ticket <span id="devolver-tck-codigo">TCK-0000</span> a Atención</h3>
+        <p class="tarjeta-meta" style="margin-bottom: 12px;">Indica el motivo por el cual el ticket requiere revisión adicional del técnico asignado.</p>
+        <form action="{{ route('panel.tickets.cerrar') }}" method="POST" id="form-devolver-ticket">
+            @csrf
+            <input type="hidden" name="ticket_id" id="devolver-ticket-id" value="">
+            <input type="hidden" name="accion" value="devolver">
+            <div class="grupo-input">
+                <label for="devolver-comentario">Observación obligatoria (mín. 5 caracteres)</label>
+                <textarea id="devolver-comentario" name="comentario" rows="3" minlength="5" maxlength="1000" required placeholder="Describe qué validación o ajuste falta antes de cerrar..."></textarea>
+            </div>
+            <div class="kb-acciones-cell" style="justify-content: flex-end; margin-top: 12px;">
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-devolver-ticket').close();">Cancelar</button>
+                <button type="submit" class="btn-primario">Confirmar Devolución</button>
+            </div>
+        </form>
+    </dialog>
 </section>

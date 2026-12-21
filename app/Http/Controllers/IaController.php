@@ -7,6 +7,7 @@ use App\Models\Categoria;
 use App\Models\Estado;
 use App\Models\EvaluacionIa;
 use App\Models\Prioridad;
+use App\Models\Servicio;
 use App\Models\Ticket;
 use App\Services\Ia\GeminiRagService;
 use Illuminate\Http\JsonResponse;
@@ -203,15 +204,18 @@ class IaController extends Controller
                 $ticket,
                 (int) $request->user()->id,
                 'con_rag',
-                'Triaje inicial: sugiere la categoría institucional, nivel de prioridad SLA y posible causa técnica.'
+                'Triaje inicial: sugiere el servicio TI, la categoría institucional, nivel de prioridad SLA y posible causa técnica.'
             );
 
             // Resolver IDs de catálogo sugeridos para preselección opcional por el supervisor
+            $servicioMatch = Servicio::whereRaw('LOWER(nombre) = ?', [mb_strtolower((string) ($resultado['servicio_sugerido'] ?? ''))])
+                ->value('id');
             $prioridadMatch = Prioridad::whereRaw('LOWER(nivel) = ?', [mb_strtolower($resultado['prioridad_sugerida'])])
                 ->value('id');
             $categoriaMatch = Categoria::whereRaw('LOWER(nombre) = ?', [mb_strtolower($resultado['categoria_sugerida'])])
                 ->value('id');
 
+            $resultado['id_servicio_sugerido'] = $servicioMatch ? (int) $servicioMatch : null;
             $resultado['id_prioridad_sugerida'] = $prioridadMatch ? (int) $prioridadMatch : null;
             $resultado['id_categoria_sugerida'] = $categoriaMatch ? (int) $categoriaMatch : null;
 

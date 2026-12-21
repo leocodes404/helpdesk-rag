@@ -1,21 +1,5 @@
 @php
     use App\Support\UiHelper;
-
-    $totoPopoverImg = ($abiertos === 0 && $resueltos > 0)
-        ? 'assets/img/toto-feliz.png'
-        : ($abiertos > 0 ? 'assets/img/robot-cuerpo-completo.png' : 'assets/img/toto-asistente.png');
-    $totoPopoverTitulo = ($abiertos === 0 && $resueltos > 0)
-        ? '¡Todo al día, ' . $primerNombre . '!'
-        : 'Hola, soy TOTO';
-    $totoPopoverTexto = $abiertos > 0
-        ? "Tienes {$abiertos} ticket(s) abiertos esperando atención. Haz clic en el botón para ir directo."
-        : 'Estoy aquí para guiarte en tu gestión operativa de tickets.';
-    $totoCtaModulo = ($esAdmin || $esTecnico) ? 'modulo-tecnico' : $moduloTicketsPrincipal;
-    $totoCtaTexto  = ($esAdmin || $esTecnico) ? 'Ir a Atención de Tickets' : 'Ir a Mis Tickets';
-    if ($esSupervisor) {
-        $totoCtaModulo = 'modulo-supervisor';
-        $totoCtaTexto  = 'Ir a Bandeja';
-    }
 @endphp
 <!DOCTYPE html>
 <html lang="es">
@@ -37,6 +21,7 @@
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/theme.css') }}">
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/panel.css') }}">
     <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/toto-errores.css') }}">
+    <link rel="stylesheet" href="{{ UiHelper::asset('assets/css/toto-chat.css') }}">
     <style>
         .kb-filtros-barra {
             display: grid;
@@ -153,8 +138,44 @@
         }
         .ia-sugerencia-grid {
             display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 10px;
+            margin-bottom: 10px;
+        }
+        .tck-historial-lista {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 12px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .tck-historial-item {
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: var(--bg-alt);
+            border: 1px solid var(--border-subtle);
+            font-size: 0.83rem;
+            color: var(--text-secondary);
+        }
+        .tck-historial-item-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 4px;
+            font-size: 0.78rem;
+        }
+        .tck-historial-item-head strong {
+            color: var(--text-primary);
+        }
+        .tck-comentario-form {
+            margin: 12px 0 16px;
+            padding: 12px 14px;
+            border-radius: 12px;
+            background: var(--bg-alt);
+            border: 1px solid var(--border-subtle);
+        }
+        .tck-comentario-form .grupo-input {
             margin-bottom: 10px;
         }
         .ia-sugerencia-causa {
@@ -557,35 +578,7 @@
         <button type="button" class="btn-primario" onclick="document.getElementById('modal-busqueda').close();" style="width: 100%;">Cerrar</button>
     </dialog>
 
-    <div class="toto-widget" id="toto-panel-widget">
-        <div id="toto-idle-bubble" class="toto-speech-bubble oculto-colapsado" role="status" aria-live="polite" aria-hidden="true">
-            <span class="toto-speech-icon" aria-hidden="true">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-            </span>
-            <p class="toto-speech-text" id="toto-idle-bubble-text">¿Necesitas una mano? Haz clic en TOTO o arrástrame donde prefieras.</p>
-            <button type="button" class="toto-speech-close" id="btn-cerrar-toto-idle" aria-label="Cerrar sugerencia">&times;</button>
-        </div>
-
-        <div class="toto-popover oculto" id="toto-panel-popover" role="dialog" aria-label="Guía rápida TOTO">
-            <div class="toto-popover-top">
-                <img src="{{ UiHelper::asset($totoPopoverImg) }}" alt="TOTO" class="toto-popover-img">
-                <div>
-                    <p class="toto-popover-title">{{ $totoPopoverTitulo }}</p>
-                    <p class="toto-popover-text">{{ $totoPopoverTexto }}</p>
-                </div>
-            </div>
-            <div class="toto-popover-actions">
-                <button type="button" class="toto-popover-close" id="btn-cerrar-toto">Cerrar</button>
-                <button type="button" class="btn-primario" id="btn-toto-ir" data-goto-module="{{ $totoCtaModulo }}">
-                    {{ $totoCtaTexto }}
-                </button>
-            </div>
-        </div>
-
-        <button type="button" class="toto-fab" id="btn-toto-fab" aria-expanded="false" aria-controls="toto-panel-popover" title="Clic para guía rápida o arrastra para mover">
-            <img src="{{ UiHelper::asset('assets/img/ayuda-bot.png') }}" alt="Abrir guía TOTO">
-        </button>
-    </div>
+    <x-toto-chat vista="panel" help-btn-id="btn-toto-fab" />
 
     @if (session('flash_error'))
         <x-toto-error
@@ -607,6 +600,10 @@
             iaClasificar: @json(route('panel.ia.clasificar')),
             conocimientoStore: @json(route('panel.conocimiento.store')),
             conocimientoUpdateTemplate: @json(route('panel.conocimiento.update', ['articulo' => '__ID__'])),
+            usuarioUpdateTemplate: @json(route('panel.usuarios.update', ['usuario' => '__ID__'])),
+            servicioUpdateTemplate: @json(route('panel.servicios.update', ['servicio' => '__ID__'])),
+            categoriaUpdateTemplate: @json(route('panel.categorias.update', ['categoria' => '__ID__'])),
+            prioridadUpdateTemplate: @json(route('panel.prioridades.update', ['prioridad' => '__ID__'])),
             expEjecutarTemplate: @json(route('panel.experimento.ejecutar', ['caso' => '__ID__'])),
             expCalificarTemplate: @json(route('panel.experimento.calificar', ['evaluacion' => '__ID__']))
         };

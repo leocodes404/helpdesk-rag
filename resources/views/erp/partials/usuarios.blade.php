@@ -68,12 +68,24 @@
                                 </span>
                             </td>
                             <td>
-                                <form action="{{ route('panel.usuarios.toggle', $u) }}" method="POST">
-                                    @csrf
-                                    <button type="submit" class="{{ $uActivo ? 'btn-tabla-desactivar' : 'btn-tabla-activar' }}">
-                                        {{ $uActivo ? 'Desactivar' : 'Activar' }}
+                                <div class="kb-acciones-cell">
+                                    <button type="button"
+                                            class="btn-secundario btn-sm-inline btn-editar-usuario"
+                                            data-usuario-id="{{ $u->id }}"
+                                            data-usuario-nombre="{{ $u->nombre }}"
+                                            data-usuario-apellido="{{ $u->apellido }}"
+                                            data-usuario-email="{{ $u->email }}"
+                                            data-usuario-telefono="{{ $u->telefono ?? '' }}"
+                                            data-usuario-rol-id="{{ (int) $u->id_Rol }}">
+                                        Editar
                                     </button>
-                                </form>
+                                    <form action="{{ route('panel.usuarios.toggle', $u) }}" method="POST">
+                                        @csrf
+                                        <button type="submit" class="{{ $uActivo ? 'btn-tabla-desactivar' : 'btn-tabla-activar' }}">
+                                            {{ $uActivo ? 'Desactivar' : 'Activar' }}
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -119,4 +131,42 @@
             </form>
         </div>
     </div>
+
+    <!-- Modal de edición de usuario -->
+    <dialog id="modal-usuario-editor" class="panel-dialog">
+        <h3 id="modal-usuario-titulo">Editar Usuario</h3>
+        <p class="tarjeta-meta" id="modal-usuario-email" style="margin-bottom: 12px;"></p>
+        <form action="#" method="POST" id="form-usuario-editor">
+            @csrf
+            @method('PUT')
+            <div class="grupo-input">
+                <label for="edit-usu-nombre">Nombre</label>
+                <input type="text" id="edit-usu-nombre" name="nombre" maxlength="100" required>
+            </div>
+            <div class="grupo-input">
+                <label for="edit-usu-apellido">Apellido</label>
+                <input type="text" id="edit-usu-apellido" name="apellido" maxlength="100" required>
+            </div>
+            <div class="grupo-input">
+                <label for="edit-usu-telefono">Teléfono (opcional)</label>
+                <input type="text" id="edit-usu-telefono" name="telefono" maxlength="20">
+            </div>
+            <div class="grupo-input">
+                <label for="edit-usu-rol">Rol en el Sistema</label>
+                <select id="edit-usu-rol" name="id_rol" required>
+                    @foreach ($roles as $rolItem)
+                        <option value="{{ $rolItem->id }}">{{ $rolItem->nombre }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="grupo-input">
+                <label for="edit-usu-password">Nueva Contraseña <span class="tarjeta-meta">(opcional, mín. 8 caracteres)</span></label>
+                <input type="password" id="edit-usu-password" name="password" minlength="8" placeholder="Dejar vacío para conservar actual">
+            </div>
+            <div class="kb-acciones-cell" style="justify-content: flex-end; margin-top: 12px;">
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-usuario-editor').close();">Cancelar</button>
+                <button type="submit" class="btn-primario">Guardar Cambios</button>
+            </div>
+        </form>
+    </dialog>
 </section>
