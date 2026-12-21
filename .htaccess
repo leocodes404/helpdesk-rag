@@ -1,24 +1,24 @@
-# HelpDesk RAG - Apache Configuration (Cliente-Servidor)
-DirectoryIndex index.php
 Options -Indexes
 
-# Cabeceras de seguridad
-<IfModule mod_headers.c>
-    Header set X-Content-Type-Options "nosniff"
-    Header set X-Frame-Options "SAMEORIGIN"
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Bloquear acceso directo a archivos sensibles en la raíz
+    RewriteRule ^(\.git|\.env(\..*)?|composer\.(json|lock)|artisan|phpunit\.xml|package\.json|vite\.config\.js) - [F,L,NC]
+
+    # Bloquear acceso directo a directorios internos de Laravel
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor)(/.*)?$ - [F,L,NC]
+
+    # Redirigir internamente hacia public/ (compatible con raíz o subcarpeta en hosting compartido)
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteRule ^$ public/index.php [L]
+
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
 </IfModule>
 
-# Páginas de error personalizadas con TOTO
-# Nota: En Laragon subcarpeta usa /helpdesk-rag/error.php; si se despliega en la raíz de un subdominio, cambiar a /error.php
-ErrorDocument 400 /helpdesk-rag/error.php?codigo=400
-ErrorDocument 403 /helpdesk-rag/error.php?codigo=403
-ErrorDocument 404 /helpdesk-rag/error.php?codigo=404
-ErrorDocument 405 /helpdesk-rag/error.php?codigo=405
-ErrorDocument 500 /helpdesk-rag/error.php?codigo=500
-ErrorDocument 503 /helpdesk-rag/error.php?codigo=503
-
-# Bloquear archivos ocultos (.env, .htaccess, .gitignore) y sensibles (.sql, .md, .log)
-<FilesMatch "(^\.|\.(sql|md|log|bak|ini)$)">
+<FilesMatch "^\.(env|gitignore|gitattributes|editorconfig|htaccess)">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -27,9 +27,3 @@ ErrorDocument 503 /helpdesk-rag/error.php?codigo=503
         Deny from all
     </IfModule>
 </FilesMatch>
-
-# Bloquear acceso directo por navegador a carpetas internas (PHP accede vía require_once)
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteRule ^(config|database|includes)(/.*)?$ - [F,L,NC]
-</IfModule>

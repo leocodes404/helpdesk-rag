@@ -1,12 +1,24 @@
-# Archivos subidos por usuarios (evidencias de tickets)
-uploads/*
-!uploads/.gitkeep
-!uploads/.htaccess
-
-# Archivos de entorno y configuración sensible
+/.phpunit.cache
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
 .env
 .env.*
 !.env.example
-
-# Logs y temporales
+.phpactor.json
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+npm-debug.log
+yarn-error.log
 *.log
+/auth.json
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
