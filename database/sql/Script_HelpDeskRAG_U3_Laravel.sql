@@ -1,5 +1,5 @@
 -- ============================================================================
--- HelpDesk RAG v3.0.0 (Unidad 3 - Laravel 12 MVC + Pipeline RAG)
+-- HelpDesk RAG v3.2.0 (Unidad 3 - Laravel 12 MVC + Pipeline RAG)
 -- Script SQL consolidado para importación directa en phpMyAdmin (sin SSH)
 -- Motor: InnoDB | Codificación: utf8mb4_unicode_ci
 -- Incluye: 14 tablas de negocio + migrations + datos sintéticos base,
@@ -43,7 +43,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 -- Tabla: `Roles`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `Roles`;
-CREATE TABLE `roles` (
+CREATE TABLE `Roles` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `nombre` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   `descripcion` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -61,7 +61,7 @@ INSERT INTO `Roles` (`id`, `nombre`, `descripcion`) VALUES
 -- Tabla: `Usuarios`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `Usuarios`;
-CREATE TABLE `usuarios` (
+CREATE TABLE `Usuarios` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `id_Rol` int unsigned NOT NULL,
   `nombre` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -75,7 +75,7 @@ CREATE TABLE `usuarios` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_usuarios_email` (`email`),
   KEY `idx_usuarios_rol_estado` (`id_Rol`,`estado`),
-  CONSTRAINT `fk_usuarios_roles` FOREIGN KEY (`id_Rol`) REFERENCES `roles` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+  CONSTRAINT `fk_usuarios_roles` FOREIGN KEY (`id_Rol`) REFERENCES `Roles` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `Usuarios` (`id`, `id_Rol`, `nombre`, `apellido`, `email`, `password_hash`, `telefono`, `estado`, `remember_token`, `horaCreacion`) VALUES
@@ -97,7 +97,7 @@ INSERT INTO `Usuarios` (`id`, `id_Rol`, `nombre`, `apellido`, `email`, `password
 -- Tabla: `Servicios`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `Servicios`;
-CREATE TABLE `servicios` (
+CREATE TABLE `Servicios` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `nombre` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   `descripcion` text COLLATE utf8mb4_unicode_ci,
@@ -118,7 +118,7 @@ INSERT INTO `Servicios` (`id`, `nombre`, `descripcion`, `estado`) VALUES
 -- Tabla: `Categorias`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `Categorias`;
-CREATE TABLE `categorias` (
+CREATE TABLE `Categorias` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `id_servicios` int unsigned NOT NULL,
   `nombre` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -127,7 +127,7 @@ CREATE TABLE `categorias` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_categoria_servicio` (`id_servicios`,`id`),
   UNIQUE KEY `uq_categoria_servicio_nombre` (`id_servicios`,`nombre`),
-  CONSTRAINT `fk_categorias_servicios` FOREIGN KEY (`id_servicios`) REFERENCES `servicios` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `fk_categorias_servicios` FOREIGN KEY (`id_servicios`) REFERENCES `Servicios` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `Categorias` (`id`, `id_servicios`, `nombre`, `descripcion`, `estado`) VALUES
@@ -148,7 +148,7 @@ INSERT INTO `Categorias` (`id`, `id_servicios`, `nombre`, `descripcion`, `estado
 -- Tabla: `Prioridades`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `Prioridades`;
-CREATE TABLE `prioridades` (
+CREATE TABLE `Prioridades` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `nivel` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
   `tiempoResolucionHoras` int unsigned NOT NULL,
@@ -168,7 +168,7 @@ INSERT INTO `Prioridades` (`id`, `nivel`, `tiempoResolucionHoras`, `color`, `est
 -- Tabla: `Estados`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `Estados`;
-CREATE TABLE `estados` (
+CREATE TABLE `Estados` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `nombre` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
   PRIMARY KEY (`id`),
@@ -185,7 +185,7 @@ INSERT INTO `Estados` (`id`, `nombre`) VALUES
 -- Tabla: `SecuenciaTickets`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `SecuenciaTickets`;
-CREATE TABLE `secuenciatickets` (
+CREATE TABLE `SecuenciaTickets` (
   `id` tinyint unsigned NOT NULL,
   `ultimo_numero` int unsigned NOT NULL DEFAULT '0',
   PRIMARY KEY (`id`)
@@ -198,7 +198,7 @@ INSERT INTO `SecuenciaTickets` (`id`, `ultimo_numero`) VALUES
 -- Tabla: `Tickets`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `Tickets`;
-CREATE TABLE `tickets` (
+CREATE TABLE `Tickets` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `codigo_ticket` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `id_Solicitante` int unsigned NOT NULL,
@@ -221,12 +221,12 @@ CREATE TABLE `tickets` (
   KEY `idx_tickets_hora_creacion` (`horaCreacion`),
   KEY `fk_tickets_servicio_categoria` (`id_servicio`,`id_categoria`),
   KEY `fk_tickets_prioridades` (`id_prioridad`),
-  CONSTRAINT `fk_tickets_estados` FOREIGN KEY (`id_estado`) REFERENCES `estados` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_tickets_prioridades` FOREIGN KEY (`id_prioridad`) REFERENCES `prioridades` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_tickets_servicio_categoria` FOREIGN KEY (`id_servicio`, `id_categoria`) REFERENCES `categorias` (`id_servicios`, `id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_tickets_servicios` FOREIGN KEY (`id_servicio`) REFERENCES `servicios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_tickets_solicitante` FOREIGN KEY (`id_Solicitante`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_tickets_tecnico` FOREIGN KEY (`id_tecnico_asignado`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+  CONSTRAINT `fk_tickets_estados` FOREIGN KEY (`id_estado`) REFERENCES `Estados` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_tickets_prioridades` FOREIGN KEY (`id_prioridad`) REFERENCES `Prioridades` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_tickets_servicio_categoria` FOREIGN KEY (`id_servicio`, `id_categoria`) REFERENCES `Categorias` (`id_servicios`, `id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_tickets_servicios` FOREIGN KEY (`id_servicio`) REFERENCES `Servicios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_tickets_solicitante` FOREIGN KEY (`id_Solicitante`) REFERENCES `Usuarios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_tickets_tecnico` FOREIGN KEY (`id_tecnico_asignado`) REFERENCES `Usuarios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `Tickets` (`id`, `codigo_ticket`, `id_Solicitante`, `id_tecnico_asignado`, `id_servicio`, `id_categoria`, `id_prioridad`, `id_estado`, `titulo`, `descripcion`, `posibleCausa`, `horaCreacion`, `horaModificar`, `fechaCierre`) VALUES
@@ -249,7 +249,7 @@ INSERT INTO `Tickets` (`id`, `codigo_ticket`, `id_Solicitante`, `id_tecnico_asig
 -- Tabla: `EvidenciasTickets`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `EvidenciasTickets`;
-CREATE TABLE `evidenciastickets` (
+CREATE TABLE `EvidenciasTickets` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `id_ticket` int unsigned NOT NULL,
   `ruta_archivo` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -258,14 +258,14 @@ CREATE TABLE `evidenciastickets` (
   `horaCreacion` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `fk_evidencias_tickets` (`id_ticket`),
-  CONSTRAINT `fk_evidencias_tickets` FOREIGN KEY (`id_ticket`) REFERENCES `tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `fk_evidencias_tickets` FOREIGN KEY (`id_ticket`) REFERENCES `Tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
 -- Tabla: `HistorialEstados`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `HistorialEstados`;
-CREATE TABLE `historialestados` (
+CREATE TABLE `HistorialEstados` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `id_ticket` int unsigned NOT NULL,
   `id_usuario_accion` int unsigned NOT NULL,
@@ -278,10 +278,10 @@ CREATE TABLE `historialestados` (
   KEY `fk_historial_usuario` (`id_usuario_accion`),
   KEY `fk_historial_est_ant` (`id_estado_anterior`),
   KEY `fk_historial_est_nue` (`id_estado_nuevo`),
-  CONSTRAINT `fk_historial_est_ant` FOREIGN KEY (`id_estado_anterior`) REFERENCES `estados` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_historial_est_nue` FOREIGN KEY (`id_estado_nuevo`) REFERENCES `estados` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_historial_tickets` FOREIGN KEY (`id_ticket`) REFERENCES `tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_historial_usuario` FOREIGN KEY (`id_usuario_accion`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+  CONSTRAINT `fk_historial_est_ant` FOREIGN KEY (`id_estado_anterior`) REFERENCES `Estados` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_historial_est_nue` FOREIGN KEY (`id_estado_nuevo`) REFERENCES `Estados` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_historial_tickets` FOREIGN KEY (`id_ticket`) REFERENCES `Tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_historial_usuario` FOREIGN KEY (`id_usuario_accion`) REFERENCES `Usuarios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `HistorialEstados` (`id`, `id_ticket`, `id_usuario_accion`, `id_estado_anterior`, `id_estado_nuevo`, `comentario_cambio`, `hora_creacion`) VALUES
@@ -327,7 +327,7 @@ INSERT INTO `HistorialEstados` (`id`, `id_ticket`, `id_usuario_accion`, `id_esta
 -- Tabla: `DiagnosticoSoluciones`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `DiagnosticoSoluciones`;
-CREATE TABLE `diagnosticosoluciones` (
+CREATE TABLE `DiagnosticoSoluciones` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `id_ticket` int unsigned NOT NULL,
   `id_tecnico` int unsigned NOT NULL,
@@ -337,8 +337,8 @@ CREATE TABLE `diagnosticosoluciones` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_diagnostico_ticket` (`id_ticket`),
   KEY `fk_diagnostico_tecnico` (`id_tecnico`),
-  CONSTRAINT `fk_diagnostico_tecnico` FOREIGN KEY (`id_tecnico`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_diagnostico_tickets` FOREIGN KEY (`id_ticket`) REFERENCES `tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `fk_diagnostico_tecnico` FOREIGN KEY (`id_tecnico`) REFERENCES `Usuarios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_diagnostico_tickets` FOREIGN KEY (`id_ticket`) REFERENCES `Tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `DiagnosticoSoluciones` (`id`, `id_ticket`, `id_tecnico`, `diagnostico_tecnico`, `solucionAplicada`, `horaCreacion`) VALUES
@@ -354,7 +354,7 @@ INSERT INTO `DiagnosticoSoluciones` (`id`, `id_ticket`, `id_tecnico`, `diagnosti
 -- Tabla: `BaseConocimiento`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `BaseConocimiento`;
-CREATE TABLE `baseconocimiento` (
+CREATE TABLE `BaseConocimiento` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `id_categoria` int unsigned NOT NULL,
   `id_usuario_creador` int unsigned NOT NULL,
@@ -372,8 +372,8 @@ CREATE TABLE `baseconocimiento` (
   KEY `fk_conocimiento_categoria` (`id_categoria`),
   KEY `fk_conocimiento_usuario` (`id_usuario_creador`),
   FULLTEXT KEY `ft_conocimiento_busqueda` (`titulo`,`contenido`,`palabras_clave`),
-  CONSTRAINT `fk_conocimiento_categoria` FOREIGN KEY (`id_categoria`) REFERENCES `categorias` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_conocimiento_usuario` FOREIGN KEY (`id_usuario_creador`) REFERENCES `usuarios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+  CONSTRAINT `fk_conocimiento_categoria` FOREIGN KEY (`id_categoria`) REFERENCES `Categorias` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_conocimiento_usuario` FOREIGN KEY (`id_usuario_creador`) REFERENCES `Usuarios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `BaseConocimiento` (`id`, `id_categoria`, `id_usuario_creador`, `titulo`, `tipo_recurso`, `contenido`, `palabras_clave`, `ruta_archivo`, `version`, `estado`, `horaCreacion`, `horaModificar`) VALUES
@@ -398,7 +398,7 @@ INSERT INTO `BaseConocimiento` (`id`, `id_categoria`, `id_usuario_creador`, `tit
 -- Tabla: `CasosExperimento`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `CasosExperimento`;
-CREATE TABLE `casosexperimento` (
+CREATE TABLE `CasosExperimento` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `codigo_caso` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
   `titulo` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -417,10 +417,10 @@ CREATE TABLE `casosexperimento` (
   KEY `fk_casos_categoria` (`id_categoria_esperada`),
   KEY `fk_casos_prioridad` (`id_prioridad_esperada`),
   KEY `fk_casos_articulo` (`id_articulo_esperado`),
-  CONSTRAINT `fk_casos_articulo` FOREIGN KEY (`id_articulo_esperado`) REFERENCES `baseconocimiento` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
-  CONSTRAINT `fk_casos_categoria` FOREIGN KEY (`id_categoria_esperada`) REFERENCES `categorias` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_casos_prioridad` FOREIGN KEY (`id_prioridad_esperada`) REFERENCES `prioridades` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
-  CONSTRAINT `fk_casos_servicio` FOREIGN KEY (`id_servicio_esperado`) REFERENCES `servicios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
+  CONSTRAINT `fk_casos_articulo` FOREIGN KEY (`id_articulo_esperado`) REFERENCES `BaseConocimiento` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_casos_categoria` FOREIGN KEY (`id_categoria_esperada`) REFERENCES `Categorias` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_casos_prioridad` FOREIGN KEY (`id_prioridad_esperada`) REFERENCES `Prioridades` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_casos_servicio` FOREIGN KEY (`id_servicio_esperado`) REFERENCES `Servicios` (`id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=51 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 INSERT INTO `CasosExperimento` (`id`, `codigo_caso`, `titulo`, `descripcion`, `id_servicio_esperado`, `id_categoria_esperada`, `id_prioridad_esperada`, `id_articulo_esperado`, `solucion_esperada`, `activo`, `horaCreacion`) VALUES
@@ -480,7 +480,7 @@ INSERT INTO `CasosExperimento` (`id`, `codigo_caso`, `titulo`, `descripcion`, `i
 -- Tabla: `EvaluacionesIA`
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS `EvaluacionesIA`;
-CREATE TABLE `evaluacionesia` (
+CREATE TABLE `EvaluacionesIA` (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
   `id_ticket` int unsigned DEFAULT NULL,
   `id_caso_experimento` int unsigned DEFAULT NULL,
@@ -506,9 +506,9 @@ CREATE TABLE `evaluacionesia` (
   KEY `idx_eval_ia_caso_modo` (`id_caso_experimento`,`modo_evaluacion`),
   KEY `idx_eval_ia_modo_decision` (`modo_evaluacion`,`decision_tecnico`),
   KEY `fk_eval_ia_tecnico` (`id_usuario_tecnico`),
-  CONSTRAINT `fk_eval_ia_caso_experimento` FOREIGN KEY (`id_caso_experimento`) REFERENCES `casosexperimento` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_eval_ia_tecnico` FOREIGN KEY (`id_usuario_tecnico`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
-  CONSTRAINT `fk_eval_ia_ticket` FOREIGN KEY (`id_ticket`) REFERENCES `tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  CONSTRAINT `fk_eval_ia_caso_experimento` FOREIGN KEY (`id_caso_experimento`) REFERENCES `CasosExperimento` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_eval_ia_tecnico` FOREIGN KEY (`id_usuario_tecnico`) REFERENCES `Usuarios` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_eval_ia_ticket` FOREIGN KEY (`id_ticket`) REFERENCES `Tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;
