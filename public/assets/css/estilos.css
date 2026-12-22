@@ -4040,7 +4040,7 @@ body.pagina-publica .seguimiento-card {
 
     body.pagina-publica .contenedor-publico,
     body.pagina-publica .contenedor-seguimiento {
-        padding: 16px 14px 36px;
+        padding: 16px 14px 96px;
     }
 
     .seguimiento-card,
@@ -4139,7 +4139,8 @@ body.pagina-publica .seguimiento-card {
     .resultado-meta-val,
     .seg-descripcion-texto,
     .resultado-comentario-texto,
-    .confirmacion-detalle {
+    .confirmacion-detalle,
+    #seg-historial-lista li {
         overflow-wrap: anywhere;
         word-break: break-word;
     }

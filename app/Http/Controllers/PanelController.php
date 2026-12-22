@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\ExperimentoController;
 use App\Models\BaseConocimiento;
 use App\Models\CasoExperimento;
 use App\Models\Categoria;
@@ -157,6 +156,7 @@ class PanelController extends Controller
                 ->get();
         } else {
             $tickets = Ticket::with([
+                'solicitante',
                 'servicio',
                 'categoria',
                 'prioridad',

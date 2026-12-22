@@ -2782,7 +2782,9 @@ body.landing-body::after {
    V 3.3.0: LANDING DE PANTALLA ÚNICA + CROSSFADE + TINTES POR VISTA
    ==================================================================== */
 body.landing-single-screen {
+    height: 100vh;
     height: 100dvh;
+    max-height: 100vh;
     max-height: 100dvh;
     overflow: hidden;
     display: grid;
@@ -5668,6 +5670,15 @@ body.landing-body:has(#rs-stage-root:not([data-active-slide="0"]))::after {
   .rs-tech-cards-grid > *,
   .rs-team-grid > * {
     min-width: 0;
+  }
+
+  .rs-pillar-desc,
+  .rs-role-desc,
+  .rs-team-name,
+  .rs-rag-quote,
+  .rs-hero-card-sub {
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .rs-slide-head h2 {

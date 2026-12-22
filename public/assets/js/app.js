@@ -1,4 +1,4 @@
-// assets/js/app.js - Interacciones del panel operativo (Arquitectura Cliente-Servidor)
+// assets/js/app.js - Interacciones del panel ERP (Laravel 12 MVC + RAG)
 document.addEventListener("DOMContentLoaded", () => {
     const enlaces = document.querySelectorAll(".menu-navegacion a");
     const vistas = document.querySelectorAll(".vista-modulo");
@@ -378,18 +378,22 @@ document.addEventListener("DOMContentLoaded", () => {
             document.body.classList.toggle("sidebar-abierta", abierto);
         });
         backdrop.addEventListener("click", cerrarDrawerMovil);
+        window.addEventListener("resize", () => {
+            if (window.innerWidth > 1024 && barraLateral.classList.contains("abierta")) {
+                cerrarDrawerMovil();
+            }
+        });
     }
 
-    // Widget flotante TOTO (guía operativa rápida + arrastrable)
-    const totoWidget = document.getElementById("toto-panel-widget");
-    const btnTotoFab = document.getElementById("btn-toto-fab");
-    const totoPopover = document.getElementById("toto-panel-popover");
-    const btnCerrarToto = document.getElementById("btn-cerrar-toto");
-    const btnTotoIr = document.getElementById("btn-toto-ir");
-    const totoIdleBubble = document.getElementById("toto-idle-bubble");
-    const totoIdleBubbleText = document.getElementById("toto-idle-bubble-text");
-    const btnCerrarTotoIdle = document.getElementById("btn-cerrar-toto-idle");
+    // Cerrar cualquier modal <dialog class="panel-dialog"> al hacer clic en su backdrop
+    document.querySelectorAll("dialog.panel-dialog").forEach((dlg) => {
+        dlg.addEventListener("click", (e) => {
+            if (e.target === dlg) dlg.close();
+        });
+    });
 
+    // Mascota animada TOTO del módulo Catálogos y resaltado del botón flotante de chat
+    const btnTotoFab = document.getElementById("btn-toto-fab");
     const totoCatSvg = document.getElementById("toto-catalogo-svg");
     const totoCatBubble = document.getElementById("toto-catalogo-bubble");
     const totoCatBubbleText = document.getElementById("toto-catalogo-bubble-text");
@@ -402,164 +406,14 @@ document.addEventListener("DOMContentLoaded", () => {
         if (estado) totoCatSvg.classList.add(estado);
     }
 
-    let totoJustDragged = false;
     let cardJustDragged = false;
 
-    const toggleTotoPopover = (abrir) => {
-        if (!totoPopover || !btnTotoFab) return;
-        const mostrar = typeof abrir === "boolean" ? abrir : totoPopover.classList.contains("oculto");
-        totoPopover.classList.toggle("oculto", !mostrar);
-        btnTotoFab.setAttribute("aria-expanded", mostrar ? "true" : "false");
-        if (mostrar) hideIdleHints(false);
-    };
-
-    if (btnTotoFab && totoPopover) {
-        btnTotoFab.addEventListener("click", () => {
-            if (totoJustDragged) {
-                totoJustDragged = false;
-                return;
-            }
-            toggleTotoPopover();
-        });
-        if (btnCerrarToto) btnCerrarToto.addEventListener("click", () => toggleTotoPopover(false));
-        if (btnTotoIr) btnTotoIr.addEventListener("click", () => toggleTotoPopover(false));
-    }
-
-    if (totoWidget && btnTotoFab) {
-        const TOTO_POS_KEY = "helpdesk-toto-pos";
-        const aplicarPosicionToto = (left, top) => {
-            const rect = totoWidget.getBoundingClientRect();
-            const w = rect.width || 70;
-            const h = rect.height || 70;
-            const maxLeft = Math.max(12, window.innerWidth - w - 12);
-            const maxTop = Math.max(12, window.innerHeight - h - 12);
-            const clampedLeft = Math.min(Math.max(12, left), maxLeft);
-            const clampedTop = Math.min(Math.max(12, top), maxTop);
-
-            totoWidget.style.left = `${clampedLeft}px`;
-            totoWidget.style.top = `${clampedTop}px`;
-            totoWidget.style.right = "auto";
-            totoWidget.style.bottom = "auto";
-            totoWidget.classList.toggle("align-left", clampedLeft < window.innerWidth / 2);
-            return { left: clampedLeft, top: clampedTop };
-        };
-
-        try {
-            const guardada = JSON.parse(localStorage.getItem(TOTO_POS_KEY) || "null");
-            if (guardada && typeof guardada.left === "number" && typeof guardada.top === "number") {
-                aplicarPosicionToto(guardada.left, guardada.top);
-            }
-        } catch {
-            // Ignorar almacenamiento inválido
-        }
-
-        let dragInicioX = 0;
-        let dragInicioY = 0;
-        let widgetInicioLeft = 0;
-        let widgetInicioTop = 0;
-        let arrastrandoToto = false;
-        let movioToto = false;
-
-        btnTotoFab.addEventListener("pointerdown", (e) => {
-            if (e.button !== 0 && e.pointerType === "mouse") return;
-            const rect = totoWidget.getBoundingClientRect();
-            dragInicioX = e.clientX;
-            dragInicioY = e.clientY;
-            widgetInicioLeft = rect.left;
-            widgetInicioTop = rect.top;
-            arrastrandoToto = true;
-            movioToto = false;
-            btnTotoFab.setPointerCapture(e.pointerId);
-        });
-
-        btnTotoFab.addEventListener("pointermove", (e) => {
-            if (!arrastrandoToto) return;
-            const dx = e.clientX - dragInicioX;
-            const dy = e.clientY - dragInicioY;
-            if (!movioToto && Math.hypot(dx, dy) > 6) {
-                movioToto = true;
-                totoWidget.classList.add("is-moving");
-            }
-            if (movioToto) {
-                aplicarPosicionToto(widgetInicioLeft + dx, widgetInicioTop + dy);
-            }
-        });
-
-        const finalizarDragToto = (e) => {
-            if (!arrastrandoToto) return;
-            arrastrandoToto = false;
-            totoWidget.classList.remove("is-moving");
-            if (btnTotoFab.hasPointerCapture(e.pointerId)) {
-                btnTotoFab.releasePointerCapture(e.pointerId);
-            }
-            if (movioToto) {
-                totoJustDragged = true;
-                const rect = totoWidget.getBoundingClientRect();
-                try {
-                    localStorage.setItem(TOTO_POS_KEY, JSON.stringify({ left: rect.left, top: rect.top }));
-                } catch {
-                    // Sin persistencia si storage está bloqueado
-                }
-            }
-        };
-
-        btnTotoFab.addEventListener("pointerup", finalizarDragToto);
-        btnTotoFab.addEventListener("pointercancel", finalizarDragToto);
-
-        window.addEventListener("resize", () => {
-            if (totoWidget.style.left) {
-                const rect = totoWidget.getBoundingClientRect();
-                aplicarPosicionToto(rect.left, rect.top);
-            }
-        });
-    }
-
-    // Sugerencias contextuales por inactividad
+    // Sugerencias contextuales por inactividad en Catálogos
     let idleHintTimer = null;
     let idleHintDismissed = false;
 
-    function getMensajeContextualToto() {
-        const vistaActiva = Array.from(vistas).find((v) => !v.classList.contains("oculto"));
-        if (!vistaActiva) return null;
-        const id = vistaActiva.id;
-
-        if (id === "modulo-principal") {
-            return "Tip: haz clic en cualquier cuadro para ver sus tickets, o arrástralos para acomodarlos a tu gusto.";
-        }
-        if (id === "modulo-supervisor") {
-            const enAsignar = supPasoAsignar && !supPasoAsignar.classList.contains("oculto");
-            return enAsignar
-                ? "¿Sin completar la asignación? Elige un técnico y la prioridad para confirmar."
-                : "Selecciona un ticket de la bandeja y pulsa 'Asignar →' para continuar.";
-        }
-        if (id === "modulo-tecnico") {
-            if (tecFormWrap && !tecFormWrap.classList.contains("oculto")) {
-                return "Completa el diagnóstico técnico, la solución aplicada y guarda los cambios del ticket.";
-            }
-            if (tecPasoDetalle && !tecPasoDetalle.classList.contains("oculto")) {
-                return "Revisa el detalle del ticket y pulsa 'Modificar / Registrar Solución' para atenderlo.";
-            }
-            return "Elige un ticket de la lista para revisar su detalle y registrar la solución.";
-        }
-        if (id === "modulo-usuarios") {
-            const formVisible = !document.getElementById("usuarios-paso-form")?.classList.contains("oculto");
-            return formVisible
-                ? "Completa nombre, correo, contraseña y rol para registrar la nueva cuenta."
-                : "Administra usuarios activos o pulsa '+ Nuevo Usuario' para crear uno.";
-        }
-        if (id === "modulo-catalogos") {
-            return "¿Aún sin llenar? Escribe el nombre en el cuadro del formulario y presiona Agregar.";
-        }
-        return null;
-    }
-
     function hideIdleHints(userDismissed = false) {
         if (userDismissed) idleHintDismissed = true;
-        if (totoIdleBubble) {
-            totoIdleBubble.classList.remove("is-visible");
-            totoIdleBubble.classList.add("oculto-colapsado");
-            totoIdleBubble.setAttribute("aria-hidden", "true");
-        }
         if (totoCatBubble) {
             totoCatBubble.classList.remove("is-visible");
             totoCatBubble.classList.add("oculto-colapsado");
@@ -570,14 +424,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function showIdleHints() {
         if (idleHintDismissed) return;
-        if (totoPopover && !totoPopover.classList.contains("oculto")) return;
-
-        const msg = getMensajeContextualToto();
-        if (!msg) return;
-
         const enCatalogos = !document.getElementById("modulo-catalogos")?.classList.contains("oculto");
         if (enCatalogos && totoCatBubble && totoCatBubbleText) {
-            totoCatBubbleText.textContent = msg;
+            totoCatBubbleText.textContent = "¿Aún sin llenar? Escribe el nombre en el cuadro del formulario y presiona Agregar.";
             totoCatBubble.classList.remove("oculto-colapsado");
             requestAnimationFrame(() => totoCatBubble.classList.add("is-visible"));
             totoCatBubble.setAttribute("aria-hidden", "false");
@@ -585,12 +434,9 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        if (totoIdleBubble && totoIdleBubbleText) {
-            totoIdleBubbleText.textContent = msg;
-            totoIdleBubble.classList.remove("oculto-colapsado");
-            requestAnimationFrame(() => totoIdleBubble.classList.add("is-visible"));
-            totoIdleBubble.setAttribute("aria-hidden", "false");
-            if (btnTotoFab) btnTotoFab.classList.add("is-highlighted");
+        const chatAbierto = !document.getElementById("toto-chat-window")?.classList.contains("oculto");
+        if (btnTotoFab && !chatAbierto) {
+            btnTotoFab.classList.add("is-highlighted");
         }
     }
 
@@ -601,7 +447,6 @@ document.addEventListener("DOMContentLoaded", () => {
         idleHintTimer = setTimeout(showIdleHints, 5500);
     }
 
-    if (btnCerrarTotoIdle) btnCerrarTotoIdle.addEventListener("click", () => hideIdleHints(true));
     if (btnCerrarTotoCatBubble) btnCerrarTotoCatBubble.addEventListener("click", () => hideIdleHints(true));
 
     document.addEventListener("input", (evento) => {

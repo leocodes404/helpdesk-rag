@@ -81,6 +81,8 @@
         }
         .kb-contenido-lectura {
             white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            word-break: break-word;
             line-height: 1.6;
             font-size: 0.92rem;
             padding: 14px;
@@ -156,6 +158,8 @@
             border: 1px solid var(--border-subtle);
             font-size: 0.83rem;
             color: var(--text-secondary);
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
         .tck-historial-item-head {
             display: flex;
@@ -463,9 +467,13 @@
                 grid-template-columns: 1fr;
             }
         }
-        @media (max-width: 768px) {
-            .exp-kpi-grid,
+        @media (max-width: 900px) {
             .exp-compare-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 640px) {
+            .exp-kpi-grid {
                 grid-template-columns: 1fr;
             }
         }

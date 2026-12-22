@@ -1,4 +1,4 @@
-# HelpDesk RAG — v3.1.0
+# HelpDesk RAG — v3.2.0
 
 ![Laravel 12](https://img.shields.io/badge/Laravel-12-FF2D20?style=flat-square&logo=laravel&logoColor=white)
 ![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777BB4?style=flat-square&logo=php&logoColor=white)
@@ -28,14 +28,9 @@ Plataforma web institucional para la gestión inteligente de tickets y soporte t
 
 ---
 
-## Descripción del Proyecto y Evolución de Ramas
+## Descripción del Proyecto
 
 **HelpDesk RAG** centraliza el ciclo de vida de incidencias TI universitarias (correo institucional, redes/Wi-Fi, cuentas y accesos, plataformas académicas y equipos/impresoras). A diferencia de una mesa de ayuda convencional, incorpora un pipeline RAG que recupera procedimientos oficiales desde una **Base de Conocimiento versionada**, anonimiza datos personales (PII) antes de consultar a **Google Gemini API** y exige validación humana explícita en cada recomendación. Además, integra un entorno experimental reproducible para contrastar respuestas **Sin RAG (Línea Base)** frente a **Con RAG** mediante rúbrica de fidelidad y detección de alucinaciones.
-
-| Rama | Unidad | Versión | Enfoque y Stack | Estado |
-| :--- | :---: | :---: | :--- | :--- |
-| `entrega-cliente-servidor` | Unidad 2 | `v2.3.6` | Arquitectura Cliente-Servidor en PHP 8 puro + PDO + MySQL (sin MVC ni IA funcional) | Entregada |
-| `unidad3-laravel-rag` | Unidad 3 | `v3.1.0` | **Laravel 12 MVC + Eloquent + MySQL 14 tablas + Pipeline RAG + Mini-Chat TOTO + Experimento** | **Activa (por defecto)** |
 
 ---
 
@@ -45,7 +40,7 @@ Plataforma web institucional para la gestión inteligente de tickets y soporte t
 - **Base de Datos:** **MySQL 8.0+ / MariaDB 10.6+** con motor InnoDB (`utf8mb4_unicode_ci`), **14 tablas normalizadas en 3FN**, índices compuestos, índice `FULLTEXT(titulo, contenido, palabras_clave)` en `BaseConocimiento` y secuencia atómica `SecuenciaTickets` (`SELECT ... FOR UPDATE`).
 - **Inteligencia Artificial:** **Google Gemini API (`gemini-3.5-flash-lite`)** integrada vía cliente HTTP nativo de Laravel con anonimización PII previa, detección automática de `cacert.pem`, timeout estricto y cero respuestas simuladas ante fallos reales.
 - **Frontend:** **Blade + HTML5 semántico + CSS3 moderno + JavaScript Vanilla (ES6+)** sin frameworks CSS externos, con **Modo Claro / Modo Oscuro** persistente anti-FOUC, diseño 100 % responsive y mascota interactiva **TOTO**.
-- **Despliegue:** **Laragon** en entorno local y **hosting compartido Apache + PHP + MySQL** (FileZilla + phpMyAdmin, compatible con subcarpeta sin SSH).
+- **Entorno de ejecución:** **Laragon** (Apache + PHP + MySQL) en local.
 
 ```text
 helpdesk-rag/
@@ -82,9 +77,7 @@ helpdesk-rag/
 │   ├── migrations/                              # Migraciones ordenadas para las 14 tablas de negocio
 │   ├── seeders/                                 # Datos base, 16 manuales KB y 50 casos experimentales
 │   └── sql/
-│       └── Script_HelpDeskRAG_U3_Laravel.sql    # Script consolidado listo para importar en phpMyAdmin
-├── docs/
-│   └── API_REST_HelpDeskRAG.md                  # Especificación formal de los 8 endpoints JSON/CSV
+│       └── Script_HelpDeskRAG_U3_Laravel.sql    # Script SQL consolidado con esquema y datos semilla
 ├── public/
 │   ├── .htaccess                                # Reglas estándar de Laravel para Apache mod_rewrite
 │   └── assets/                                  # CSS (theme, landing, estilos, auth, panel, toto-errores, toto-chat), JS e imágenes
@@ -120,7 +113,7 @@ helpdesk-rag/
 
 ---
 
-## Seguridad OWASP y Documentación de API REST
+## Seguridad OWASP
 
 Controles de seguridad activos en toda la aplicación:
 - Contraseñas hasheadas con **bcrypt** (`Hash::make`) y **rate limiting progresivo** en login (bloqueo de 30 s, 2 min y 5 min tras 5 intentos fallidos sin enumeración de usuarios) + rate limit de 10 req/min en el mini-chat guía.
@@ -130,10 +123,6 @@ Controles de seguridad activos en toda la aplicación:
 - Validación real de tipo MIME con `finfo` en evidencias y descarga autorizada mediante controlador (`X-Content-Type-Options: nosniff`).
 - **Anonimización PII** automática (`[CORREO_OCULTO]`, `[TELEFONO_OCULTO]`, `[ID_OCULTO]`, `[SOLICITANTE]`) previa a cualquier envío a Gemini API.
 - Reglas `.htaccess` bloqueando el acceso directo a `.env`, `.git`, `composer.*`, `artisan` y carpetas internas.
-
-La especificación completa de los **8 endpoints JSON/CSV** (parámetros, cabeceras, ejemplos de respuesta `200` y tabla de errores HTTP `400`–`504`) está disponible en:
-
-- **[`docs/API_REST_HelpDeskRAG.md`](docs/API_REST_HelpDeskRAG.md)**
 
 ---
 
@@ -180,44 +169,6 @@ La especificación completa de los **8 endpoints JSON/CSV** (parámetros, cabece
    php artisan serve
    ```
    Abrir en el navegador: `http://127.0.0.1:8000` (o la URL virtual de Laragon).
-
----
-
-## Despliegue en Hosting Compartido (FileZilla + phpMyAdmin, sin SSH)
-
-1. **Preparar el paquete en local:**
-   ```bash
-   composer install --no-dev --optimize-autoloader
-   php artisan optimize:clear
-   ```
-2. **Subir archivos vía FileZilla:** Subir el proyecto completo (incluyendo `vendor/`, `.htaccess` de la raíz y `public/.htaccess`) a la subcarpeta asignada en el hosting (ej. `/ad1/Grupo02_HelpDeskRAG/02_CodigoFuente/`). No subir `.git/`, `.env` local ni archivos de `storage/logs/*.log`.
-3. **Crear `.env` en el servidor:**
-   ```dotenv
-   APP_ENV=production
-   APP_DEBUG=false
-   APP_KEY=base64:... # generada localmente con php artisan key:generate --show
-   APP_URL=https://tu-dominio.com/ad1/Grupo02_HelpDeskRAG/02_CodigoFuente
-
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=nombre_bd_hosting
-   DB_USERNAME=usuario_bd_hosting
-   DB_PASSWORD=clave_bd_hosting
-
-   SESSION_DRIVER=file
-   CACHE_STORE=file
-   QUEUE_CONNECTION=sync
-
-   GEMINI_API_KEY=tu_api_key_real
-   GEMINI_MODEL=gemini-3.5-flash-lite
-   ```
-4. **Permisos de escritura:** Verificar permisos `775` (o `755` según el proveedor) sobre `storage/` y `bootstrap/cache/`.
-5. **Importar la base de datos en phpMyAdmin:** Importar directamente el script consolidado:
-   ```text
-   database/sql/Script_HelpDeskRAG_U3_Laravel.sql
-   ```
-   Crea las 14 tablas de negocio + `migrations`, claves foráneas, índices `FULLTEXT` y datos semilla listos para operar sin necesidad de consola SSH.
 
 ---
 

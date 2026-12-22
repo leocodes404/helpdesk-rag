@@ -83,6 +83,7 @@
 body.auth-page {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
     color: var(--login-text-primary);
     background: #1e293b;
@@ -767,6 +768,12 @@ body.auth-page {
 }
 
 @media (max-width: 768px) {
+    .ui-layer {
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding-bottom: 92px;
+    }
+
     .auth-input,
     .auth-select {
         font-size: 16px;
@@ -782,7 +789,7 @@ body.auth-page {
 
 @media (max-width: 480px) {
     .ui-layer {
-        padding: 12px 12px 24px;
+        padding: 12px 12px 92px;
         gap: 16px;
     }
 

@@ -93,8 +93,9 @@
 
 /* Ventana del mini-chat */
 .toto-chat-window {
-    width: min(375px, calc(100vw - 28px));
-    max-height: min(540px, calc(100dvh - 116px));
+    width: min(380px, calc(100vw - 32px));
+    max-height: min(560px, 75vh);
+    max-height: min(560px, 75dvh);
     display: flex;
     flex-direction: column;
     border-radius: 20px;
@@ -129,6 +130,7 @@
 
 /* Cabecera */
 .toto-chat-header {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -232,7 +234,8 @@
     border-radius: 14px;
     font-size: 0.86rem;
     line-height: 1.48;
-    word-wrap: break-word;
+    overflow-wrap: anywhere;
+    word-break: break-word;
     white-space: pre-wrap;
 }
 
@@ -350,6 +353,7 @@
 
 /* Chips de preguntas rápidas */
 .toto-chat-chips {
+    flex-shrink: 0;
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
@@ -363,11 +367,15 @@
     background: var(--bg-alt, #F8FAFC);
     color: var(--text-primary, #0F172A);
     border-radius: 999px;
-    padding: 5px 10px;
+    padding: 6px 11px;
+    min-height: 32px;
     font-size: 0.76rem;
     font-weight: 600;
     cursor: pointer;
     text-align: left;
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.25;
     transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
 }
 
@@ -390,6 +398,7 @@
 
 /* Formulario de envío */
 .toto-chat-form {
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -446,34 +455,48 @@
     cursor: not-allowed;
 }
 
-/* Compatibilidad con la landing (evitar choque con el dock inferior en móvil) */
+/* Responsive tablet y celular (evitando choque con dock inferior de landing y teclado móvil) */
 @media (max-width: 768px) {
-    .toto-chat-widget {
-        right: 14px;
-        bottom: 14px;
-    }
-
     body.landing-body .toto-chat-widget {
-        bottom: 92px;
+        bottom: calc(88px + env(safe-area-inset-bottom));
         right: 12px;
-    }
-
-    .toto-chat-fab {
-        width: 58px;
-        height: 58px;
-    }
-
-    .toto-chat-fab-img {
-        width: 54px;
-        height: 54px;
-    }
-
-    .toto-chat-window {
-        width: min(360px, calc(100vw - 24px));
-        max-height: min(470px, calc(100dvh - 150px));
     }
 
     .toto-chat-input {
         font-size: 16px;
+        min-height: 42px;
+    }
+
+    .toto-chat-send {
+        min-height: 42px;
+        min-width: 44px;
+    }
+}
+
+@media (max-width: 640px) {
+    .toto-chat-widget {
+        right: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+    }
+
+    .toto-chat-fab {
+        width: 56px;
+        height: 56px;
+    }
+
+    .toto-chat-fab-img {
+        width: 52px;
+        height: 52px;
+    }
+
+    .toto-chat-window {
+        width: calc(100vw - 24px);
+        max-height: 78vh;
+        max-height: 78dvh;
+    }
+
+    .toto-chat-body {
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
     }
 }

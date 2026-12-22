@@ -1600,112 +1600,7 @@ button {
     }
 }
 
-/* ================= ASISTENTE FLOTANTE TOTO ================= */
-.toto-widget {
-    position: fixed;
-    right: 22px;
-    bottom: 22px;
-    z-index: 30;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 10px;
-    touch-action: none;
-}
-
-.toto-widget.align-left {
-    align-items: flex-start;
-}
-
-.toto-widget.is-moving {
-    user-select: none;
-}
-
-.toto-fab {
-    width: 70px;
-    height: 70px;
-    padding: 0;
-    border-radius: 0;
-    border: none;
-    background: transparent;
-    box-shadow: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: grab;
-    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.toto-widget.is-moving .toto-fab {
-    cursor: grabbing;
-    transform: scale(1.08);
-}
-
-.toto-fab:hover {
-    transform: translateY(-4px) scale(1.07);
-}
-
-.toto-fab:focus-visible {
-    outline: 3px solid var(--panel-primary);
-    outline-offset: 4px;
-    border-radius: 12px;
-}
-
-.toto-fab img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
-    pointer-events: none;
-    filter: drop-shadow(0 8px 14px rgba(12, 31, 74, 0.26));
-    transition: filter 0.22s ease;
-}
-
-.toto-fab:hover img {
-    filter: drop-shadow(0 12px 22px rgba(36, 86, 184, 0.42));
-}
-
-[data-theme="dark"] .toto-fab img {
-    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
-}
-
-[data-theme="dark"] .toto-fab:hover img {
-    filter: drop-shadow(0 12px 24px rgba(96, 165, 250, 0.45));
-}
-
-.toto-fab.is-highlighted img {
-    animation: totoPulsoGlow 2s ease-in-out infinite;
-}
-
-@keyframes totoPulsoGlow {
-
-    0%,
-    100% {
-        filter: drop-shadow(0 6px 14px rgba(36, 86, 184, 0.35));
-    }
-
-    50% {
-        filter: drop-shadow(0 0 18px rgba(36, 86, 184, 0.78));
-    }
-}
-
-[data-theme="dark"] .toto-fab.is-highlighted img {
-    animation: totoPulsoGlowDark 2s ease-in-out infinite;
-}
-
-@keyframes totoPulsoGlowDark {
-
-    0%,
-    100% {
-        filter: drop-shadow(0 6px 16px rgba(96, 165, 250, 0.4));
-    }
-
-    50% {
-        filter: drop-shadow(0 0 22px rgba(96, 165, 250, 0.85));
-    }
-}
-
-/* Globo de sugerencia por inactividad de TOTO */
+/* Globo de sugerencia por inactividad de TOTO (módulo Catálogos) */
 .toto-speech-bubble {
     position: relative;
     width: min(290px, calc(100vw - 32px));
@@ -1776,68 +1671,6 @@ button {
 
 .toto-speech-close:hover {
     background: var(--panel-surface-soft);
-    color: var(--panel-text);
-}
-
-.toto-popover {
-    width: min(310px, calc(100vw - 32px));
-    padding: 16px;
-    border-radius: 16px;
-    border: 1px solid var(--panel-border);
-    background: var(--panel-surface);
-    box-shadow: var(--panel-shadow-hover);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    animation: panelFadeUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.toto-popover-top {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.toto-popover-img {
-    width: 54px;
-    height: 66px;
-    object-fit: contain;
-    flex-shrink: 0;
-    animation: totoFloat 3.6s ease-in-out infinite;
-}
-
-.toto-popover-title {
-    margin: 0 0 3px;
-    font-family: "Plus Jakarta Sans", "Inter", sans-serif;
-    font-size: 14.5px;
-    font-weight: 700;
-    color: var(--panel-text);
-}
-
-.toto-popover-text {
-    margin: 0;
-    font-size: 12.5px;
-    line-height: 1.45;
-    color: var(--panel-text-sec);
-}
-
-.toto-popover-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
-.toto-popover-close {
-    background: transparent;
-    border: 0;
-    color: var(--panel-text-muted);
-    font-size: 12.5px;
-    font-weight: 600;
-    padding: 6px 8px;
-}
-
-.toto-popover-close:hover {
     color: var(--panel-text);
 }
 
@@ -2017,10 +1850,19 @@ button {
     border: 1px solid var(--panel-border);
     border-radius: 16px;
     padding: 24px;
-    width: min(92vw, 460px);
+    width: min(94vw, 680px);
+    max-width: 94vw;
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     background: var(--panel-surface);
     color: var(--panel-text);
     box-shadow: var(--panel-shadow-hover);
+}
+
+dialog#modal-busqueda.panel-dialog {
+    width: min(92vw, 480px);
 }
 
 .panel-dialog::backdrop {
@@ -2039,6 +1881,19 @@ button {
     color: var(--panel-text-sec);
     font-size: 14px;
     line-height: 1.5;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+/* Protección global contra desbordamiento de textos largos en tarjetas y detalle */
+.caja-texto-lectura,
+.caja-propuesta,
+.ia-pasos-lista,
+.celda-titulo,
+.celda-sub,
+.ticket-detalle-titulo {
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 
 .resultados-busqueda-lista {
@@ -2055,9 +1910,7 @@ button {
     .espacio-trabajo-tecnico {
         grid-template-columns: 1fr;
     }
-}
 
-@media (max-width: 860px) {
     .barra-lateral {
         transform: translateX(-100%);
     }
@@ -2073,6 +1926,9 @@ button {
     .btn-menu-movil {
         display: inline-flex;
     }
+}
+
+@media (max-width: 860px) {
 
     .cabecera-erp {
         padding: 12px 16px;
@@ -3060,8 +2916,8 @@ button {
     transform: translateX(3px);
 }
 
-/* Móvil (<= 860px): Drawer clásico expandido al pulsar el botón menú */
-@media (max-width: 860px) {
+/* Tablet y móvil (<= 1024px): Drawer deslizable expandido al pulsar el botón menú */
+@media (max-width: 1024px) {
     .barra-lateral.barra-rail {
         width: var(--panel-rail-expanded-w);
         transform: translateX(-100%);
@@ -3091,11 +2947,12 @@ button {
 
 /* Ajuste de espaciado inferior para 1366x768 */
 .contenedor-modulos {
-    padding-bottom: 48px;
+    padding-bottom: 56px;
 }
 
 #modulo-principal {
     min-height: calc(100vh - var(--panel-topbar-h) - 48px);
+    min-height: calc(100dvh - var(--panel-topbar-h) - 48px);
     padding-bottom: 32px;
 }
 
@@ -3612,19 +3469,11 @@ button {
         justify-content: center;
     }
 
-    dialog#modal-busqueda {
-        width: min(92vw, 480px);
-        max-width: 92vw;
-        max-height: 88dvh;
-    }
-
-    .toto-widget {
-        right: 14px !important;
-        bottom: 14px !important;
-    }
-
-    .toto-popover {
-        width: min(88vw, 310px);
+    .panel-dialog {
+        width: min(94vw, 680px);
+        max-width: 94vw;
+        max-height: 90dvh;
+        padding: 18px 16px;
     }
 }
 
@@ -3670,20 +3519,8 @@ button {
         gap: 8px !important;
     }
 
-    .toto-widget {
-        right: 14px !important;
-        bottom: 14px !important;
-    }
-
-    .toto-fab {
-        width: 50px !important;
-        height: 50px !important;
-        min-height: 50px !important;
-    }
-
-    .toto-fab img {
-        width: 34px !important;
-        height: 34px !important;
+    .acciones-rag {
+        grid-template-columns: 1fr !important;
     }
 }
 
