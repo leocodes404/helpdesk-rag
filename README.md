@@ -197,7 +197,7 @@ Controles de seguridad activos en toda la aplicación:
 
 ---
 
-## Pruebas Automatizadas y Comando Experimental
+## Pruebas Automatizadas
 
 ### Suite de pruebas (`php artisan test`)
 ```bash
