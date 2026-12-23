@@ -209,9 +209,3 @@ Actualmente pasan **30 pruebas automatizadas (273 aserciones)** distribuidas en:
 - `ExperimentoRagTest` (6 pruebas): RBAC experimental, ejecución `sin_rag` vs. `con_rag`, rúbrica de fidelidad, comando Artisan reanudable, métricas comparativas y exportación CSV.
 - `TotoGuiaChatTest` (5 pruebas): aislamiento de KB para visitantes sin contaminar `EvaluacionesIA`, apoyo técnico con filtrado RBAC de acciones, validación `422`, rate limit `429` y fallos reales de Gemini.
 - `ExampleTest` (2 pruebas base Unit/Feature).
-
-### Ejecución del lote experimental de 50 casos (`sin_rag` vs. `con_rag`)
-```bash
-php artisan experimento:ejecutar --modo=ambos --pausa=5 --solo-pendientes
-```
-Opciones disponibles: `--modo=ambos|sin_rag|con_rag`, `--limite=50`, `--pausa=5` (segundos entre llamadas para cuidar cuota gratuita), `--solo-pendientes` (reanudación automática) y `--caso=EXP-001`.
