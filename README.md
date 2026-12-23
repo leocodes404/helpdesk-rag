@@ -138,9 +138,9 @@ Controles de seguridad activos en toda la aplicación:
 
 1. Clonar el repositorio y ubicarse en la rama de la Unidad 3:
    ```bash
-   git clone <url-del-repositorio> helpdesk-rag
-   cd helpdesk-rag
-   git checkout unidad3-laravel-rag
+    git clone https://github.com/leocodes404/helpdesk-rag.git helpdesk-rag
+    cd helpdesk-rag
+    git checkout unidad3-laravel-rag
    ```
 
 2. Instalar dependencias PHP:
@@ -171,7 +171,13 @@ Controles de seguridad activos en toda la aplicación:
    Abrir en el navegador: `http://127.0.0.1:8000` (o la URL virtual de Laragon).
 
 ---
+## Despliegue en Producción (Hosting Compartido)
 
+- **URL en vivo:** https://aplicacionesdistribuidas.solucionesinformaticas.pe/ad1/Grupo02_HelpDeskRAG/02_CodigoFuente/
+- **Base de datos:** Importar `database/sql/Script_HelpDeskRAG_U3_Laravel.sql` en MySQL (esquema completo de 14 tablas en `PascalCase` + datos semilla).
+- **Servidor web (sin Node.js ni Composer en servidor):** Subir las carpetas del proyecto con `vendor/` preinstalado (`composer install --no-dev`), configurar `.env` con `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` y `SESSION_PATH` apuntando a la subcarpeta, y habilitar `index.php` + `.htaccess` con `RewriteBase` en la raíz del despliegue.
+
+---
 ## Cuentas Sintéticas de Demostración
 
 > Todos los registros precargados corresponden a **datos ficticios de demostración académica** (cero datos personales reales). La contraseña común de todas las cuentas de prueba es **`password`**.
